@@ -1,0 +1,32 @@
+---
+title: "Course materials"
+---
+
+Download the [course bundle](downloads.qmd) to work locally. Solutions are available alongside exercises.
+
+## Day 1 · GLMs and your first GAM
+
+- [Slides](day-1/index.qmd)
+- [Belgium AIDS exercise](day-1/belgium.qmd) · [Solutions](day-1/belgium-solutions.qmd)
+- [Heart attacks exercise](day-1/heart-attack.qmd) · [Solutions](day-1/heart-attack-solutions.qmd)
+
+## Day 2 · Understanding smooths
+
+- [Slides](day-2/index.qmd)
+- [Global temperature](day-2/global-temperature.qmd)
+- [Milk yield](day-2/milk-yield.qmd)
+
+## Day 3 · Model checking and inference
+
+- [Slides](day-3/index.qmd)
+- Worked examples are included in the [course bundle](downloads.qmd).
+
+## Day 4 · Hierarchical models and posterior simulation
+
+- [Slides](day-4/index.qmd)
+- [Chick weights, including solutions](day-4/chick-weights.qmd)
+
+## Supplementary material · Day 5
+
+- [Slides: further examples and distributional models](day-5/index.qmd)
+- Additional worked R examples are included in the [course bundle](downloads.qmd).

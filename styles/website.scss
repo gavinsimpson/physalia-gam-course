@@ -1,0 +1,11 @@
+/*-- scss:defaults --*/
+$primary: $course-blue;
+$link-color: $course-blue;
+$font-family-sans-serif: $course-body;
+$font-family-monospace: $course-code;
+$headings-font-family: $course-heading;
+$headings-color: $course-blue;
+/*-- scss:rules --*/
+.navbar { border-bottom: 4px solid $course-gold; }
+.callout { border-radius: .25rem; }
+a { text-underline-offset: .15em; }

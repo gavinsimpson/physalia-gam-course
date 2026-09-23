@@ -1,0 +1,19 @@
+---
+title: "Downloads"
+---
+
+[Download the complete course bundle](downloads/gam-course.zip)
+
+Unzip the bundle, open `course.Rproj`, and follow the preparation instructions. Keep the directories together so the examples can find their datasets.
+
+## R scripts extracted from the slides
+
+- [Day 1 R script](day-1/index.R)
+- [Day 2 R script](day-2/index.R)
+- [Day 3 R script](day-3/index.R)
+- [Day 4 R script](day-4/index.R)
+- [Day 5 R script](day-5/index.R)
+
+The bundle also includes editable Quarto documents, hand-written R examples, figures, and datasets.
+
+[Browse the source repository](https://github.com/gavinsimpson/physalia-gam-course)

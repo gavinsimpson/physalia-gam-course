@@ -1,0 +1,41 @@
+/*-- scss:defaults --*/
+$body-bg: #fff;
+$body-color: #222;
+$link-color: $course-blue;
+$font-family-sans-serif: $course-body;
+$font-family-monospace: $course-code;
+$presentation-heading-font: $course-heading;
+$presentation-heading-color: $course-blue;
+$presentation-font-size-root: 36px;
+$presentation-heading-font-weight: 700;
+$code-block-font-size: .65em;
+/*-- scss:rules --*/
+.reveal .slides { text-align: left; }
+.reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
+.reveal .inverse { color: white; }
+.reveal .inverse :is(h1, h2, h3), .reveal .inverse a { color: $course-gold; }
+.reveal #title-slide { text-align: left; }
+.reveal #title-slide .title { font-size: 2.1em; }
+.reveal #title-slide .subtitle { font-size: 1.2em; }
+.reveal .slides section:is(.subsection, .big-subsection, .huge-subsection, .large-subsection, .massive-subsection) { text-align: center; }
+.reveal .slides section:is(.subsection, .big-subsection, .huge-subsection, .large-subsection, .massive-subsection) h2 { font-size: 2.5em; }
+.reveal .slides .center { text-align: center; }
+.reveal .small { font-size: .8em; }
+.reveal .smaller { font-size: .68em; }
+.reveal .medium { font-size: .9em; }
+.reveal .big { font-size: 1.3em; }
+.reveal .bigger { font-size: 1.6em; }
+.reveal .smallcaps { font-variant: small-caps; }
+.reveal .text-highlight { color: $course-blue; }
+.reveal .footnote, .reveal .references { font-size: .65em; }
+.reveal .alpha { background: rgba(0, 0, 0, .6); padding: .4em; border-radius: .3em; }
+.reveal .columns { gap: 1.2rem; }
+.reveal .column { min-width: 0; }
+.reveal pre { max-height: none; }
+.reveal pre code { max-height: none; }
+.reveal img { max-height: 660px; object-fit: contain; }
+.reveal .slide-number { color: $course-blue; }
+.reveal .progress { color: $course-gold; }
+
+.reveal section.compact { font-size: .88em; }
+.reveal section.compact img { max-height: 540px; }

@@ -1,0 +1,32 @@
+author: Gavin Simpson
+institute: "Department of Animal & Veterinary Sciences · Aarhus University"
+format:
+  revealjs:
+    theme: [default, ../styles/slides.scss, ../styles/_tokens.scss]
+    css: ../styles/fonts.css
+    width: 1600
+    height: 900
+    margin: 0.06
+    slide-level: 2
+    slide-number: c/t
+    show-slide-number: all
+    center: false
+    transition: none
+    background-transition: none
+    overview: true
+    controls: true
+    history: true
+    hash: true
+    auto-stretch: false
+    code-line-numbers: false
+    code-overflow: wrap
+    highlight-style: github
+    title-slide-attributes:
+      class: inverse
+      data-background-color: "#025196"
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+search: false
