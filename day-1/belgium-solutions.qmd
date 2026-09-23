@@ -1,8 +1,7 @@
 ---
 title: "Belgium AIDS epidemic: solutions"
 author: "Gavin Simpson"
-date: "10/10/2022"
-output: html_document
+format: html
 ---
 
 ```{r setup, include=FALSE}
@@ -212,3 +211,5 @@ plt
 # compare with the GLM fits
 plt + geom_line(data = pdat2, aes(colour = model, y = fitted))
 ```
+
+[Return to the exercise](belgium.qmd)

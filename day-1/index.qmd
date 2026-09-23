@@ -1,26 +1,15 @@
 ---
 title: "Generalized Additive Models"
-subtitle: "a data-driven approach to estimating regression models"
-institute: "Department of Animal & Veterinary Sciences · Aarhus University"
-author: "Gavin Simpson"
-date: "1400&ndash;2000 CET (1300&ndash;1900 UTC) Monday 8th December, 2025"
-output:
-  xaringan::moon_reader:
-    css: ['default', 'https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css', 'slides.css']
-    lib_dir: libs
-    nature:
-      titleSlideClass: ['inverse','middle','left',my-title-slide]
-      highlightStyle: github
-      highlightLines: true
-      countIncrementalSlides: false
-      beforeInit: "macros.js"
-      ratio: '16:9'
+subtitle: "Session 1 · a data-driven approach to estimating regression models"
+metadata-files:
+  - ../_metadata-slides.yml
+format: revealjs
 ---
-class: inverse middle center big-subsection
 
 ```{r setup, include=FALSE, cache=FALSE}
+source(here::here("scripts", "plot-setup.R"))
 options(htmltools.dir.version = FALSE)
-knitr::opts_chunk$set(cache = TRUE, dev = 'svg', echo = TRUE, message = FALSE, warning = FALSE,
+knitr::opts_chunk$set(cache = TRUE, dev = 'svglite', echo = TRUE, message = FALSE, warning = FALSE,
                       fig.height = 6, fig.width = 1.777777 * 6)
 
 library('here')
@@ -48,32 +37,34 @@ anim_dev <- 'png'
 anim_res <- 200
 ```
 
-# Welcome
+## Welcome {#slide-1 .inverse .center .big-subsection background-color="#025196"}
 
-???
 
 ---
 
-# Logistics
 
-## Slides
+## Logistics {#slide-2}
+
+### Slides
 
 Slidedeck: [bit.ly/physalia-gam-1](https://bit.ly/physalia-gam-1)
 
 Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 
-Direct download a ZIP of everything: [bit.ly/physalia-gam-zip](https://bit.ly/physalia-gam-zip)
+Direct download a ZIP of everything: [Course bundle](../downloads/gam-course.zip)
 
 Alternatively:
 
 ```r
 # install.packages("usethis")
-usethis::use_course("https://bit.ly/physalia-gam-zip", destdir = "./")
+usethis::use_course("https://gavinsimpson.github.io/physalia-gam-course/downloads/gam-course.zip", destdir = "./")
 ```
+
 
 ---
 
-# Today's topics
+
+## Today's topics {#slide-3}
 
 * Brief overview of R and the Tidyverse packages we’ll encounter throughout the course
 
@@ -81,14 +72,17 @@ usethis::use_course("https://bit.ly/physalia-gam-zip", destdir = "./")
 
 * Fitting your first GAM
 
----
-class: inverse middle center subsection
-
-# GLMs
 
 ---
 
-# Generalized linear models
+
+## GLMs {#slide-4 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Generalized linear models {#slide-5}
 
 Generalised linear models (GLMs) are an extension of linear regression plus Poisson, logistic and other regression models
 
@@ -98,9 +92,11 @@ With GLMs we can model count data, binary/presence absence data, and concentrati
 
 Such data have different mean-variance relationships and we would not expect errors to be Gaussian.
 
+
 ---
 
-# Generalized linear models
+
+## Generalized linear models {#slide-6}
 
 Typical uses of GLMs in ecology are
 
@@ -112,9 +108,11 @@ GLMs can handle many problems that appear non-linear
 
 Not necessary to transform data as this is handled as part of the GLM process
 
+
 ---
 
-# Binomial distribution
+
+## Binomial distribution {#slide-7}
 
 * For a fixed number of trials (*n*),
 * fixed probability of “success” (*p*), &
@@ -126,9 +124,11 @@ Flip a coin 10 times with *p* = 0.7, the probability of 7 heads is $\sim Bin(n =
 dbinom(x = 7, size = 10, prob = 0.7)
 ```
 
+
 ---
 
-# Binomial distribution
+
+## Binomial distribution {#slide-8}
 
 ```{r binomial-pdf, echo = FALSE}
 ## Binomial Probability mass function
@@ -146,17 +146,21 @@ plt.binom <- ggplot(binom.pmf, aes(x = x, y = pmf, colour = params)) +
 plt.binom
 ```
 
+
 ---
 
-# Poisson distribution
+
+## Poisson distribution {#slide-9}
 
 The Poisson gives the distribution of the number of “things” (individuals, events, counts) in a given sampling interval/effort if each event is **independent**.
 
 Has a single parameter $\lambda$ the average density or arrival rate
 
+
 ---
 
-# Poisson distribution
+
+## Poisson distribution {#slide-10}
 
 ```{r poisson-pdf, echo = FALSE}
 s <- seq(0, 20, by = 1)
@@ -171,13 +175,17 @@ plt.poisson <- ggplot(poisson.pmf, aes(x = x, y = pmf, colour = params)) +
 plt.poisson
 ```
 
+
 ---
 
-# The structure of a GLM
+
+## The structure of a GLM {#slide-11}
 
 A GLM consists of three components, chosen/specified by the user
 
-.small[
+
+:::::::::::: {.small}
+
 1. A **Random component**, specifying the conditional distribution of of the response $y_i$ given the values of the explanatory data
 2. A **Linear Predictor** $\eta$ &mdash; the linear function of regressors
     $$\eta_i = \alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik}$$
@@ -186,11 +194,15 @@ A GLM consists of three components, chosen/specified by the user
     $$g(\mu_i) = \eta_i = \alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik}$$
     As $g(\cdot)$ is invertible, we can write
     $$\mu_i = g^{-1}(\eta_i) = g^{-1}(\alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik})$$
-]
+
+::::::::::::
+
+
 
 ---
 
-# Conditional distribution of $y_i$
+
+## Conditional distribution of $y_i$ {#slide-12 .smaller}
 
 Originally GLMs were specified for error distribution functions belonging to the *exponential family* of probability distributions
 
@@ -207,9 +219,11 @@ Originally GLMs were specified for error distribution functions belonging to the
 
 Choice depends on range of $y_i$ and on the relationship between the variance and the expectation of $y_i$ &mdash; *mean-variance relationship*
 
+
 ---
 
-# Conditional distribution of $y_i$
+
+## Conditional distribution of $y_i$ {#slide-13}
 
 Characteristics of common GLM probability distributions
 
@@ -225,13 +239,17 @@ Characteristics of common GLM probability distributions
 
 $\phi$ is the dispersion parameter; $\mu_i$ is the expectation of $y_i$. In the binomial family, $n_i$ is the number of trials
 
+
 ---
 
-# Common probability distributions
+
+## Common probability distributions {#slide-14}
 
 Gaussian distribution is rarely adequate in ecology; GLMs offer ecologically meaningful alternatives
 
-.small[
+
+:::::::::::: {.small}
+
 - **Poisson** &mdash; counts; integers, non-negative, variance increases with mean
 
 - **Binomial** &mdash; observed proportions from a total; integers, non-negative, bounded at 0 and 1, variance largest at $\pi = 0.5$
@@ -239,11 +257,15 @@ Gaussian distribution is rarely adequate in ecology; GLMs offer ecologically mea
 - **Binomial** &mdash; presence absence data; discrete values, 0 and 1, models probability of success
 
 - **Gamma** &mdash; concentrations; non-negative (strictly positive with log link) real values, variance increases with mean, many zero values and some high values
-]
+
+::::::::::::
+
+
 
 ---
 
-# Old notation
+
+## Old notation {#slide-15}
 
 Wrote linear model as
 
@@ -257,9 +279,11 @@ This doesn't work out the same for GLMs &mdash; we don't have residuals in the l
 
 Sampling variation comes from the response distribution
 
+
 ---
 
-# New notation
+
+## New notation {#slide-16}
 
 Rewrite linear model as
 
@@ -275,17 +299,21 @@ y_i & \sim \text{EF}(\mu_i, \boldsymbol{\theta}) \\
 g(\mu_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
 \end{align*}
 
+
 ---
 
-# New notation
+
+## New notation {#slide-17}
 
 ```{r dist-fig-1, fig.align = "center", out.width = "80%", echo = FALSE}
 knitr::include_graphics("resources/fig-gaussian-lm-descriptive-figure-1.png")
 ```
 
+
 ---
 
-# New notation
+
+## New notation {#slide-18}
 
 Binomial GLM
 
@@ -301,34 +329,43 @@ y_i & \sim \text{Poisson}(\lambda_i) \\
 \log(\lambda_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
 \end{align*}
 
+
 ---
 
-# New notation
+
+## New notation {#slide-19}
 
 ```{r dist-fig-2, fig.align = "center", out.width = "80%", echo = FALSE}
 knitr::include_graphics("resources/fig-poisson-lm-descriptive-figure-1.png")
 ```
 
+
 ---
 
-# New notation
+
+## New notation {#slide-20}
 
 ```{r dist-fig-3, fig.align = "center", out.width = "80%", echo = FALSE}
 knitr::include_graphics("resources/fig-other-dist-descr-1.png")
 ```
 
----
-class: inverse middle center subsection
-
-# Examples
 
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
+
+## Examples {#slide-21 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-22}
 
 Timed censuses at 42 randomly-chosen leaves of the cobra lily
 
-.small[
+
+:::::::::::: {.small}
+
 * Recorded number of wasp visits at 10 of the 42 leaves
 * Test hypothesis that the probability of visitation is related to leaf height
 * Response is dichotomous variable (0/1)
@@ -337,25 +374,35 @@ Timed censuses at 42 randomly-chosen leaves of the cobra lily
 * The logit transformation produces
     $$\log_e \left( \frac{\pi}{1-\pi} \right) = \beta_0 + \beta_1 X_i$$
 * This is the logistic regression and it is a special case of the GLM, with a binomial random component and the logit link function
-]
+
+::::::::::::
+
+
 
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-23}
 
 $$\log_e \left( \frac{\pi}{1-\pi} \right) = \beta_0 + \beta_1 X_i$$
 
-.small[
+
+:::::::::::: {.small}
+
 * $\beta_0$ is a type of intercept; determines the probability of success ( $y_i = 1$ ) $\pi$ where X = 0
 * If $\beta_0 = 0$ then $\pi = 0.5$
 *  $\beta_1$ is similar to the slope and determines how steeply the fitted logistic curve rises to the maximum value of $\pi = 1$
 * Together, $\beta_0$ and $\beta_1$ specify the range of the $X$ variable over which most of the rise occurs and determine how quickly the probability rises from 0 to 1
 * Estimate the model parameters using **Maximum Likelihood**; find parameter values that make the observed data most probable
-]
+
+::::::::::::
+
+
 
 ---
 
-# Link function
+
+## Link function {#slide-24}
 
 ```{r logit-transformation, echo = FALSE, fig.align = "center"}
 wasp <- read_csv(here("data", "darlingtonia.csv"), comment = "#",
@@ -378,41 +425,59 @@ p3 <- ggplot(df, aes(x = p, y = logitp)) + geom_line() +
 p2 + p3
 ```
 
+
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-25}
 
 ```{r load-darl-data, echo = TRUE}
 wasp <- read_csv(here("data", "darlingtonia.csv"), comment = "#",
                  col_types = "dl")
 ```
 
+
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-26}
 
 ```{r fit-darlingtonia, echo = TRUE}
 m <- glm(visited ~ leafHeight, data = wasp, family = binomial)
 m
 ```
 
+
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
 
-.smaller[
+## Logistic regression &mdash; *Darlingtonia* {#slide-27}
+
+
+:::::::::::: {.smaller}
+
 ```{r summary-darlingtonia, echo = TRUE}
 summary(m)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Logistic regression &mdash; *Darlingtonia*
 
-.row[
-.col-6[
-.smaller[
+## Logistic regression &mdash; *Darlingtonia* {#slide-28}
+
+
+:::::::::::: {.columns}
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r predict-darlingtonia, echo = TRUE, eval = FALSE}
 # data to predict at
 pdat <- with(wasp,
@@ -438,19 +503,31 @@ ggplot(wasp, aes(x = leafHeight,
     labs(x = "Leaf Height [cm]",
          y = "Probability of visitation")
 ```
-]
-]
 
-.col-6[
-```{r predict-darlingtonia, eval = TRUE, echo = FALSE, fig.height = 6, fig.width = 6}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r predict-darlingtonia-reuse-2, eval = TRUE, echo = FALSE, fig.height = 6, fig.width = 6, ref.label="predict-darlingtonia", purl=TRUE}
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# Wald statistics
+
+## Wald statistics {#slide-29}
 
 $z$ values are Wald statistics, which under the null hypothesis are *asymptotically* standard normal
 
@@ -462,11 +539,15 @@ knitr::kable(round(summary(m)$coefficients, 4), format = "pipe")
 Tests the null hypothesis that $\beta_i = 0$
 $$z = \hat{\beta}_i / \mathrm{SE}(\hat{\beta}_i)$$
 
+
 ---
 
-# Deviance
 
-.small[
+## Deviance {#slide-30}
+
+
+:::::::::::: {.small}
+
 * In least squares we have the residual sum of squares as the measure of lack of fitted
 * In GLMs, **deviance** plays the same role
 * Deviance is defined as twice the log likelihood of the observed data under the current model
@@ -475,11 +556,15 @@ $$z = \hat{\beta}_i / \mathrm{SE}(\hat{\beta}_i)$$
 * An alternative to the Wald tests are deviance ratio or likelihood ratio tests
     $$F = \frac{(D_a - D_b) / (\mathsf{df}_a - \mathsf{df}_b)}{D_b / \mathsf{df}_b}$$
 * $D_j$ deviance of model, where we test if model A is a significant improvement over model B; $\mathsf{df}_k$ are the degrees of freedom of the respective model
-]
+
+::::::::::::
+
+
 
 ---
 
-# A Gamma GLM &mdash; simple age-depth modelling
+
+## A Gamma GLM &mdash; simple age-depth modelling {#slide-31}
 
 Radiocarbon age estimates from depths within a peat bog (Brew & Maddy, 1995, QRA Technical Guide 5)
 
@@ -489,9 +574,11 @@ Uncertainty or error is greater at depth; mean variance relationship
 
 Fit mid-depth & mid-calibrated age points
 
+
 ---
 
-# A Gamma GLM &mdash; simple age-depth modelling
+
+## A Gamma GLM &mdash; simple age-depth modelling {#slide-32}
 
 ```{r load-maddy, echo = TRUE}
 maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd")
@@ -500,46 +587,74 @@ maddy <- mutate(maddy, midDepth = upperDepth - (0.5 * abs(upperDepth - lowerDept
 maddy
 ```
 
+
 ---
 
-# A Gamma GLM &mdash; simple age-depth modelling
 
-.row[
+## A Gamma GLM &mdash; simple age-depth modelling {#slide-33}
 
-.col-6[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 ```{r plot-maddy, echo = TRUE, eval = FALSE}
 ggplot(maddy, aes(x = midDepth, y = calMid)) +
     geom_point() +
     labs(y = "Calibrated Age", x = "Depth")
 ```
 
-]
 
-.col-6[
-```{r plot-maddy, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6}
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r plot-maddy-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy", purl=TRUE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# A Gamma GLM
 
-.smaller[
+## A Gamma GLM {#slide-34}
+
+
+:::::::::::: {.smaller}
+
 ```{r peat-model, echo = TRUE}
 m_gamma <- glm(calMid ~ midDepth, data = maddy, family = Gamma(link = "identity"))
 summary(m_gamma)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# A Gamma GLM
 
-.row[
+## A Gamma GLM {#slide-35}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r plot-maddy-fitted-gamma, eval=FALSE}
 # data to predict at
 pdat <- with(maddy,
@@ -567,24 +682,42 @@ p1 <- ggplot(maddy, aes(x = midDepth, y = calMid)) +
          title = "Gamma GLM")
 p1
 ```
-]
-]
 
-.col-6[
-```{r plot-maddy-fitted-gamma, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r plot-maddy-fitted-gamma-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gamma", purl=TRUE}
 ```
 
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# A Gaussian GLM
 
-.row[
+## A Gaussian GLM {#slide-36}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r plot-maddy-fitted-gaussian, eval = FALSE}
 # fit gaussian GLM
 m_gaus <- glm(calMid ~ midDepth, data = maddy,
@@ -612,26 +745,41 @@ p2 <- ggplot(maddy, aes(x = midDepth, y = calMid)) +
 p2
 ```
 
-]
-]
 
-.col-6[
-```{r plot-maddy-fitted-gaussian, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r plot-maddy-fitted-gaussian-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gaussian", purl=TRUE}
 ```
 
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
+
+##  {#slide-37}
 
 ```{r}
 library("patchwork")
 p1 + p2
 ```
 
+
 ---
 
-# Transform or GLM?
+
+## Transform or GLM? {#slide-38}
 
 ```
 m1 <- glm(log(y) ~ x, data = my_data, family = Gamma(link = "identity"))
@@ -650,44 +798,58 @@ $$
 
 Jensen's inequality
 
+
 ---
 
-# Biological control of diamondback moths
 
-.small[
+## Biological control of diamondback moths {#slide-39}
+
+
+:::::::::::: {.small}
+
 Uefune et al (2020) studied the use of synthetic herbivory-induced plant volatiles (HIPVs) to attract larval parasitoid wasps (*Cotesia vestalis*) to control diamondback moths (DBM: *Plutella xylostella*), a global pest of cruciferous vegetables, in greenhouses growing mizuna (Japanese mustard) in Japan.
 
 They used two groups of greenhouses, the treated group having dispensers for the HIPVs as well as honeyfeeders to attract *C. vestalis* and a second untreated group. In each greenhouse, a single sticky trap, replaced weekly over 6 months, was used to catch both DBMs and *C. vestalis* and the numbers of both counted.
 
 We will model numbers of *C. vestalis* against numbers of DBM and treatment using each trap as the units of analysis. The study was done in 2006 and 2008 but we only analyze the 2008 data.
-]
 
-???
+::::::::::::
+
+
+
+::: {.notes}
 
 While greenhouse ID could have been included as a random effect in a mixed model analysis, the available data did not record individual greenhouses.
 
+:::
+
 ---
 
-# Biological control of diamondback moths
+
+## Biological control of diamondback moths {#slide-40}
 
 > We will model numbers of *C. vestalis* against numbers of DBM and treatment using each trap as the units of analysis.
 
 What distribution would you expect the response variable `parasitoid` to follow?
 
+
 ---
 
-# Diamondback moths &mdash; data
+
+## Diamondback moths &mdash; data {#slide-41}
 
 ```{r load-moth-show, eval = FALSE}
 moth <- readr::read_csv("data/uefunex.csv")
 ```
 ```{r load-moth-hide, echo = FALSE}
-moth <- readr::read_csv("../data/uefunex.csv")
+moth <- readr::read_csv(here("data", "uefunex.csv"))
 ```
+
 
 ---
 
-# Diamondback moths &mdash; summary stats
+
+## Diamondback moths &mdash; summary stats {#slide-42}
 
 ```{r moth-summary}
 library("dplyr")
@@ -697,9 +859,11 @@ moth |>
         sd = sd(parasitoid))
 ```
 
+
 ---
 
-# Diamondback moths &mdash; plot data
+
+## Diamondback moths &mdash; plot data {#slide-43 .compact}
 
 ```{r plot-moth-1, out.width = "80%", fig.align = "center"}
 library("ggplot2")
@@ -708,9 +872,11 @@ moth |>
     geom_violin(aes(fill = treatment))
 ```
 
+
 ---
 
-# Diamondback moths
+
+## Diamondback moths {#slide-44 .compact}
 
 ```{r plot-moth-sqrt, out.width = "80%", fig.align = "center"}
 moth |>
@@ -719,11 +885,13 @@ moth |>
     scale_y_sqrt()
 ```
 
+
 ---
 
-# Diamondback moths
 
-```{r plot-moth-root-root, out.width = "70%", fig.align = "center"}
+## Diamondback moths {#slide-45}
+
+```{r plot-moth-root-root, out.width = "60%", fig.align = "center"}
 # install.packages("ggforce")
 moth |>
     ggplot(aes(x = treatment, y = parasitoid)) +
@@ -731,47 +899,63 @@ moth |>
     scale_y_continuous(trans = ggforce::power_trans((1/4)))
 ```
 
+
 ---
 
-# Biological control of diamondback moths
+
+## Biological control of diamondback moths {#slide-46}
 
 What do you conclude about the response variable?
 
 What distribution would you expect the response variable parasitoid to follow?
 
+
 ---
 
-# Fit Poisson GLM
+
+## Fit Poisson GLM {#slide-47}
 
 ```{r fit-poisson-glm-moth}
 moth_glm1 <- glm(parasitoid ~ moth + treatment + moth:treatment,
     family = poisson, data = moth)
 ```
 
+
 ---
 
-# Poisson GLM summary
+
+## Poisson GLM summary {#slide-48}
 
 ```{r summary-poisson-glm-moth}
 summary(moth_glm1)
 ```
 
+
 ---
 
-# Analysis of deviance table
+
+## Analysis of deviance table {#slide-49}
 
 ```{r}
 anova(moth_glm1, test = "LRT")
 ```
 
+
 ---
 
-# Plot the estimated model
 
-.row[
+## Plot the estimated model {#slide-50}
 
-.col-6[
-.small[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.small}
+
 ```{r plot-moth-glm1, eval=FALSE}
 moth |>
     ggplot(aes(y = parasitoid, x = moth, color = treatment)) +
@@ -779,25 +963,39 @@ moth |>
     geom_smooth(method = "glm", method.args = list(family = "poisson")) +
     theme(legend.position = "bottom")
 ```
-]
-]
 
-.col-6[
-```{r plot-moth-glm1, echo = FALSE, fig.width = 7, fig.height = 5}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r plot-moth-glm1-reuse-2, echo = FALSE, fig.width = 7, fig.height = 5, ref.label="plot-moth-glm1", purl=TRUE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Problems
 
-```{r moth-summary}
+## Problems {#slide-51}
+
+```{r moth-summary-reuse-2, ref.label="moth-summary", purl=FALSE}
 ```
+
 
 ---
 
-# Overdispersion
+
+## Overdispersion {#slide-52}
 
 ```{r}
 presid <- resid(moth_glm1, type = "pearson")
@@ -807,35 +1005,49 @@ disp <- sum(presid^2) / (n - params)
 disp
 ```
 
+
 ---
 
-# Overdispersion
 
-.small[
+## Overdispersion {#slide-53}
+
+
+:::::::::::: {.small}
+
 ```{r}
 moth_glm2 <- glm(parasitoid ~ moth + treatment + moth:treatment,
     family = quasipoisson, data = moth)
 
 summary(moth_glm2)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Negative binomial
 
-.small[
+## Negative binomial {#slide-54}
+
+
+:::::::::::: {.small}
+
 ```{r}
 library("mgcv")
 moth_glm3 <- gam(parasitoid ~ moth + treatment + moth:treatment,
     family = nb(), method = "ML", data = moth)
 summary(moth_glm3)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Negative binomial
+
+## Negative binomial {#slide-55}
 
 ```{r glmmtmb-negbin-version}
 library("glmmTMB")
@@ -844,9 +1056,11 @@ moth_glm4 <- glmmTMB(parasitoid ~ moth + treatment + moth:treatment,
 summary(moth_glm4)
 ```
 
+
 ---
 
-# Visualising the model fit???
+
+## Visualising the model fit??? {#slide-56}
 
 ```{r}
 library("marginaleffects")
@@ -855,22 +1069,26 @@ moth_glm4 |>
         vcov = TRUE, type = "response")
 ```
 
----
-class: inverse middle center huge-subsection
-
-# GAMs
-
----
-class: inverse middle center subsection
-
-# Motivating example
 
 ---
 
-# HadCRUT4 time series
+
+## GAMs {#slide-57 .inverse .center .huge-subsection background-color="#025196"}
+
+
+---
+
+
+## Motivating example {#slide-58 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## HadCRUT4 time series {#slide-59}
 
 ```{r hadcrut-temp-example, echo = FALSE}
-URL <- "https://bit.ly/hadcrutv4"
+URL <- here::here("data", "hadcrut4-annual.txt")
 # data are year, median of ensemble runs, certain quantiles in remaining cols
 # take only cols 1 and 2
 gtemp <- read_table(URL, col_types = 'nnnnnnnnnnnn', col_names = FALSE) %>%
@@ -884,15 +1102,19 @@ gtemp_plt <- ggplot(gtemp, aes(x = Year, y = Temperature)) +
 gtemp_plt
 ```
 
-???
+
+::: {.notes}
 
 Hadley Centre NH temperature record ensemble
 
 How would you model the trend in these data?
 
+:::
+
 ---
 
-# (Generalized) Linear Models
+
+## (Generalized) Linear Models {#slide-60}
 
 $$y_i \sim \mathcal{N}(\mu_i, \sigma^2)$$
 
@@ -907,21 +1129,26 @@ Assumptions
 
 An **additive** model addresses the first of these
 
----
-class: inverse center middle subsection
-
-# Why bother with anything more complex?
 
 ---
 
-# Is this linear?
 
-```{r hadcrut-temp-example, echo = FALSE}
+## Why bother with anything more complex? {#slide-61 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Is this linear? {#slide-62}
+
+```{r hadcrut-temp-example-reuse-2, echo = FALSE, ref.label="hadcrut-temp-example", purl=FALSE}
 ```
 
+
 ---
 
-# Polynomials perhaps&hellip;
+
+## Polynomials perhaps&hellip; {#slide-63}
 
 ```{r hadcrut-temp-polynomial, echo = FALSE}
 p <- c(1,3,8,15)
@@ -942,44 +1169,53 @@ gtemp_plt + geom_line(data = polyDat, mapping = aes(x = Year, y = Fitted, colour
     theme(legend.position = "right")
 ```
 
+
 ---
 
-# Polynomials perhaps&hellip;
+
+## Polynomials perhaps&hellip; {#slide-64}
 
 We can keep on adding ever more powers of $\boldsymbol{x}$ to the model &mdash; model selection problem
 
 **Runge phenomenon** &mdash; oscillations at the edges of an interval &mdash; means simply moving to higher-order polynomials doesn't always improve accuracy
 
----
-class: inverse middle center subsection
-
-# GAMs offer a solution
 
 ---
 
-# HadCRUT data set
+
+## GAMs offer a solution {#slide-65 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## HadCRUT data set {#slide-66}
 
 ```{r read-hadcrut, echo = TRUE}
 library('readr')
 library('dplyr')
-URL <-  "https://bit.ly/hadcrutv4"
+URL <-  here::here("data", "hadcrut4-annual.txt")
 gtemp <- read_table(URL, col_types = 'nnnnnnnnnnnn', col_names = FALSE) %>%
     select(num_range('X', 1:2)) %>% setNames(nm = c('Year', 'Temperature'))
 ```
 
 [File format](https://www.metoffice.gov.uk/hadobs/hadcrut4/data/current/series_format.html)
 
+
 ---
 
-# HadCRUT data set
+
+## HadCRUT data set {#slide-67}
 
 ```{r show-hadcrut, echo = TRUE, dependson = -1}
 gtemp
 ```
 
+
 ---
 
-# Fitting a GAM
+
+## Fitting a GAM {#slide-68}
 
 ```{r hadcrutemp-fitted-gam, echo = TRUE, results = 'hide'}
 library('mgcv')
@@ -987,14 +1223,20 @@ m <- gam(Temperature ~ s(Year), data = gtemp, method = 'REML')
 summary(m)
 ```
 
-.smaller[
-```{r hadcrutemp-fitted-gam, echo = FALSE}
+
+:::::::::::: {.smaller}
+
+```{r hadcrutemp-fitted-gam-reuse-2, echo = FALSE, ref.label="hadcrutemp-fitted-gam", purl=FALSE}
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Fitted GAM
+
+## Fitted GAM {#slide-69}
 
 ```{r hadcrtemp-plot-gam, echo = FALSE}
 N <- 300
@@ -1014,31 +1256,44 @@ ggplot(gtemp, aes(x = Year, y = Temperature)) +
     labs(x = 'Year', y = expression(Temeprature ~ degree*C))
 ```
 
----
-class: inverse middle center big-subsection
-
-# GAMs
 
 ---
 
-# Generalized Additive Models
+
+## GAMs {#slide-70 .inverse .center .big-subsection background-color="#025196"}
+
+
+---
+
+
+## Generalized Additive Models {#slide-71}
 
 <br />
 
 ![](resources/tradeoff-slider.png)
 
-.references[Source: [GAMs in R by Noam Ross](https://noamross.github.io/gams-in-r-course/)]
 
-???
+:::::::::::: {.references}
+
+Source: [GAMs in R by Noam Ross](https://noamross.github.io/gams-in-r-course/)
+
+::::::::::::
+
+
+
+::: {.notes}
 
 GAMs are an intermediate-complexity model
 
 * can learn from data without needing to be informed by the user
 * remain interpretable because we can visualize the fitted features
 
+:::
+
 ---
 
-# How is a GAM different?
+
+## How is a GAM different? {#slide-72}
 
 $$\begin{align*}
 y_i &\sim \mathcal{D}(\mu_i, \theta) \\ 
@@ -1053,25 +1308,30 @@ A GAM is a sum of _smooth functions_ or _smooths_
 
 $$\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}$$
 
+
 ---
 
-# How did `gam()` *know*?
 
-```{r hadcrtemp-plot-gam, echo = FALSE}
+## How did `gam()` *know*? {#slide-73}
+
+```{r hadcrtemp-plot-gam-reuse-2, echo = FALSE, ref.label="hadcrtemp-plot-gam", purl=FALSE}
 ```
 
+
 ---
-class: inverse
-background-image: url('./resources/rob-potter-398564.jpg')
-background-size: contain
 
-# What magic is this?
 
-.footnote[
+## What magic is this? {#slide-74 .inverse background-image="./resources/rob-potter-398564.jpg" background-size="contain" background-color="#025196"}
+
+
+:::::::::::: {.footnote}
+
 <a style="background-color:black;color:white;text-decoration:none;padding:4px 6px;font-family:-apple-system, BlinkMacSystemFont, &quot;San Francisco&quot;, &quot;Helvetica Neue&quot;, Helvetica, Ubuntu, Roboto, Noto, &quot;Segoe UI&quot;, Arial, sans-serif;font-size:12px;font-weight:bold;line-height:1.2;display:inline-block;border-radius:3px;" href="https://unsplash.com/@robpotter?utm_medium=referral&amp;utm_campaign=photographer-credit&amp;utm_content=creditBadge" target="_blank" rel="noopener noreferrer" title="Download free do whatever you want high-resolution photos from Rob Potter"><span style="display:inline-block;padding:2px 3px;"><svg xmlns="http://www.w3.org/2000/svg" style="height:12px;width:auto;position:relative;vertical-align:middle;top:-1px;fill:white;" viewBox="0 0 32 32"><title></title><path d="M20.8 18.1c0 2.7-2.2 4.8-4.8 4.8s-4.8-2.1-4.8-4.8c0-2.7 2.2-4.8 4.8-4.8 2.7.1 4.8 2.2 4.8 4.8zm11.2-7.4v14.9c0 2.3-1.9 4.3-4.3 4.3h-23.4c-2.4 0-4.3-1.9-4.3-4.3v-15c0-2.3 1.9-4.3 4.3-4.3h3.7l.8-2.3c.4-1.1 1.7-2 2.9-2h8.6c1.2 0 2.5.9 2.9 2l.8 2.4h3.7c2.4 0 4.3 1.9 4.3 4.3zm-8.6 7.5c0-4.1-3.3-7.5-7.5-7.5-4.1 0-7.5 3.4-7.5 7.5s3.3 7.5 7.5 7.5c4.2-.1 7.5-3.4 7.5-7.5z"></path></svg></span><span style="display:inline-block;padding:2px 3px;">Rob Potter</span></a>
-]
+
+::::::::::::
+
+
 
 ---
-class: inverse
-background-image: url('resources/wiggly-things.png')
-background-size: contain
+
+##  {#slide-75 .inverse background-image="resources/wiggly-things.png" background-size="contain" background-color="#025196"}

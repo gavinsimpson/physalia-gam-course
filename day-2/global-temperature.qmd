@@ -4,14 +4,16 @@ format:
   html:
     toc: true
     html-math-method: katex
-    embed-resources: true
-    monobackgroundcolor: white
 knitr:
   opts_chunk: 
     echo: true
     fig.align: center
-highlight-style: github-dark
 ---
+
+::: {.callout-note}
+The original course dataset is the **Northern Hemisphere** HadCRUT4 annual series. The values are preserved here; the historical exercise URL remains unchanged.
+:::
+
 
 In this walk through, you will work through an analysis of the global temperature time series we encountered in the slides.
 
@@ -28,11 +30,11 @@ library("gratia")
 library("marginaleffects")
 ```
 
-Next, we load the data directly from the internet, hence we use a URL
+Next, load the verified data snapshot from the course bundle.
 ```{r}
 # load the data
-# load the data from the web
-URL <- "https://bit.ly/hadcrutv4"
+# load the local snapshot
+URL <- here::here("data", "hadcrut4-annual.txt")
 # data are year, median of ensemble runs, certain quantiles in remaining cols
 # take only cols 1 and 2
 gtemp <- read_table(URL, col_types = "nnnnnnnnnnnn", col_names = FALSE) |>

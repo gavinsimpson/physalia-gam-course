@@ -1,26 +1,15 @@
 ---
 title: "Generalized Additive Models"
-subtitle: "a data-driven approach to estimating regression models"
-institute: "Department of Animal & Veterinary Sciences · Aarhus University"
-author: "Gavin Simpson"
-date: "1400&ndash;2000 CET (1300&ndash;1900 UTC) Wednesday 10th December, 2025"
-output:
-  xaringan::moon_reader:
-    css: ['default', 'https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css', 'slides.css']
-    lib_dir: libs
-    nature:
-      titleSlideClass: ['inverse','middle','left',my-title-slide]
-      highlightStyle: github
-      highlightLines: true
-      countIncrementalSlides: false
-      beforeInit: "macros.js"
-      ratio: '16:9'
+subtitle: "Session 3 · a data-driven approach to estimating regression models"
+metadata-files:
+  - ../_metadata-slides.yml
+format: revealjs
 ---
-class: inverse middle center big-subsection
 
 ```{r setup, include=FALSE, cache=FALSE}
+source(here::here("scripts", "plot-setup.R"))
 options(htmltools.dir.version = FALSE)
-knitr::opts_chunk$set(cache = TRUE, dev = "svg", echo = TRUE, message = FALSE, 
+knitr::opts_chunk$set(cache = TRUE, dev = "svglite", echo = TRUE, message = FALSE,
   warning = FALSE, fig.height = 6, fig.width = 1.777777 * 6)
 
 library("gridGraphics")
@@ -50,21 +39,23 @@ anim_dev <- 'png'
 anim_res <- 200
 ```
 
-# Day 3
+## Day 3 {#slide-1 .inverse .center .big-subsection background-color="#025196"}
 
-???
 
 ---
 
-# Logistics
+
+## Logistics {#slide-2}
 
 Slidedeck: [bit.ly/physalia-gam-3](https://bit.ly/physalia-gam-3)
 
 Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 
+
 ---
 
-# Today's topics
+
+## Today's topics {#slide-3}
 
 * Testing for non-linearity beyond a linear effect
 
@@ -76,13 +67,17 @@ Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 
 * Go beyond simple GAMs to include smooth interactions and models with multiples smooths
 
+
 ---
 
-# Beyond linearity
+
+## Beyond linearity {#slide-4}
 
 How do we test if we need something more than a linear effect?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 Include a linear parametric term but remove it from the null space of the spline
 
@@ -90,13 +85,20 @@ Include a linear parametric term but remove it from the null space of the spline
 
 Null space is the set of functions in the basis that the penalty doesn't affect
 
+::::::::::::::::
+
 ---
 
-# Beyond linearity
 
-.row[
+## Beyond linearity {#slide-5}
 
-.col-6[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r beyond-linearity}
 n <- 100
@@ -107,27 +109,43 @@ df <- tibble(x = runif(n),
 model <- gam(y ~ x + s(x, m = c(2, 0)),
              data = df, method = "REML")
 ```
-]
-.col-6[
-.small[
+
+:::::::::::
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.small}
+
 ```{r beyond-linearity-summary}
 summary(model)
 ```
-]
-]
-]
+
+::::::::::
+
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Beyond linearity
+
+## Beyond linearity {#slide-6}
 
 ```{r beyond-linearity-plot, out.width = "95%", fig.align = "center"}
 draw(model, parametric = TRUE)
 ```
 
+
 ---
 
-# Derivatives of smooths
+
+## Derivatives of smooths {#slide-7}
 
 Derivatives of smooths are useful for a number of statistical problems
 
@@ -135,17 +153,25 @@ Derivatives of smooths are useful for a number of statistical problems
 
 * Can also be used to investigate *where* in the range of the covariate $\hat{y}_i$ changes
 
+
 ---
 
-# Derivatives of smooths
+
+## Derivatives of smooths {#slide-8}
 
 Use the `derivatives()` function in *gratia* 📦 provides
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
 
-.small[
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.small}
+
 
 Estimation of first or second derivatives of smooths (on link scale) using **finite differences**
 
@@ -153,23 +179,39 @@ Estimation of first or second derivatives of smooths (on link scale) using **fin
 * Backward
 * Central
 
-]
 
-]
-.col-6[
+::::::::::
+
+
+
+:::::::::::
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r finite-diff-img, echo = FALSE}
 knitr::include_graphics("./resources/finite_difference_method.svg")
 ```
-.smaller[
+
+:::::::::: {.smaller}
+
 Kakitc, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), via Wikimedia Commons
-]
-]
-]
+
+::::::::::
+
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Derivatives of smooths
+
+## Derivatives of smooths {#slide-9}
 
 If you want to estimate the the *n*th derivative, need to have a $n+1$ derivative penalty
 
@@ -177,9 +219,11 @@ To estimate the second derivative you need to have `m = 3` say for TPRS
 
 And set the finite difference `eps` to a much larger value than the default
 
+
 ---
 
-# Derivatives of smooths
+
+## Derivatives of smooths {#slide-10 .compact}
 
 Simulated motorcycle collision data
 
@@ -190,27 +234,33 @@ sm_plt <- draw(m, residuals = TRUE)
 sm_plt
 ```
 
+
 ---
 
-# Derivatives of `s(times)`
+
+## Derivatives of `s(times)` {#slide-11}
 
 ```{r derivatives-times-smooth}
 fd <- derivatives(m, type = "central", unconditional = TRUE)
 fd
 ```
 
+
 ---
 
-# Derivatives of `s(times)`
+
+## Derivatives of `s(times)` {#slide-12}
 
 ```{r draw-derivatives-times-smooth, fig.align = "center", out.width = "90%"}
 fd_plt <- draw(fd) + labs(title = "First derivative s(times)")
 sm_plt + fd_plt + plot_layout(ncol = 2)
 ```
 
+
 ---
 
-# Second derivative of `s(times)` &mdash; wrong!
+
+## Second derivative of `s(times)` &mdash; wrong! {#slide-13 .compact}
 
 ```{r draw-derivatives-times-smooth-2, fig.align = "center", out.width = "80%"}
 fd2 <- derivatives(m, order = 2, eps = 0.1, type = "central", unconditional = TRUE)
@@ -218,9 +268,11 @@ fd2_plt <- draw(fd2)
 fd_plt + fd2_plt + plot_layout(ncol = 2)
 ```
 
+
 ---
 
-# Second derivative of `s(times)` &mdash; right!
+
+## Second derivative of `s(times)` &mdash; right! {#slide-14 .compact}
 
 ```{r draw-derivatives-times-smooth-2-right, fig.align = "center", out.width = "80%"}
 m2 <- gam(accel ~ s(times, m = 3), data = mcycle, method = "REML")
@@ -229,9 +281,11 @@ fd2_plt <- draw(fd2) + labs(title = "Second derivative s(times)")
 fd_plt + fd2_plt + plot_layout(ncol = 2)
 ```
 
+
 ---
 
-# Change indicators
+
+## Change indicators {#slide-15 .compact}
 
 ```{r change-indicators, fig.align = "center", out.width = "80%"}
 fds <- derivatives(m, type = "central", unconditional = TRUE,
@@ -242,9 +296,11 @@ m |>                                               # take the model, and
   draw()                                           # plot
 ```
 
+
 ---
 
-# Change indicators
+
+## Change indicators {#slide-16 .compact}
 
 ```{r change-indicators-2, fig.align = "center", out.width = "80%"}
 m |>                                               # take the model, and
@@ -253,9 +309,11 @@ m |>                                               # take the model, and
   draw()                                           # plot
 ```
 
+
 ---
 
-# Defining change points
+
+## Defining change points {#slide-17}
 
 Significant change is where the simultaneous interval on derivative *excludes* 0
 
@@ -263,9 +321,11 @@ Significant change is where the simultaneous interval on derivative *excludes* 0
 fd_plt
 ```
 
+
 ---
 
-# Partial effect alternative
+
+## Partial effect alternative {#slide-18}
 
 Partial effect plots are the default way of visualising component smooths of a GAM
 
@@ -275,9 +335,11 @@ Inconsistent with the interpretation of $\beta_j$ in a GLM &mdash; the $\beta_j$
 
 Instead of partial effect plots, use derivatives
 
+
 ---
 
-# Partial effect alternative
+
+## Partial effect alternative {#slide-19}
 
 Example multi-term GAM with non-identity link function
 
@@ -286,9 +348,13 @@ d <- data_sim(seed = 2025-12-10, dist = "tweedie")
 m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3), data = d, family = tw(), method = "REML")
 ```
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 Partial effects
 
@@ -297,9 +363,13 @@ m |>
   draw()
 ```
 
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 Partial derivatives
 
@@ -307,17 +377,27 @@ Partial derivatives
 m |> derivatives(eps = 0.01) |> # 1% 𝚫 in x
   draw()
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# Partial effect alternative
 
-.row[
+## Partial effect alternative {#slide-20}
 
-.col-6[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 *mgcv* 📦 `plot.gam()`
 
@@ -328,9 +408,13 @@ m |> plot(
 )
 ```
 
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 *marginaleffects* 📦 `plot_slopes()`
 
@@ -340,13 +424,19 @@ m |> plot_slopes(
   condition = list("x2")
 )
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# Additionally
+
+## Additionally {#slide-21}
 
 *gratia* 📦 includes additional functions for computing derivatives
 
@@ -360,14 +450,17 @@ m |> plot_slopes(
 
 * `derivative_samples()` takes draws from the posterior distribution of the derivative of fitted values ($\mathbb{E}(y_i)$)
 
----
-class: inverse middle center big-subsection
-
-# Interactions
 
 ---
 
-# Smooth interactions
+
+## Interactions {#slide-22 .inverse .center .big-subsection background-color="#025196"}
+
+
+---
+
+
+## Smooth interactions {#slide-23}
 
 Two ways to fit smooth interactions
 
@@ -381,13 +474,19 @@ Two ways to fit smooth interactions
 	* Use for interactions when variables are in different units
 	* `te(x, z)`
 
+
 ---
 
-# Smooth interactions
 
-.smaller[
+## Smooth interactions {#slide-24}
+
+
+:::::::::::: {.smaller}
+
   Note the scales of $x$ and $z$!
-]
+
+::::::::::::
+
 
 ```{r tprs-vs-tensor-product-setup, echo = FALSE}
 # following shows how tensor product deals nicely with
@@ -427,9 +526,11 @@ truth_plt +
 par(old_par)
 ```
 
+
 ---
 
-# Smooth interactions
+
+## Smooth interactions {#slide-25}
 
 ```{r tprs-vs-tensor-product}
 df
@@ -437,17 +538,21 @@ m_tprs <- gam(y ~ s(x, z), data = df, method = "REML")
 m_te   <- gam(y ~ te(x, z), data = df, method = "REML")
 ```
 
+
 ---
 
-# Smooth interactions
+
+## Smooth interactions {#slide-26}
 
 ```{r draw-tprs-vs-tensor-product, message = FALSE, out.width = "70%", fig.height = 8, fig.align = "center"}
 truth_plt + (draw(m_tprs) + coord_cartesian()) + draw(m_te) + plot_layout(ncol = 2, nrow = 2)
 ```
 
+
 ---
 
-# Smooth interactions
+
+## Smooth interactions {#slide-27}
 
 ```{r plot-tprs-vs-tensor-product-fake, eval = FALSE}
 layout(matrix(1:3, ncol = 3))
@@ -470,9 +575,11 @@ plt
 par(old_par)
 ```
 
+
 ---
 
-# Tensor product smooths
+
+## Tensor product smooths {#slide-28}
 
 There are multiple ways to build tensor products in *mgcv*
 
@@ -486,9 +593,11 @@ There are multiple ways to build tensor products in *mgcv*
 
 `ti()` fits pure smooth interactions; where the main effects of `x` and `z` have been removed from the basis
 
+
 ---
 
-# Tensor product smooths
+
+## Tensor product smooths {#slide-29}
 
 Tensor product of $x$ and $z$ we start with the marginal bases for both covariates
 
@@ -502,19 +611,27 @@ leading to
 
 $f_{xz}(x, z) = \sum_{i=1}^{I} \sum_{l=1}^{L} \delta_l d_l(z) a_i(x)$
 
+
 ---
 
-# Tensor product smooths
 
-.center[
+## Tensor product smooths {#slide-30}
+
+
+:::::::::::: {.center}
+
 ```{r echo = FALSE, out.width = "50%"}
 knitr::include_graphics("resources/wood-gams-2ed-fig-5-17-tensor-product.svg")
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Factor smooth interactions
+
+## Factor smooth interactions {#slide-31}
 
 Multiple options for factor smooth interactions
 
@@ -542,9 +659,11 @@ Multiple options for factor smooth interactions
 	* `y ~ s(x, f, bs = 'fs')`
 -->
 
+
 ---
 
-# `by` smooths
+
+## `by` smooths {#slide-32}
 
 Three options for the `by` argument
 
@@ -556,7 +675,7 @@ Three options for the `by` argument
 
 <!--
 
-# Numeric `by`
+### Numeric `by`
 
 In a parametric model we have terms like
 
@@ -569,9 +688,11 @@ With a numeric `by` we can make the effect of $\mathbf{x}$ on $\mathbf{y}$ vary 
 $$f_j(z_i) x_{ij}$$
 
 -->
+
 ---
 
-# Factor `by`
+
+## Factor `by` {#slide-33}
 
 Two options for factor `by` models
 
@@ -579,9 +700,11 @@ Two options for factor `by` models
 
 2. an ordered factor vector &mdash; an ANOVA-like factor-smooth interaction
 
+
 ---
 
-# Factor `by`
+
+## Factor `by` {#slide-34}
 
 A factor `by` variable results in a smooth being created for each level of the factor `f`
 
@@ -595,9 +718,11 @@ Must include the parametric factor effect of `f` to model the group means
 
 Simple!
 
+
 ---
 
-# Ordered factor `by`
+
+## Ordered factor `by` {#slide-35}
 
 This form also results in a smooth being created for each level of `f`, but it does so as:
 
@@ -615,9 +740,11 @@ Useful if you have a true reference category
 
 Can be sensitive to how well the reference category is modelled
 
+
 ---
 
-# Constrained factor interactions
+
+## Constrained factor interactions {#slide-36}
 
 This is a newer option, provided by `bs = "sz"`
 
@@ -633,9 +760,11 @@ gam(y ~ s(x) + s(x, f, bs = "sz"), data = data, ....)
 
 Advantage is that the *average* smooth is, by design, orthogonal to the difference smooths
 
+
 ---
 
-# Example
+
+## Example {#slide-37}
 
 Weights of chicks and effect of diet
 
@@ -647,9 +776,11 @@ cw <- ChickWeight |>
 cw
 ```
 
+
 ---
 
-# Factor `by`
+
+## Factor `by` {#slide-38 .compact}
 
 ```{r chick-factor-by, fig.align = "center", out.width = "75%"}
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
@@ -657,18 +788,22 @@ m_cw_f <- gam(weight ~ diet + s(time, by = diet),
 draw(m_cw_f)
 ```
 
+
 ---
 
-# Factor `by`
+
+## Factor `by` {#slide-39 .compact}
 
 ```{r chick-factor-by-grouped, fig.align = "center", out.width = "75%"}
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
   data = cw, family = tw(), method = "REML")
 draw(m_cw_f, grouped_by = TRUE)
 ```
+
 ---
 
-# Ordered factor `by`
+
+## Ordered factor `by` {#slide-40 .compact}
 
 ```{r chick-ordered-factor-by, fig.align = "center", out.width = "75%"}
 cw <- cw |> mutate(dieto = ordered(diet))
@@ -678,9 +813,11 @@ m_cw_o <- gam(weight ~ dieto + s(time) + s(time, by = dieto),
 draw(m_cw_o)
 ```
 
+
 ---
 
-# Constrained Factor Interaction
+
+## Constrained Factor Interaction {#slide-41 .compact}
 
 ```{r chick-factor-sz, fig.align = "center", out.width = "75%"}
 m_cw_z <- gam(weight ~ s(time) + s(time, diet, bs = "sz"),
@@ -688,9 +825,11 @@ m_cw_z <- gam(weight ~ s(time) + s(time, diet, bs = "sz"),
 draw(m_cw_z)
 ```
 
+
 ---
 
-# Conditional values
+
+## Conditional values {#slide-42}
 
 With
 
@@ -701,39 +840,59 @@ a complication is that the way $\mathbf{y}$ varies with $\mathbf{x}$ for each le
 
 Use `conditional_values()` or `marginaleffects::plot_predictions()`
 
+
 ---
 
-# Conditional values
 
-.row[
+## Conditional values {#slide-43}
 
-.col-6[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r conditional-values-cw-sz}
 m_cw_z |> conditional_values(
   condition = c("time", "diet")
 ) |> draw()
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r plot-predictions-cw-sz}
 m_cw_z |> plot_predictions(
   condition = c("time", "diet")
 )
 ```
-]
 
-]
+:::::::::::
 
-.small[
+
+
+::::::::::::
+
+
+
+:::::::::::: {.small}
+
 Note: No difference with this example; in models with more terms, we (auto) condition on slightly different values of the other covariates/terms
-]
+
+::::::::::::
+
+
 
 ---
 
-# Random factor smooths
+
+## Random factor smooths {#slide-44}
 
 The `fs` basis produces random factor smooths
 
@@ -745,11 +904,13 @@ The set of smooths share a smoothing parameter for wiggliness
 
 Includes subject means and random slopes
 
+
 ---
 
-# Random factor smooths
 
-```{r cw-fs-plot, fig.align = "center", out.width = "65%"}
+## Random factor smooths {#slide-45 .smaller}
+
+```{r cw-fs-plot, fig.align = "center", out.width = "60%"}
 m_cw_fs <- gam(
   weight ~
     diet + # parametric effect of treatment means
@@ -760,9 +921,11 @@ m_cw_fs <- gam(
 m_cw_fs |> draw(grouped_by = TRUE)
 ```
 
+
 ---
 
-# Random effects
+
+## Random effects {#slide-46}
 
 When fitted with REML or ML, smooths can be viewed as just fancy random effects
 
@@ -778,9 +941,11 @@ m_nlme <- lme(travel ~ 1, data = Rail, ~ 1 | Rail, method = "REML")
 m_gam  <- gam(travel ~ s(Rail, bs = "re"), data = Rail, method = "REML")
 ```
 
+
 ---
 
-# Random effects
+
+## Random effects {#slide-47}
 
 The random effect basis `bs = 're'` is not as computationally efficient as *nlme* or *lme4* for fitting
 
@@ -794,14 +959,17 @@ Instead see `gamm()` and `gamm4::gamm4()`
 
 For non Gaussian models use `gamm4::gamm4()`
 
----
-class: inverse center middle subsection
-
-# Model checking
 
 ---
 
-# Model checking
+
+## Model checking {#slide-48 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Model checking {#slide-49}
 
 So you have a GAM:
 
@@ -809,9 +977,11 @@ So you have a GAM:
 
 - Diagnosing model issues: `gam.check()` part 2
 
+
 ---
 
-# GAMs are models too
+
+## GAMs are models too {#slide-50}
 
 How accurate your predictions depends on how good the model is
 
@@ -853,14 +1023,17 @@ ggplot(aes(x,y), data= model_data)+
   theme(strip.text = element_text(size=16))
 ```
 
----
-class: inverse center middle subsection
-
-# How do we test how well our model fits?
 
 ---
 
-# Simulated data
+
+## How do we test how well our model fits? {#slide-51 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Simulated data {#slide-52}
 
 `y` varies sinusoidally with `x1`
 
@@ -878,9 +1051,11 @@ y_negbinom <- rnbinom(n, mu = exp(y_val),size=10)
 y_binom <- rbinom(n,1,prob = exp(y_val)/(1+exp(y_val)))
 ```
 
+
 ---
 
-# Simulated data
+
+## Simulated data {#slide-53}
 
 ```{r sims_plot,fig.width = 11, fig.height = 5.5, echo = FALSE}
 p1 <- ggplot(data.frame(x = x1, y = y_norm),
@@ -911,22 +1086,27 @@ p6 <- ggplot(data.frame(x = x2, y = y_binom),
 wrap_plots(p1, p3, p5, p2, p4, p6, ncol = 3)
 ```
 
----
-class: inverse middle center subsection
-
-# gam.check() part 1: do you have the right functional form?
 
 ---
 
-# How well does the model fit?
+
+## gam.check() part 1: do you have the right functional form? {#slide-54 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## How well does the model fit? {#slide-55}
 
 - Many choices: k, family, type of smoother, &hellip;
 
 - How do we assess how well our model fits?
 
+
 ---
 
-# Basis size *k*
+
+## Basis size *k* {#slide-56}
 
 - Set `k` per term
 
@@ -938,36 +1118,44 @@ class: inverse middle center subsection
 
 - (But computation is slower with bigger `k`)
 
+
 ---
 
-# Checking basis size
+
+## Checking basis size {#slide-57}
 
 ```{r gam_check_norm1, fig.keep="none", include=TRUE,echo=TRUE, fig.width=11, fig.height = 5.5, fig.align="center"}
 norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = 'REML')
 gam.check(norm_model_1)
 ```
 
+
 ---
 
-# Checking basis size
+
+## Checking basis size {#slide-58}
 
 ```{r gam_check_norm2, fig.keep="none", include=TRUE, echo=TRUE, fig.width=15, fig.height = 5.5,fig.align="center"}
 norm_model_2 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 4), method = 'REML')
 gam.check(norm_model_2)
 ```
 
+
 ---
 
-# Checking basis size
+
+## Checking basis size {#slide-59}
 
 ```{r gam_check_norm3, fig.keep="none", include=TRUE, echo=TRUE}
 norm_model_3 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12),method = 'REML')
 gam.check(norm_model_3)
 ```
 
+
 ---
 
-# Checking basis size
+
+## Checking basis size {#slide-60}
 
 ```{r gam_check_norm4, echo = FALSE, fig.height = 12, out.width = "50%", fig.align = "center"}
 p1 <- draw(norm_model_1)
@@ -978,9 +1166,11 @@ p3 <- draw(norm_model_3)
 wrap_plots(p1, p2, p3, nrow = 3)
 ```
 
+
 ---
 
-# Checking basis size
+
+## Checking basis size {#slide-61}
 
 Two common ways that the `k.check()` (`gam.check()`) test will reject the null hypothesis of adequate basis size
 
@@ -988,9 +1178,11 @@ Two common ways that the `k.check()` (`gam.check()`) test will reject the null h
 
 2. Incorrectly specified mean-variance relationship (wrong `family`)
 
+
 ---
 
-# Checking basis size (alt)
+
+## Checking basis size (alt) {#slide-62}
 
 Model with `k` set to be too low for each smooth
 
@@ -1001,13 +1193,17 @@ k.check(norm_model_1)
 
 Alternate way of assessing if the basis size is sufficient is to take the deviance residuals from the model and fit a GAM to those with `family = quasi(link = "identity", variance = "constant")` and `k` doubled
 
-???
+
+::: {.notes}
 
 Remember we had this model where we had set `k` to be too low for each of the two smooths
 
+:::
+
 ---
 
-# Checking basis size (alt)
+
+## Checking basis size (alt) {#slide-63}
 
 Model the deviance residuals with same model structure but with increased `k` and special `family`
 
@@ -1023,13 +1219,19 @@ res_model <- gam(
 edf(res_model)
 ```
 
-.small[
+
+:::::::::::: {.small}
+
   Note the residuals contain unmodelled wiggliness
-]
+
+::::::::::::
+
+
 
 ---
 
-# Checking basis size (alt)
+
+## Checking basis size (alt) {#slide-64 .compact}
 
 Smooths show the wiggliness that was unmodlled in the *original* fit
 
@@ -1037,19 +1239,23 @@ Smooths show the wiggliness that was unmodlled in the *original* fit
 draw(res_model)
 ```
 
----
-class: inverse middle center subsection
-
-# Model diagnostics
-
----
-class: inverse middle center subsection
-
-# Using gam.check() part 2: visual checks
 
 ---
 
-# gam.check() plots
+
+## Model diagnostics {#slide-65 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Using gam.check() part 2: visual checks {#slide-66 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## gam.check() plots {#slide-67}
 
 `gam.check()` creates 4 plots: 
 
@@ -1063,44 +1269,54 @@ class: inverse middle center subsection
 
 `gam.check()` uses deviance residuals by default
 
+
 ---
 
-# Gaussian data, Gaussian model
+
+## Gaussian data, Gaussian model {#slide-68}
 
 ```{r gam_check_plots1, include=TRUE, echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
 norm_model <- gam(y_norm ~ s(x1, k=12) + s(x2, k=12), method="REML")
 gam.check(norm_model, rep = 500)
 ```
 
+
 ---
 
-# Negative binomial data, Poisson model
+
+## Negative binomial data, Poisson model {#slide-69}
 
 ```{r gam_check_plots2, include=T, echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
 pois_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family=poisson, method="REML")
 gam.check(pois_model, rep = 500)
 ```
 
+
 ---
 
-# NB data, NB model
+
+## NB data, NB model {#slide-70}
 
 ```{r gam_check_plots3, include=T,echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
 negbin_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family = nb, method="REML")
 gam.check(negbin_model, rep = 500)
 ```
 
+
 ---
 
-# NB data, NB model
+
+## NB data, NB model {#slide-71}
 
 ```{r appraise-gam-check-example, fig.height = 5.5}
 appraise(negbin_model, method = "simulate")
 ```
 
+
 ---
 
-# QQ-plots
+
+## QQ-plots {#slide-72}
 
 `qq.gam()` & `appraise()`
 
@@ -1110,13 +1326,19 @@ Used on QQ plot to generate the reference band &mdash; if your model can reprodu
 
 Band is by default a 90% reference band &mdash; we expect 10% of residuals to lie outside the band
 
-.smaller[
+
+:::::::::::: {.smaller}
+
   N.H. Augustin, E-A Sauleaub, S.N. Wood (2012) On quantile quantile plots for generalized linear models *Computational Statistics & Data Analysis*. **56**(8), 2404&ndash;2409.
-]
+
+::::::::::::
+
+
 
 ---
 
-# PIT & quantile residuals
+
+## PIT & quantile residuals {#slide-73}
 
 Even when we have the right model, residuals patterns can persist
 
@@ -1128,121 +1350,179 @@ PIT residuals &mdash; should be distributed uniform if model is correct
 
 Quantile residuals &mdash; should be distributed Gaussian if model is correct
 
+
 ---
 
-# PIT & quantile residuals
+
+## PIT & quantile residuals {#slide-74}
 
 NB data, Poisson model &mdash; wrong model!
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r pit-gam-check-example-pois, fig.height = 5.5}
 residuals_linpred_plot(
   pois_model, type = "pit"
 )
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r quantile-gam-check-example-pois, fig.height = 5.5}
 residuals_linpred_plot(
   pois_model, type = "quantile"
 )
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# PIT & quantile residuals
+
+## PIT & quantile residuals {#slide-75}
 
 NB data, Poisson model &mdash; wrong model!
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r pit-gam-check-example-hist-pois, fig.height = 5.5}
 residuals_hist_plot(
   pois_model, type = "pit"
 )
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r quantile-gam-check-example-hist-pois, fig.height = 5.5}
 residuals_hist_plot(
   pois_model, type = "quantile"
 )
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# PIT & quantile residuals
+
+## PIT & quantile residuals {#slide-76}
 
 NB data, NB model
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r pit-gam-check-example, fig.height = 5.5}
 residuals_linpred_plot(
   negbin_model, type = "pit"
 )
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r quantile-gam-check-example, fig.height = 5.5}
 residuals_linpred_plot(
   negbin_model, type = "quantile"
 )
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# PIT & quantile residuals
+
+## PIT & quantile residuals {#slide-77}
 
 NB data, NB model &mdash; correct model!
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r pit-gam-check-example-hist, fig.height = 5.5}
 residuals_hist_plot(
   negbin_model, type = "pit"
 )
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r quantile-gam-check-example-hist, fig.height = 5.5}
 residuals_hist_plot(
   negbin_model, type = "quantile"
 )
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# DHARMa &mdash; alternate diagnostics
+
+## DHARMa &mdash; alternate diagnostics {#slide-78}
 
 The {DHARMa} 📦 by Florian Hartig provides additional diagnostics for a wide range of models
 
@@ -1252,9 +1532,11 @@ Randomised quantile residuals are uniformly distributed
 
 These residuals are then used in model diagnostics
 
+
 ---
 
-# DHARMa &mdash; alternate diagnostics
+
+## DHARMa &mdash; alternate diagnostics {#slide-79}
 
 1. Simulate new response data from the fitted model for each observation.
 
@@ -1262,17 +1544,21 @@ These residuals are then used in model diagnostics
 
 3. The residual is then defined as the value of the ECDF at the value of the observed data, so a residual of 0 means that all simulated values are larger than the observed value, and a residual of 0.5 means half of the simulated values are larger than the observed value.
 
+
 ---
 
-# DHARMa &mdash; alternate diagnostics
+
+## DHARMa &mdash; alternate diagnostics {#slide-80}
 
 ```{r dharma-residuals-image, fig.align = "center", out.width = "50%", echo = FALSE}
 knitr::include_graphics("resources/dharma-randomised-residuals.png")
 ```
 
+
 ---
 
-# DHARMa &mdash; over dispersion
+
+## DHARMa &mdash; over dispersion {#slide-81}
 
 A quick test for over dispersion is given by `testDispersion()`
 
@@ -1285,9 +1571,11 @@ library("DHARMa")
 testDispersion(pois_model, plot = FALSE)
 ```
 
+
 ---
 
-# DHARMa &mdash; over dispersion
+
+## DHARMa &mdash; over dispersion {#slide-82}
 
 A quick test for over dispersion is given by `testDispersion()`
 
@@ -1297,9 +1585,11 @@ For the Negative binomial GAM fitted to Negative binomial data:
 testDispersion(negbin_model, plot = FALSE)
 ```
 
+
 ---
 
-# DHARMa &mdash; randomised quantile residuals
+
+## DHARMa &mdash; randomised quantile residuals {#slide-83}
 
 To generate just the randomised quantile residuals we use `simulateResiduals()`
 
@@ -1309,26 +1599,32 @@ Do this to compute and store the residuals once, rather than for each test
 resids <- simulateResiduals(fittedModel = pois_model, plot = FALSE)
 ```
 
+
 ---
 
-# DHARMa &mdash; randomised quantile residuals
+
+## DHARMa &mdash; randomised quantile residuals {#slide-84}
 
 ```{r dharma-plots-possion, fig.align = "center", out.width = "90%"}
 plot(resids)
 ```
 
+
 ---
 
-# DHARMa &mdash; randomised quantile residuals
+
+## DHARMa &mdash; randomised quantile residuals {#slide-85}
 
 ```{r dharma-plots-negbin, fig.align = "center", out.width = "90%"}
 resids <- simulateResiduals(fittedModel = negbin_model, plot = FALSE)
 plot(resids)
 ```
 
+
 ---
 
-# Larks revisited
+
+## Larks revisited {#slide-86}
 
 ```{r birds-1, echo = FALSE, cache = FALSE}
 library("here"); library("readr"); library("dplyr"); library("mgcv")
@@ -1350,9 +1646,11 @@ crest <- gam(crestlark ~ s(e, n, k = 100),
              method = "REML")
 ```
 
+
 ---
 
-# Larks revisited
+
+## Larks revisited {#slide-87 .compact}
 
 ```{r dharma-larks-sim-residuals, fig.align = "center", out.width = "75%"}
 resids <- simulateResiduals(fittedModel = crest, plot = FALSE)
@@ -1361,14 +1659,17 @@ plot(resids)
 
 Look's pretty good to me 🤩
 
----
-class: inverse center middle subsection
-
-# Model selection
 
 ---
 
-# Model selection
+
+## Model selection {#slide-88 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Model selection {#slide-89}
 
 Model (or variable) selection &mdash; an important area of theoretical and applied interest
 
@@ -1378,14 +1679,17 @@ Model (or variable) selection &mdash; an important area of theoretical and appli
 
 We seek a subset of covariates that improves *interpretability* and *prediction accuracy*
 
----
-class: inverse center middle
-
-# Shrinkage & additional penalties
 
 ---
 
-# Shrinkage & additional penalties
+
+## Shrinkage & additional penalties {#slide-90 .inverse .center background-color="#025196"}
+
+
+---
+
+
+## Shrinkage & additional penalties {#slide-91}
 
 Smoothing parameter estimation allows selection of a wide range of potentially complex functions for smooths...
 
@@ -1395,9 +1699,11 @@ But, cannot remove a term entirely from the model because the penalties used act
 
 - **Range space** &mdash; the basis functions that are wiggly
 
+
 ---
 
-# Shrinkage & additional penalties
+
+## Shrinkage & additional penalties {#slide-92}
 
 **mgcv** has two ways to penalize the null space, i.e. to do selection
 
@@ -1413,9 +1719,11 @@ But, cannot remove a term entirely from the model because the penalties used act
 
 Other shrinkage/selection approaches *are available* in other software
 
+
 ---
 
-# Empirical Bayes...?
+
+## Empirical Bayes...? {#slide-93}
 
 $\mathbf{S}_j$ can be viewed as prior precision matrices and $\lambda_j$ as improper Gaussian priors on the spline coefficients.
 
@@ -1423,8 +1731,10 @@ The impropriety derives from $\mathbf{S}_j$ not being of full rank (zeroes in $\
 
 Both the double penalty and shrinkage smooths remove the impropriety from the Gaussian prior
 
+
 ---
-# Empirical Bayes...?
+
+## Empirical Bayes...? {#slide-94}
 
 - **Double penalty** &mdash; makes no assumption as to how much to shrink the null space. This is determined from the data via estimation of $\lambda_j^{*}$
 
@@ -1436,9 +1746,11 @@ Marra & Wood (2011) show that the double penalty and the shrinkage smooth approa
 
 - performed as well as alternatives in terms of variable selection
 
+
 ---
 
-# Example
+
+## Example {#slide-95}
 
 - Simulate Poisson counts
 - 4 known functions (left)
@@ -1459,9 +1771,11 @@ b <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) +
          select = TRUE)
 ```
 
+
 ---
 
-# Example
+
+## Example {#slide-96}
 
 ```{r shrinkage-example-truth, echo = FALSE, dependson=-1}
 p1 <- ggplot(dat, aes(x = x0, y = f0)) + geom_line()
@@ -1476,62 +1790,93 @@ p1 + p2 + p3 + p4 + p5 + p6 +
   plot_annotation(tag_levels = "1", tag_prefix = "x")
 ```
 
+
 ---
 
-# Example
 
-.smaller[
+## Example {#slide-97}
+
+
+:::::::::::: {.smaller}
+
 ```{r shrinkage-example-summary, dependson=-1}
 summary(b)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Example
+
+## Example {#slide-98}
 
 ```{r shrinkage-example-plot, fig.align = "center", out.width = "95%", dependson=-1}
 draw(b, scales = 'fixed')
 ```
 
----
-class: inverse middle center subsection
-
-# Example
 
 ---
 
-# Galveston Bay
 
-.row[
+## Example {#slide-99 .inverse .center .subsection background-color="#025196"}
 
-.col-6[
+
+---
+
+
+## Galveston Bay {#slide-100}
+
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 Cross Validated question
 
 > I have a dataset of water temperature measurements taken from a large waterbody at irregular intervals over a period of decades. (Galveston Bay, TX if you’re interested)
 
 <https://stats.stackexchange.com/q/244042/1390>
 
-]
 
-.col-6[
+:::::::::::
 
-.center[
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.center}
+
 ```{r cross-validated, echo = FALSE}
 knitr::include_graphics("resources/cross-validated.png")
 ```
-]
 
-]
-]
+::::::::::
+
+
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Galveston Bay
 
-.small[
+## Galveston Bay {#slide-101}
+
+
+:::::::::::: {.small}
+
 ```{r load-galveston}
-galveston <- read_csv("https://bit.ly/gam-galveston") |>
+galveston <- read_csv(here::here("data", "galveston.csv")) |>
     mutate(datetime = as.POSIXct(paste(DATE, TIME),
                                  format = '%m/%d/%y %H:%M', tz = "CST6CDT"),
            STATION_ID = factor(STATION_ID),
@@ -1540,11 +1885,15 @@ galveston <- read_csv("https://bit.ly/gam-galveston") |>
                (as.numeric(format(datetime, format = '%M')) / 60))
 galveston
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Galveston Bay model description
+
+## Galveston Bay model description {#slide-102}
 
 $$
 \begin{align}
@@ -1562,9 +1911,11 @@ $$
 * $f_3(\text{Year}_i)$ is a smooth function of year,
 * $f_4(\text{x}_i, \text{y}_i)$ is a 2D smooth of longitude and latitude,
 
+
 ---
 
-# Galveston Bay model description
+
+## Galveston Bay model description {#slide-103}
 
 $$
 \begin{align}
@@ -1581,9 +1932,11 @@ $$
 * $f_7(\text{x}_i, \text{y}_i, \text{DoY}_i)$ tensor product smooth of location day of year& 
 * $f_8(\text{x}_i, \text{y}_i, \text{Year}_i$ tensor product smooth of location & year
 
+
 ---
 
-# Galveston Bay model description
+
+## Galveston Bay model description {#slide-104}
 
 $$
 \begin{align}
@@ -1602,9 +1955,11 @@ Effectively, the first four smooths are the main effects of
 3. long-term trend,
 4. spatial variation
 
+
 ---
 
-# Galveston Bay model description
+
+## Galveston Bay model description {#slide-105}
 
 $$
 \begin{align}
@@ -1623,9 +1978,11 @@ whilst the remaining tensor product smooths model smooth interactions between th
 7. how the seasonal effect varies spatially, and
 8. how the long-term trend varies spatially
 
+
 ---
 
-# Galveston Bay &mdash; full model
+
+## Galveston Bay &mdash; full model {#slide-106}
 
 ```{r galveston-full-model}
 knots <- list(DoY = c(0.5, 366.5))
@@ -1645,9 +2002,11 @@ m <- bam(MEASUREMENT ~
          nthreads = c(6, 1), discrete = FALSE)
 ```
 
+
 ---
 
-# Galveston Bay &mdash; simpler model
+
+## Galveston Bay &mdash; simpler model {#slide-107}
 
 ```{r galveston-simple-model}
 m.sub <- bam(MEASUREMENT ~
@@ -1660,53 +2019,73 @@ m.sub <- bam(MEASUREMENT ~
          nthreads = c(4, 1), discrete = TRUE)
 ```
 
+
 ---
 
-# Galveston Bay &mdash; simpler model?
+
+## Galveston Bay &mdash; simpler model? {#slide-108}
 
 ```{r galveston-compare-models-aic}
 AIC(m, m.sub)
 ```
+
 ---
 
-# Galveston Bay &mdash; simpler model?
 
-.smaller[
+## Galveston Bay &mdash; simpler model? {#slide-109}
+
+
+:::::::::::: {.smaller}
+
 ```{r galveston-compare-models-anova}
 anova(m, m.sub, test = "F")
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Galveston Bay &mdash; full model summary
 
-.small[
+## Galveston Bay &mdash; full model summary {#slide-110 .compact}
+
+
+:::::::::::: {.small}
+
 ```{r galveston-full-model-summary}
 summary(m)
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# Galveston Bay &mdash; full model plot
+
+## Galveston Bay &mdash; full model plot {#slide-111}
 
 ```{r galveston-full-model-plot, fig.height = 5.5}
 plot(m, pages = 1, scheme = 2, shade = TRUE)
 ```
 
+
 ---
 
-# Galveston Bay &mdash; full model plot
+
+## Galveston Bay &mdash; full model plot {#slide-112}
 
 ```{r galveston-full-model-draw, fig.height = 14, fig.width = 1.777777*14, fig.align = "center", out.width = "90%"}
 draw(m, scales = "free", rug = FALSE, n = 50) +  plot_layout(widths = 1) &
   theme(strip.text.x = element_text(size = 8))
 ```
 
+
 ---
 
-# Galveston Bay &mdash; predict
+
+## Galveston Bay &mdash; predict {#slide-113}
 
 ```{r galveston-full-predict}
 pdata <- data_slice(m, ToD = 12, DoY = 180,
@@ -1721,9 +2100,11 @@ fv <- fv |>
   mutate(.fitted = if_else(ind, NA_real_, .fitted))
 ```
 
+
 ---
 
-# Galveston Bay &mdash; plot
+
+## Galveston Bay &mdash; plot {#slide-114}
 
 ```{r galveston-full-predict-plot, fig.show = 'hide', fig.height = 10, fig.width = 1.777777*10}
 plt <- ggplot(fv, aes(x = LONGITUDE, y = LATITUDE)) +
@@ -1737,16 +2118,20 @@ plt <- ggplot(fv, aes(x = LONGITUDE, y = LATITUDE)) +
 plt
 ```
 
+
 ---
 
-# Galveston Bay &mdash; plot
 
-```{r galveston-full-predict-plot, echo = FALSE, fig.height = 10, fig.width = 1.777777*10}
+## Galveston Bay &mdash; plot {#slide-115}
+
+```{r galveston-full-predict-plot-reuse-2, echo = FALSE, fig.height = 10, fig.width = 1.777777*10, ref.label="galveston-full-predict-plot", purl=FALSE}
 ```
 
+
 ---
 
-# Galveston Bay &mdash;
+
+## Galveston Bay &mdash; {#slide-116}
 
 ```{r galveston-animation, echo = FALSE, results = 'hide'}
 p <- ggplot(fv, aes(x = LONGITUDE, y = LATITUDE, frame = YEAR)) +
@@ -1767,11 +2152,19 @@ anim <- animate(anim,
 anim_save('./resources/galveston-animation.gif', anim)
 ```
 
-.center[![](resources/galveston-animation.gif)]
+
+:::::::::::: {.center}
+
+![](resources/galveston-animation.gif)
+
+::::::::::::
+
+
 
 ---
 
-# Galveston Bay &mdash; plot trends
+
+## Galveston Bay &mdash; plot trends {#slide-117}
 
 ```{r galveston-trends-by-month, fig.show = "hide"}
 ds <- data_slice(m, ToD = 12, DoY = c(1, 90, 180, 270),
@@ -1786,16 +2179,20 @@ plt2 <- ggplot(fv, aes(x = YEAR, y = .fitted, group = factor(DoY))) +
 plt2
 ```
 
+
 ---
 
-# Galveston Bay &mdash; plot trends
 
-```{r galveston-trends-by-month, echo = FALSE}
+## Galveston Bay &mdash; plot trends {#slide-118}
+
+```{r galveston-trends-by-month-reuse-2, echo = FALSE, ref.label="galveston-trends-by-month", purl=FALSE}
 ```
 
+
 ---
 
-# Next steps
+
+## Next steps {#slide-119}
 
 Read Simon Wood's book!
 
@@ -1811,23 +2208,31 @@ Noam also maintains a list of [GAM Resources](https://github.com/noamross/gam-re
 
 A couple of papers:
 
-.smaller[
+
+:::::::::::: {.smaller}
+
 1. Simpson, G.L., 2018. Modelling Palaeoecological Time Series Using Generalised Additive Models. Frontiers in Ecology and Evolution 6, 149. https://doi.org/10.3389/fevo.2018.00149
 2. Pedersen, E.J., Miller, D.L., Simpson, G.L., Ross, N., 2019. Hierarchical generalized additive models in ecology: an introduction with mgcv. PeerJ 7, e6876. https://doi.org/10.7717/peerj.6876
-]
+
+::::::::::::
+
 
 Also see my blog: [fromthebottomoftheheap.net](http://fromthebottomoftheheap.net)
 
+
 ---
 
-# Reuse
+
+## Reuse {#slide-120}
 
 * HTML Slide deck [bit.ly/physalia-gam-3](https://bit.ly/physalia-gam-3) &copy; Simpson (2020-2022) [![Creative Commons Licence](https://i.creativecommons.org/l/by/4.0/88x31.png)](http://creativecommons.org/licenses/by/4.0/)
-* RMarkdown [Source](https://bit.ly/physalia-gam)
+* Quarto [Source](https://bit.ly/physalia-gam)
+
 
 ---
 
-# References
+
+## References {#slide-121}
 
 - [Marra & Wood (2011) *Computational Statistics and Data Analysis* **55** 2372&ndash;2387.](http://doi.org/10.1016/j.csda.2011.02.004)
 - [Marra & Wood (2012) *Scandinavian Journal of Statistics, Theory and Applications* **39**(1), 53&ndash;74.](http://doi.org/10.1111/j.1467-9469.2011.00760.x.)

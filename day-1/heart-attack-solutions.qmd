@@ -1,8 +1,7 @@
 ---
 title: "Heart attacks & creatinine kinase: solutions"
 author: "Gavin Simpson"
-date: "10/10/2022"
-output: html_document
+format: html
 ---
 
 ```{r setup, include=FALSE}
@@ -18,7 +17,7 @@ Patients who experience a heart attack tend to do better if the condition is dia
 Load the following packages
 
 ```{r load-packages}
-pkgs <- c("readr", "dplyr", "ggplot2", "here")
+pkgs <- c("readr", "dplyr", "ggplot2", "here", "mgcv", "gratia")
 vapply(pkgs, library, logical(1L), character.only = TRUE, logical.return = TRUE)
 ```
 
@@ -75,7 +74,7 @@ m_ck_1 <- glm(cbind(attack, ok) ~ ck, data = ck,
 ```
 
 or **Option 2**
-```{r fit-model}
+```{r fit-model-2}
 m_ck_2 <- glm(proportion ~ ck, data = ck,
               family = binomial(link = "logit"),
               weights = total)
@@ -91,9 +90,9 @@ Is the effect of `ck` on the proportion of patients with heart attacks statistic
 
 **Yes** (at any realistic confidence level)
 
-What is the proportion of deviance explained?
+What is the proportion of deviance-explained?
 
-```{r deviance explained}
+```{r deviance-explained}
 summ <- summary(m_ck_1)
 null_dev <- summ$null.deviance
 (null_dev - deviance(m_ck_1)) / null_dev
@@ -115,7 +114,7 @@ par(op)
 
 6. Add fitted values of the model as a line on to the plot you created earlier
 
-```{r plot-ck}
+```{r plot-ck-2}
 ck <- ck %>%
   mutate(fitted_1 = fitted(m_ck_1))
 ggplot(ck, aes(x = ck, y = proportion)) +
@@ -160,7 +159,7 @@ m_ck_poly <- glm(cbind(attack, ok) ~ poly(ck, 3), data = ck,
 
 You could also do
 
-```{r ck-model-2}
+```{r ck-model-2-2}
 m_ck_poly_alt <- glm(cbind(attack, ok) ~ ck + I(ck^2) + I(ck^3), data = ck,
                      family = binomial(link = "logit"))
 ```
@@ -239,9 +238,11 @@ new_df <- tibble(ck = seq(min(ck), max(ck), length = 100))
 pred_gam <- fitted_values(m_gam2, data = new_df, scale = "response")
 
 plt <- pred_gam %>%
-  ggplot(aes(x = ck, y = fitted)) +
-    geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2) +
+  ggplot(aes(x = ck, y = .fitted)) +
+    geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
     geom_line() +
     geom_point(data = ck, aes(x = ck, y = proportion))
 plt
 ```
+
+[Return to the exercise](heart-attack.qmd)

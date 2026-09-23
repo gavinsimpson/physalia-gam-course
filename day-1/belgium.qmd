@@ -1,8 +1,7 @@
 ---
 title: "Belgium AIDS epidemic"
 author: "Gavin Simpson"
-date: "2025-12-08"
-output: html_document
+format: html
 ---
 
 ```{r setup, include=FALSE}
@@ -68,3 +67,5 @@ belgium <- belgium |>
 9. Compare the two models using AIC and a generalized likelihood ratio test (GLRT). Which model is to be preferred?
 
     Hint: the `anova()` function is used to do the GLRT
+
+[View the solutions](belgium-solutions.qmd)

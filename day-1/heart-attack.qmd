@@ -1,8 +1,7 @@
 ---
 title: "Heart attacks & creatinine kinase"
 author: "Gavin Simpson"
-date: "10/10/2022"
-output: html_document
+format: html
 ---
 
 ```{r setup, include=FALSE}
@@ -58,8 +57,8 @@ ck <- ck %>%
 
     Hint: If you're not sure how to specify the response for the GLM, read the *Details* section of `?glm`. You can use either the
 
-        * two-column matrix version or,
-        * the proportion as response but specify total counts via the `weights` argument
+    * two-column matrix version or,
+    * the proportion as response but specify total counts via the `weights` argument
 
 3. Produce the model summary using `summary()`
 
@@ -87,3 +86,5 @@ ck <- ck %>%
 
     Hint: the `anova()` function is used to do the GLRT
 
+
+[View the solutions](heart-attack-solutions.qmd)

@@ -1,26 +1,15 @@
 ---
 title: "Generalized Additive Models"
-subtitle: "a data-driven approach to estimating regression models"
-institute: "Department of Animal & Veterinary Sciences · Aarhus University"
-author: "Gavin Simpson"
-date: "1400&ndash;1900 CET (1300&ndash;1800 UTC) Friday 24th January, 2025"
-output:
-  xaringan::moon_reader:
-    css: ["default", "https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css", "slides.css"]
-    lib_dir: libs
-    nature:
-      titleSlideClass: ["inverse","middle","left",my-title-slide]
-      highlightStyle: github
-      highlightLines: true
-      countIncrementalSlides: false
-      beforeInit: "macros.js"
-      ratio: "16:9"
+subtitle: "Session 5 (supplementary) · a data-driven approach to estimating regression models"
+metadata-files:
+  - ../_metadata-slides.yml
+format: revealjs
 ---
-class: inverse middle center big-subsection
 
 ```{r setup, include=FALSE, cache=FALSE}
+source(here::here("scripts", "plot-setup.R"))
 options(htmltools.dir.version = FALSE)
-knitr::opts_chunk$set(cache = TRUE, dev = "svg", echo = TRUE, message = FALSE,
+knitr::opts_chunk$set(cache = TRUE, dev = "svglite", echo = TRUE, message = FALSE,
                       warning = FALSE,
                       fig.height = 6, fig.width = 1.777777 * 6)
 
@@ -48,55 +37,52 @@ theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 
 ```
 
-```{r xaringan-tile-view, echo = FALSE, eval = TRUE}
-# If you don't have xaringanExtra or can't get it installed, just change
-#   eval = TRUE above to eval = FALSE, you don't need it to use the slidedeck
-#
-# To install it, you ned the remotes pkg installed then run the next line
-#   to install xaringanExtra from GitHUb
-#
-# remotes::install_github("gadenbuie/xaringanExtra")
-#
-# then this code chunk will work
-xaringanExtra::use_tile_view()
-```
 
-# Day 5
+## Day 5 {#slide-1 .inverse .center .big-subsection background-color="#025196"}
 
-???
 
 ---
 
-# Logistics
 
-## Slides
+## Logistics {#slide-2}
+
+### Slides
 
 Slidedeck: [bit.ly/physalia-gam-5](https://bit.ly/physalia-gam-5)
 
 Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 
-Direct download a ZIP of everything: [bit.ly/physalia-gam-zip](https://bit.ly/physalia-gam-zip)
+Direct download a ZIP of everything: [Course bundle](../downloads/gam-course.zip)
 
 Unpack the zip & remember where you put it
 
----
-class: inverse center middle subsection
-
-# Time series
 
 ---
 
-# Smoothing autocorrelated data
+
+## Time series {#slide-3 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Smoothing autocorrelated data {#slide-4}
 
 Smoothing temporally autocorrelated data can `-->` over fitting
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 $y$ is contaminated with AR(1) noise
 
-.smaller[
+
+:::::::::: {.smaller}
+
 ```{r correlated-data-eg, fig.show = "hide"}
 set.seed(321)
 n <- 100
@@ -114,23 +100,41 @@ plt <- ggplot(df, aes(x = time, y = y)) +
             col = "steelblue", lwd = 2)
 plt
 ```
-]
-]
 
-.col-6[
-```{r correlated-data-eg, echo = FALSE, fig.width = 6, fig.height = 6}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="correlated-data-eg", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Smoothing autocorrelated data
 
-.row[
+## Smoothing autocorrelated data {#slide-5}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r fit-correlated-data-eg, fig.show = "hide"}
 # standard fit
 m_reml <- gam(y ~ s(time, k = 20), data = df,
@@ -150,57 +154,87 @@ plt + geom_line(data = fv_reml,
             aes(x = time, y = .fitted),
             col = "darkgreen")
 ```
-]
-]
 
-.col-6[
+::::::::::
 
-```{r fit-correlated-data-eg, echo = FALSE, fig.width = 6, fig.height = 6}
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+
+```{r fit-correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-eg", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Smoothing autocorrelated data
+
+## Smoothing autocorrelated data {#slide-6}
 
 What about smoothing where $x$ is time? Is this still a problem?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 Yes *and* No
 
---
+::::::::::::::::
+
+:::::::::::::::: {.fragment}
+
 
 Depends on how you want to decompose *time* again
 
+::::::::::::::::
+
 ---
 
-# Temporal dependence
+
+## Temporal dependence {#slide-7}
 
 Temporal dependence really means that observations that are close together in time tend to be similar to one another than observations well separated in time
 
 How similar depends on the memory length of the system
 
---
+
+:::::::::::::::: {.fragment}
+
 
 Strong dependence &mdash; high autocorrelatation &,dash; long memory
 
 Weak dependence &mdash; low autocorrelatation &,dash; short memory
 
+::::::::::::::::
+
 ---
 
-# Temporal dependence
+
+## Temporal dependence {#slide-8}
 
 What does a GAM say about our data?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 It says that observations near to one another (in covariate space) are more similar than observations further apart
 
+::::::::::::::::
+
 ---
 
-# Temporal dependence & GAMs
+
+## Temporal dependence & GAMs {#slide-9}
 
 From this perspective then
 
@@ -208,32 +242,51 @@ Wiggly smooths = Strong dependence
 
 Smooth (!) smooths = Weak dependence
 
+
 ---
 
-# Temporal dependence & GAMs
+
+## Temporal dependence & GAMs {#slide-10}
 
 If you don't like your trend to be that wiggly, what to do?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 You could decompose the temporal effect into a smooth trend *plus* an autocorrelated process in the $\varepsilon$
 
---
+::::::::::::::::
+
+:::::::::::::::: {.fragment}
+
 
 That process could be ARMA(*p*, *q*) or a continuous time AR(1)
 
---
+::::::::::::::::
+
+:::::::::::::::: {.fragment}
+
 
 Fit with `gamm()` using `correlation` argument, or `bam()` (AR(1) only)
 
+::::::::::::::::
+
 ---
 
-# Smoothing autocorrelated data &mdash; `gamm()`
 
-.row[
+## Smoothing autocorrelated data &mdash; `gamm()` {#slide-11}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r fit-correlated-data-gamm, fig.show = "hide"}
 # standard fit
 m_ar1 <- gamm(y ~ s(time, k = 20), data = df,
@@ -254,19 +307,31 @@ gamm_plt <- plt +
     col = "hotpink", lwd = 1.5)
 gamm_plt
 ```
-]
-]
 
-.col-6[
+::::::::::
 
-```{r fit-correlated-data-gamm, echo = FALSE, fig.width = 6, fig.height = 6}
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+
+```{r fit-correlated-data-gamm-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-gamm", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Smoothing autocorrelated data &mdash; `bam()`
+
+## Smoothing autocorrelated data &mdash; `bam()` {#slide-12}
 
 Estimate an AR(1) term in the covariance with `bam()`
 
@@ -275,31 +340,45 @@ Provide a value of $\rho$ (`rho`) &mdash; use (P)ACF
 ```{r fit-correlated-data-bam-0}
 m <- bam(y ~ s(time, k = 10), data = df, method = "fREML")
 ```
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ACF
 
 ```{r bam-acf}
 acf(resid(m))
 ```
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 Partial ACF
 
 ```{r bam-pacf}
 pacf(resid(m))
 ```
-]
 
-]
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# Smoothing autocorrelated data &mdash; `bam()`
+
+## Smoothing autocorrelated data &mdash; `bam()` {#slide-13}
 
 Use estimate of $\rho$, say `rho = 0.35`
 
@@ -313,13 +392,19 @@ b_ar1 <- bam(
 
 ```
 
+
 ---
 
-# Smoothing autocorrelated data &mdash; `bam()`
 
-.row[
+## Smoothing autocorrelated data &mdash; `bam()` {#slide-14}
 
-.col-6[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 ```{r fit-correlated-data-bam-plot, fig.show = "hide"}
 # fitted values
 fv_bar1 <- fitted_values(b_ar1)
@@ -335,25 +420,37 @@ bar1_plt <- plt +
     col = "hotpink", lwd = 1.5)
 bar1_plt
 ```
-]
-.col-6[
 
-```{r fit-correlated-data-bam-plot, echo = FALSE, fig.width = 6, fig.height = 6}
+:::::::::::
+
+
+::::::::::: {.column width="50%"}
+
+
+```{r fit-correlated-data-bam-plot-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-bam-plot", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Compare the fits
+
+## Compare the fits {#slide-15}
 
 ```{r autocorrel-compare-fits-plots, fig.align = "center", echo = FALSE}
 (gamm_plt + ggtitle("GAMM")) + (bar1_plt + ggtitle("BAM"))
 ```
 
+
 ---
 
-# Compare fits
+
+## Compare fits {#slide-16}
 
 ```{r}
 model_edf(m_ar1, b_ar1)
@@ -362,9 +459,11 @@ model_edf(m_ar1, b_ar1)
 nlme::intervals(m_ar1$lme, which = "var-cov")$corStruct
 ```
 
+
 ---
 
-# Irregularly spaced data
+
+## Irregularly spaced data {#slide-17}
 
 Intervals between observation are irregular? Things get much harder
 
@@ -378,9 +477,11 @@ Two main options
 
 4. Consider *mvgam* &mdash; but the trend is a stochastic process, not a smooth
 
+
 ---
 
-# But&hellip;
+
+## But&hellip; {#slide-18}
 
 This can only work if the trend and the autocorrelation process are separately identifiable from the data
 
@@ -392,9 +493,11 @@ Or you are willing to impose constraints on one of
 
 See [Simpson (2018)](https://doi.org/10.3389/fevo.2018.00149) for a brief discussion on this plus examples & the cited references therein
 
+
 ---
 
-# Non-normal data?
+
+## Non-normal data? {#slide-19}
 
 What if you have non-Gaussian data?
 
@@ -406,13 +509,19 @@ What if you have non-Gaussian data?
 
 * `mvgam` &mdash; Bayesian so *ditto*, the trend is a stochastic process, not a smooth
 
+
 ---
 
-# Or use Neighbourhood CV
 
-.row[
+## Or use Neighbourhood CV {#slide-20}
 
-.col-9[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="75%"}
+
 
 New smoothness selection method
 
@@ -427,33 +536,51 @@ Basically, for _each_ observation in the data, we specify
 
 This gets tricky to do easily for complex settings
 
-]
 
-.col-3[
+:::::::::::
+
+
+
+::::::::::: {.column width="25%"}
+
 
 ```{r danger-will-robinson, fig.align = "center", echo = FALSE}
 knitr::include_graphics("resources/dangerwillrobinson-1.png")
 ```
 
-.smaller[
+
+:::::::::: {.smaller}
+
 ([Linda Essig](https://creativeinfrastructure.org/2013/01/19/danger-will-robinson/))
-]
 
-]
+::::::::::
 
-] 
+
+
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# NCV
+
+## NCV {#slide-21}
 
 We need to define two things: `a`, the indices of observations to drop for each neighbourhood, and `ma`, the end points of each neighbourhood
 
 Plus their counterparts for prediction neighbourhoods: `d` and `md`
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 ```{r setup-nei}
 nei <- list()
 start <- pmax(1, (1:100) - 5)
@@ -465,28 +592,46 @@ nei$d <- nei$a
 nei$md <- nei$ma
 ```
 
-]
 
-.col-6[
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
 
 ```{r ncv-vis-nei, fig.align = "center"}
 mgcvUtils::vis_nei(nei)
 ```
-]
-]
 
-.smaller[
+:::::::::::
+
+
+::::::::::::
+
+
+
+:::::::::::: {.smaller}
+
   Code modified from https://calgary.converged.yt/articles/ncv_timeseries.html
-]
+
+::::::::::::
+
+
 
 ---
 
-# NCV model fitting
+
+## NCV model fitting {#slide-22}
 
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
 ```{r ncv-fitted-plot, fig.show = "hide"}
 m_ncv <- gam(y ~ s(time, k = 20),
   data = df, method = "NCV",
@@ -503,17 +648,27 @@ ncv_plt <- plt +
     col = "hotpink", lwd = 1.5)
 ncv_plt
 ```
-]
 
-.col-6[
-```{r ncv-fitted-plot, fig.align = "center", echo = FALSE}
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r ncv-fitted-plot-reuse-2, fig.align = "center", echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Compare
+
+## Compare {#slide-23}
 
 ```{r compare-all-methods, fig.align = "center", echo = FALSE, fig.height = 4, out.width = "98%"}
 (gamm_plt + ggtitle("GAMM")) +
@@ -521,9 +676,11 @@ ncv_plt
   (ncv_plt + ggtitle("NCV")) + plot_layout(ncol = 3, nrow = 1)
 ```
 
+
 ---
 
-# NCV
+
+## NCV {#slide-24}
 
 NCV shows huge promise
 
@@ -537,14 +694,17 @@ Focus with NCV is in estimating the smooths in the presence of local dependence
 
 I have no idea what it does to the interpretation of credible intervals or *p* values as the data aren't conditionally independent
 
----
-class: inverse center middle subsection
-
-# Prediction intervals
 
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-25 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Prediction intervals {#slide-26}
 
 One use for posterior simulation is to generate prediction intervals for a fitted model
 
@@ -554,9 +714,11 @@ Prediction intervals include two sources of uncertainty
 
 2. the sampling uncertainty or error that arises from drawing observations from the conditional distribution of the response
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-27}
 
 As an example, we'll use simulated data from Gu & Wabha's $f_2$ test function
 
@@ -568,9 +730,11 @@ df |>
   geom_function(fun = gw_f2, colour = "#0072B2", linewidth = 1.5)
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-28}
 
 Fit a Gaussian GAM as I simulated Gaussian data
 
@@ -578,13 +742,19 @@ Fit a Gaussian GAM as I simulated Gaussian data
 m <- gam(y ~ s(x), data = df, method = "REML", family = gaussian())
 ```
 
-.small[
+
+:::::::::::: {.small}
+
 The idea described in the next few slides works for any distribution, but in practice it depends on whether the distribution has a built-in RNG function or for specialist families that return non-standard responses (e.g. `ocat()`, `multinom()`, `mvn()`) whether the infrastructure in *gratia* has been written to handle those familes [Ed: it hasn't, yet]
-]
+
+::::::::::::
+
+
 
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-29}
 
 In this model, we have two sources of uncertainty
 
@@ -592,9 +762,11 @@ In this model, we have two sources of uncertainty
 
 2. the stochastic nature of the data as random draws from $y_i \sim \mathcal{D}(\mu_i, \phi)$
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-30}
 
 Uncertainty in $\hat{\boldsymbol{\beta}}$ and $\hat{\boldsymbol{\lambda}}$ is what we see in the credible interval around the fitted smooth (response)
 
@@ -603,9 +775,11 @@ m |> conditional_values(condition = "x", unconditional = TRUE) |>
   draw() + geom_point(data = df, aes(x = x, y = y))
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-31}
 
 Also what we see when we take posterior draws using `fitted_samples()`
 
@@ -618,9 +792,11 @@ m |> conditional_values(condition = "x", unconditional = TRUE) |>
   draw() + geom_point(data = df, aes(x = x, y = y)) +
   geom_line(data = fs, aes(x = x, y = .fitted, group = .draw), alpha = 0.3, colour = "#0072B2")
 ```
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-32}
 
 The scatter about the points is due to the data being a random draw from their conditional distribution
 
@@ -639,9 +815,11 @@ df |>
   geom_point(x = 0.5, y = mu, colour = "red")
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-33}
 
 To compute a prediction interval over `x` for our GAM, we being by creating a set of data evenly over the range of `x` observed in the data used to fit the model
 
@@ -653,9 +831,11 @@ ds <- data_slice(m, x = evenly(x, n = 200)) |>
 fv <- fitted_values(m, data = ds)
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-34}
 
 We sample from the posterior distribution of the model and the sampling distribution of the response
 
@@ -666,9 +846,11 @@ ps <- posterior_samples(m, n = 10000, data = ds, seed = 24,
 ps
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-35}
 
 Compute the prediction interval as a quantile-based interval from the posterior distribution of each data point
 
@@ -691,16 +873,20 @@ p_int <- ps |>
   left_join(ds, by = join_by(.row == .row))
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-36}
 
 ```{r print-pint}
 p_int
 ```
+
 ---
 
-# Prediction intervals &mdash; plot it
+
+## Prediction intervals &mdash; plot it {#slide-37}
 
 ```{r pint-example-plot, fig.show = "hide"}
 fv |>
@@ -726,25 +912,30 @@ fv |>
   labs(y = "Response", fill = "n")
 ```
 
+
 ---
 
-# Prediction intervals
+
+## Prediction intervals {#slide-38}
 
 Prediction interval is the outer set of light blue lines
 
 Hexes show the density of the posterior samples
 
-```{r pint-example-plot, fig.align = "center", echo = FALSE}
+```{r pint-example-plot-reuse-2, fig.align = "center", echo = FALSE, ref.label="pint-example-plot", purl=FALSE}
 ```
 
----
-class: inverse center middle subsection
-
-# When the Gaussain approximation goes wrong
 
 ---
 
-# When the Gaussain approx. goes wrong
+
+## When the Gaussain approximation goes wrong {#slide-39 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## When the Gaussain approx. goes wrong {#slide-40}
 
 Posterior sampling thus far has used a **Gaussian approximation**
 
@@ -775,9 +966,11 @@ df |>
   geom_point()
 ```
 
+
 ---
 
-# When the Gaussain approx. goes wrong
+
+## When the Gaussain approx. goes wrong {#slide-41}
 
 This is a simple Binomial model
 
@@ -792,14 +985,22 @@ m_logit <- gam(
 )
 ```
 
+
 ---
 
-# When the Gaussain approx. goes wrong
 
-.row[
+## When the Gaussain approx. goes wrong {#slide-42}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r ga-fail-plot-ga-int, fig.show = "hide"}
 # posterior draws using Gaussian approx
 fs_ga <- fitted_samples(m_logit, n = 2000, seed = 2)
@@ -827,26 +1028,40 @@ plt_ga <- df |>
   labs(title = "Gaussian approximation")
 plt_ga
 ```
-]
-]
 
-.col-6[
-```{r ga-fail-plot-ga-int, fig.align = "center", echo = FALSE}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r ga-fail-plot-ga-int-reuse-2, fig.align = "center", echo = FALSE, ref.label="ga-fail-plot-ga-int", purl=FALSE}
 ```
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Metropolis Hasting sampler
+
+## Metropolis Hasting sampler {#slide-43}
 
 Instead of simulating from posterior via a Gaussian apprimxation we can use a simpler Metropolis Hastings sampler
 
 See `?gam.mh`
 
+
 ---
 
-# Metropolis Hasting sampler
+
+## Metropolis Hasting sampler {#slide-44}
 
 Alternates
 
@@ -858,9 +1073,11 @@ Proposals are accepted with probability in proportion to posterior density
 * Proposals from 1. tends to lead to rapid mixing of the Markov chain
 * Proposals from 2. work to stop the sampler getting stuck in regions where the GA is bad
 
+
 ---
 
-# Metropolis Hasting sampler
+
+## Metropolis Hasting sampler {#slide-45}
 
 Turn on the MH sampler with `method = "mh"`
 
@@ -875,18 +1092,29 @@ fs_mh <- fitted_samples(m_logit,
 )
 ```
 
---
+
+:::::::::::::::: {.fragment}
+
 
 Should check acceptance probability of RW proposals &mdash; if larger than 25% (0.25) then `rw_scale` needs to be increased
 
+::::::::::::::::
+
 ---
 
-# Metropolis Hasting sampler
 
-.row[
+## Metropolis Hasting sampler {#slide-46}
 
-.col-6[
-.smaller[
+
+:::::::::::: {.columns}
+
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
 ```{r ga-fail-plot-mh-int, fig.show = "hide"}
 # compute the MH credible interval
 int_mh <- fs_mh |>
@@ -909,28 +1137,42 @@ plt_mh <- df |>
   labs(title = "Metropolis Hasting sampler")
 plt_mh
 ```
-]
-]
 
-.col-6[
-```{r ga-fail-plot-mh-int, fig.align = "center", echo = FALSE}
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r ga-fail-plot-mh-int-reuse-2, fig.align = "center", echo = FALSE, ref.label="ga-fail-plot-mh-int", purl=FALSE}
 ```
-]
-]
 
----
-class: inverse center middle subsection
+:::::::::::
 
-# Example
 
----
-class: inverse center middle subsection
+::::::::::::
 
-# Distributional models
+
 
 ---
 
-# Distributional models
+
+## Example {#slide-47 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Distributional models {#slide-48 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Distributional models {#slide-49}
 
 So far we have modelled the mean or $\mathbb{E}(\boldsymbol{y})$
 
@@ -938,13 +1180,18 @@ We either assumed the variance was constant (Gaussian) or followed a prescribed 
 
 What if the data don't follow these assumptions?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 We could model all the parameters of the distribution
 
+::::::::::::::::
+
 ---
 
-# Parameters beyond the mean
+
+## Parameters beyond the mean {#slide-50}
 
 ```{r gaussian-distributions-plt, echo = FALSE}
 x <- seq(8, -8, length = 500)
@@ -970,7 +1217,8 @@ plt <- plt1 + plt2
 plt
 ```
 
-???
+
+::: {.notes}
 
 To do this we'll need models for the variance of a data set
 
@@ -980,13 +1228,20 @@ In linear regression we model the mean of the response at different values of th
 
 In the left panel I'm showing how the Gaussian distribution changes as we alter the mean while keeping the variance fixed, while in the right panel I keep the mean fixed but vary the variance &mdash; the parameters are independent
 
+:::
+
 ---
 
-# Distributional models
 
-.medium[
+## Distributional models {#slide-51}
+
+
+:::::::::::: {.medium}
+
 $$y_{i} | \boldsymbol{x}_i \sim \mathcal{D}(\vartheta_{1}(\boldsymbol{x}_i), \ldots, \vartheta_{K}(\boldsymbol{x}_i))$$
-]
+
+::::::::::::
+
 
 For the Gaussian distribution
 
@@ -994,7 +1249,8 @@ For the Gaussian distribution
 
 * $\vartheta_{2}(\boldsymbol{x}_i) = \sigma(\boldsymbol{x}_i)$
 
-???
+
+::: {.notes}
 
 Instead of treating the variance as a nuisance parameter, we could model both the variance **and** the mean as functions of the covariates
 
@@ -1006,9 +1262,12 @@ For the Gaussian distribution theta 1 would be the mean and theta 2 the variance
 
 We do not need to restrict ourselves to the Gaussian distribution however
 
+:::
+
 ---
 
-# Pseudonyms
+
+## Pseudonyms {#slide-52}
 
 These models in GAM form were originally termed GAMLSS
 
@@ -1016,30 +1275,46 @@ GAMs for *L*ocation *S*cale *S*hape ([Rigby & Stasinopoulos, 2005](http://doi.or
 
 But the name *Distributional* model is more general
 
+
 ---
 
-# Distributional models
+
+## Distributional models {#slide-53}
 
 In {mgcv} 📦 special `family` functions are provided for some distributions which allow all parameters of the distribution to be modelled
 
 
-.row[
-.col-5[
+
+:::::::::::: {.columns}
+
+
+::::::::::: {.column width="41.6667%"}
+
 * `gaulss()` Gaussian
 * `ziplss()` ZI Poisson
 * `twlss()` Tweedie
 * `gevlss()` GEV
-]
-.col-7[
+
+:::::::::::
+
+
+::::::::::: {.column width="58.3333%"}
+
 * `gamals()` Gamma
 * `shash()` 4 parameter Sinh-arcsinh
 * `gumbls()` Gumble
-]
-]
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Distributional models
+
+## Distributional models {#slide-54}
 
 Provide a list of formulas, 1 per linear predictor
 
@@ -1053,26 +1328,34 @@ gam(list(accel ~ s(times, k = 20, bs = "ad"),
 
 And you need to really understand how these models are parameterised internally and what they are actually fitting and returning
 
---
+
+:::::::::::::::: {.fragment}
+
 
 **Read the relevant manual page**
 
----
-class: inverse center middle subsection
-
-# Example
+::::::::::::::::
 
 ---
 
-# Sampling new data from a GAM
+
+## Example {#slide-55 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Sampling new data from a GAM {#slide-56}
 
 The remaining function in the `samples` family is `predicted_samples()`
 
 Use it to sample new data from a model &mdash; excludes model uncertainty
 
+
 ---
 
-# Sampling new data from a GAM
+
+## Sampling new data from a GAM {#slide-57}
 
 Simulated motorcycle example (again!)
 
@@ -1090,9 +1373,11 @@ m_gau <- gam(accel ~ s(times, k = 20),
 )
 ```
 
+
 ---
 
-# Sampling new data from a GAM
+
+## Sampling new data from a GAM {#slide-58}
 
 ```{r psamples-gau-gam}
 n_sim <- 10                           # how many samples per data point?
@@ -1116,9 +1401,14 @@ sim_gau <- predicted_samples(m_gau, n = n_sim, seed = 10) |>
   )
 ```
 
+
 ---
 
-# Sampling new data from a GAM
+
+## Sampling new data from a GAM {#slide-59 .compact}
+
+:::: {.columns}
+::: {.column width="50%"}
 
 ```{r psamples-plot-gau-gam, fig.show = "hide"}
 library("ggokabeito"); library("patchwork")
@@ -1137,14 +1427,20 @@ plt_gau
 ```
 
 
-# Sampling new data from a GAM
+:::
+::: {.column width="50%"}
+### Sampling new data from a GAM
 
-```{r psamples-plot-gau-gam, fig.align = "center", echo = FALSE}
+```{r psamples-plot-gau-gam-reuse-2, fig.align = "center", echo = FALSE, ref.label="psamples-plot-gau-gam", purl=FALSE}
 ```
+
+
+:::
+::::
 
 ---
 
-# Sampling new data from a GAM
+## Sampling new data from a GAM {#slide-60}
 
 Fit the distributional GAM, modelling
 
@@ -1162,9 +1458,11 @@ m_gaulss <- gam(
 )
 ```
 
+
 ---
 
-# Sampling new data from a GAM
+
+## Sampling new data from a GAM {#slide-61}
 
 ```{r psamples-gaulss-gam-predicted-samples}
 sim_gaulss <- predicted_samples(m_gaulss, n = n_sim, seed = 20) |>
@@ -1182,9 +1480,11 @@ sim_gaulss <- predicted_samples(m_gaulss, n = n_sim, seed = 20) |>
   )
 ```
 
+
 ---
 
-# Sampling new data from a GAM
+
+## Sampling new data from a GAM {#slide-62}
 
 ```{r psamples-plot-both, fig.align = "center", fig.width = 1.777777 * 7}
 plt_gaulss <- plt_gau %+% sim_gaulss # replaces the data
@@ -1194,18 +1494,23 @@ plt_gau + ggtitle("Mean-only GAM") +
   plot_layout(guides = "collect", ncol = 2)
 ```
 
-???
+
+::: {.notes}
 
 Can use this as a posterior predictive check, combined with `conditional_values()`
 
----
-class: inverse center middle subsection
-
-# Big additive models
+:::
 
 ---
 
-# Big additive models
+
+## Big additive models {#slide-63 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Big additive models {#slide-64}
 
 Fitting GAMs involves turning individual covariates into multiple new variables &mdash; basis functions
 
@@ -1213,17 +1518,25 @@ If you have many covariates whose effects are smooth, then model matrix can get 
 
 Esp. if you have many data
 
---
+
+:::::::::::::::: {.fragment}
+
 
 Modelling fit can grind to a halt, esp. if you don't have much RAM
 
---
+::::::::::::::::
+
+:::::::::::::::: {.fragment}
+
 
 Enter `bam()`
 
+::::::::::::::::
+
 ---
 
-# `bam()`
+
+## `bam()` {#slide-65}
 
 `bam()` includes algorithms that can fit big models using much less RAM than `gam()`
 
@@ -1238,9 +1551,11 @@ We can also parallelise the fitting over mutliple CPUs or a cluster (only bullet
 
 This also means you can speed up model fitting, often massively so, if you have a multi-core machine and a bit of RAM
 
+
 ---
 
-# `bam()` &mdash; fast REML
+
+## `bam()` &mdash; fast REML {#slide-66}
 
 The first optimization is `method = "fREML"`; don't use `bam()` without it
 
@@ -1253,9 +1568,11 @@ Uses theory from [Wood *et al* (2015)](https://academic.oup.com/jrsssc/article/6
 
 Can use a `cluster` built using the *parallel* package, but this uses more RAM
 
+
 ---
 
-# `bam()` &mdash; discretizing covariates
+
+## `bam()` &mdash; discretizing covariates {#slide-67}
 
 You can fit models to even larger data if you are willing to discretize the covariates
 
@@ -1269,9 +1586,11 @@ This is often OK as in big data many data are not unique
 
 This approximation often results in only small differences in estimated effect
 
+
 ---
 
-# `bam()` &mdash; discretizing covariates
+
+## `bam()` &mdash; discretizing covariates {#slide-68}
 
 With `discrete = TRUE` can no longer use a cluster
 
@@ -1282,14 +1601,17 @@ Can also use `samfrac`; for *very* big data, take a random sample of `samfrac`*1
 This gives rough starting values of all the parameters, which can be optimized by then fitting with all of the data
 
 
----
-class: inverse middle center subsection
-
-# Marginal effects
 
 ---
 
-# Regression coefficients
+
+## Marginal effects {#slide-69 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Regression coefficients {#slide-70}
 
 ```{r, echo = FALSE}
 knitr::include_graphics("resources/slider-switch-annotated-80.jpg")
@@ -1300,9 +1622,11 @@ Terms in models are like sliders and switches
 * *sliders* represent continuous variables
 * *switches* represent categorical variables
 
+
 ---
 
-# Regression coefficients
+
+## Regression coefficients {#slide-71}
 
 ```{r}
 # install.packages("palmerpenguins")
@@ -1317,9 +1641,11 @@ model_switch <- lm(body_mass_g ~ species, data = penguins)
 1. `model_slider` includes the effect of a continuous variable
 2. `model_switch` includes the effect of a categorical variable
 
+
 ---
 
-# Regression coefficients
+
+## Regression coefficients {#slide-72}
 
 ```{r}
 library("broom")
@@ -1327,9 +1653,11 @@ tidy(model_slider)
 tidy(model_switch)
 ```
 
+
 ---
 
-# Regression coefficients
+
+## Regression coefficients {#slide-73}
 
 ```{r}
 tidy(model_slider)
@@ -1339,9 +1667,11 @@ tidy(model_slider)
 
 As `flipper_length_mm` increases by 1 mm, penguin `body_mass_g` increases by `r round(coef(model_slider)[2], 1)` grams
 
+
 ---
 
-# Regression coefficients
+
+## Regression coefficients {#slide-74}
 
 ```{r}
 tidy(model_switch)
@@ -1357,46 +1687,60 @@ There are three possible values: `Adelie`, `Chinstrap`, `Gentoo`
 
 `Gentoo` penguins are `r round(coef(model_switch)[3], 1)` grams heavier than `Adelie`!
 
+
 ---
+
+##  {#slide-75}
 
 ```{r}
 gglm(model_slider)
 ```
 
+
 ---
+
+##  {#slide-76}
 
 ```{r}
 gglm(model_switch)
 ```
 
+
 ---
 
-# What about GLM?
+
+## What about GLM? {#slide-77}
 
 ```{r glm-penguins, cache = TRUE}
 glm_slider <- glm(body_mass_g ~ flipper_length_mm, data = penguins, family = Gamma("log"))
 glm_switch <- glm(body_mass_g ~ species, data = penguins, family = Gamma("log"))
 ```
 
+
 ---
 
-# What about GLM?
+
+## What about GLM? {#slide-78}
 
 ```{r}
 gglm(glm_slider)
 ```
 
+
 ---
 
-# What about GLM?
+
+## What about GLM? {#slide-79}
 
 ```{r}
 gglm(glm_switch)
 ```
 
+
 ---
 
-# What about GLM?
+
+## What about GLM? {#slide-80}
 
 Coefficients are on the *link* scale! &mdash; here that's the log scale
 
@@ -1412,9 +1756,11 @@ As `flipper_length_mm` increases by 1 mm, penguin `body_mass_g` is multiplied by
 exp(0.0115)
 ```
 
+
 ---
 
-# Mixers
+
+## Mixers {#slide-81}
 
 ```{r, echo = FALSE}
 knitr::include_graphics("resources/mixer-board-annotated-80.jpg")
@@ -1424,17 +1770,23 @@ Most models aren't so simple
 
 We're often working with multiple variables combining switches and sliders
 
+
 ---
 
-# Mixers
 
-.small[
+## Mixers {#slide-82}
+
+
+:::::::::::: {.small}
+
 ```{r, cache = TRUE}
 model_mixer <- lm(body_mass_g ~ flipper_length_mm + bill_depth_mm + species + sex,
                   data = penguins)
 tidy(model_mixer)
 ```
-]
+
+::::::::::::
+
 
 The values in `estimate` are partial effects showing what happens when we change the value of the variable
 
@@ -1443,9 +1795,11 @@ The values in `estimate` are partial effects showing what happens when we change
 
 As these are partial effects (changes), we need to add "holding all other variables constant"
 
+
 ---
 
-# Damned terminology
+
+## Damned terminology {#slide-83}
 
 A *marginal effect* is a partial derivative from a regression equation
 
@@ -1455,17 +1809,24 @@ This also applies to categorical terms as formally (with treatment coding) we're
 
 Others use the *conditional effect* or *group constrast* for the effects concerning categorical variables
 
+
 ---
 
-# Load marginaleffects
+
+## Load marginaleffects {#slide-84}
 
 ```{r}
 library("marginaleffects")
 ```
 
+
 ---
 
-# Chick weight example
+
+## Chick weight example {#slide-85 .compact}
+
+:::: {.columns}
+::: {.column width="50%"}
 
 Weights of chicks and effect of diet
 
@@ -1480,7 +1841,9 @@ cw <- ChickWeight |>
 cw
 ```
 
-# Chick weight example
+:::
+::: {.column width="50%"}
+### Chick weight example
 
 ```{r fit-sz-gam-to-chicks, cache = TRUE}
 ctrl <- gam.control(nthreads = 6)
@@ -1491,7 +1854,7 @@ m_cw <- gam(
   data = cw, family = tw(), method = "REML", control = ctrl)
 ```
 
-# Chick weight example
+### Chick weight example
 
 ```{r}
 broom::tidy(m_cw)
@@ -1499,67 +1862,115 @@ broom::tidy(m_cw)
 
 What is the effect of `diet`?
 
+
+:::
+::::
+
 ---
 
-# Averaging
+## Averaging {#slide-86}
 
 We could average the partial derivatives (slopes) for the observed data where for each observation we compare the predicted value with the `diet` switch flicked into different positions
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
 
-.small[
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.small}
+
 ```{r}
 cw
 ```
-]
 
-]
+::::::::::
 
-.col-6[
 
-.small[
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.small}
+
 ```{r}
 m_cw |> slopes(variable = "diet")
 ```
-]
-]
-]
+
+::::::::::
+
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Averaging: step 1
+
+## Averaging: step 1 {#slide-87}
 
 Create the data we need; three copies of the observed data, with `diet` set to 1, 2, 3 respectively
 
-.row[
 
-.col-6[
+:::::::::::: {.columns}
 
-.small[
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.small}
+
 ```{r}
 (df_diet1 <- datagrid(model = m_cw, diet = "1", grid_type = "counterfactual"))
 ```
-]
 
-]
+::::::::::
 
-.col-6[
 
-.small[
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+
+
+:::::::::: {.small}
+
 ```{r}
 (df_diet2 <- datagrid(model = m_cw, diet = "2", grid_type = "counterfactual"))
 ```
-]
 
-]
+::::::::::
 
-]
+
+
+:::::::::::
+
+
+
+::::::::::::
+
+
 
 ---
 
-# Averaging: step 2
+
+## Averaging: step 2 {#slide-88}
 
 Predict from the model for both data sets `type = "response"`
 
@@ -1571,30 +1982,54 @@ p_diet3 <- fitted_values(m_cw, data = df_diet3)
 
 ```
 
----
-# Averaging: step 2
 
-.row[
-.col-6[
-.small[
+---
+
+## Averaging: step 2 {#slide-89}
+
+
+:::::::::::: {.columns}
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.small}
+
 
 ```{r show-p-diet-1}
 p_diet2
 ```
-]
-]
-.col-6[
-.small[
+
+::::::::::
+
+
+:::::::::::
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.small}
+
 ```{r show-p-diet-2}
 p_diet2
 ```
-]
-]
-]
+
+::::::::::
+
+
+:::::::::::
+
+
+::::::::::::
+
+
 
 ---
 
-# Averaging: step 3
+
+## Averaging: step 3 {#slide-90}
 
 Flick the switch!
 
@@ -1604,9 +2039,11 @@ Subtracting one set of predictions from the other tells us the effect of moving 
 head(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
 ```
 
+
 ---
 
-# Averaging: step 4
+
+## Averaging: step 4 {#slide-91}
 
 Take the mean (average) of the effects of moving from `diet == "1"` to `diet == "2"`, etc
 
@@ -1614,9 +2051,11 @@ Take the mean (average) of the effects of moving from `diet == "1"` to `diet == 
 mean(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
 ```
 
+
 ---
 
-# The heck!
+
+## The heck! {#slide-92}
 
 Thankfully the *marginaleffects* package has us covered
 
@@ -1624,9 +2063,11 @@ Thankfully the *marginaleffects* package has us covered
 library("marginaleffects")
 m_cw |> avg_slopes(variable = "diet")
 ```
+
 ---
 
-# Comparisons
+
+## Comparisons {#slide-93}
 
 Can also call this a comparison if you prefer
 
@@ -1634,19 +2075,27 @@ Can also call this a comparison if you prefer
 m_cw |> avg_comparisons(variables = "diet")
 ```
 
+
 ---
 
-# Comparisons
 
-.small[
+## Comparisons {#slide-94}
+
+
+:::::::::::: {.small}
+
 ```{r}
 m_cw |> comparisons(variable = "diet")
 ```
-]
+
+::::::::::::
+
+
 
 ---
 
-# All variables at once
+
+## All variables at once {#slide-95}
 
 ```{r}
 m_cw |> avg_slopes()
@@ -1654,9 +2103,11 @@ m_cw |> avg_slopes()
 
 We are **averaging** over the effects of the other variables in the model when we do this
 
+
 ---
 
-# Marginal effect at the mean
+
+## Marginal effect at the mean {#slide-96}
 
 Another way to estimate the "effect" of `diet` is to ask
 
@@ -1668,9 +2119,11 @@ This is what *emmeans* does with `emtrends()`
 
 (`emmeans()` averages predictions as per above)
 
+
 ---
 
-# Marginal effect at the mean
+
+## Marginal effect at the mean {#slide-97}
 
 Can obtain what `emtrends()` would give us by setting all variable not mentioned to their mean (mode)
 
@@ -1678,9 +2131,11 @@ Can obtain what `emtrends()` would give us by setting all variable not mentioned
 m_cw |> avg_predictions(newdata = "mean", variable = "diet")
 ```
 
+
 ---
 
-# Marginal effect at the mean
+
+## Marginal effect at the mean {#slide-98}
 
 ```{r}
 m_cw |> avg_comparisons(newdata = "mean", variable = "diet")
@@ -1688,13 +2143,17 @@ m_cw |> avg_comparisons(newdata = "mean", variable = "diet")
 
 That's quite different!
 
-???
+
+::: {.notes}
 
 The average marginal effect is ~6 but the marginal effect at the mean is 20!
 
+:::
+
 ---
 
-# Marginal effect at the mean
+
+## Marginal effect at the mean {#slide-99}
 
 The previous marginal effects / comparisons were obtained with
 
@@ -1702,9 +2161,11 @@ The previous marginal effects / comparisons were obtained with
 datagrid(model = m_cw, diet = c("1", "2", "3", "4"))
 ```
 
+
 ---
 
-# Comparisons
+
+## Comparisons {#slide-100}
 
 We often want to compare one level of a treatment with another
 
@@ -1713,34 +2174,49 @@ We often want to compare one level of a treatment with another
 
 With a single categorical variable this is fine, but what do you want when the model includes multiple effects and interactions?
 
+
 ---
 
-# Comparisons
+
+## Comparisons {#slide-101}
 
 Niavely we could do:
 
-.small[
+
+:::::::::::: {.small}
+
 ```{r}
 m_cw |> avg_comparisons(variables = list(diet = "pairwise"))
 ```
-]
+
+::::::::::::
+
 
 What are we comparing here?
 
---
+
+:::::::::::::::: {.fragment}
+
 
 We are averaging the comparisons of the levels of `diet` over the other variables in the model (`chick`, `time`)
+::::::::::::::::
+
 ---
 
-# Comparisons
+
+## Comparisons {#slide-102}
 
 We get different answers if we condition on `time` say
 
-.small[
+
+:::::::::::: {.small}
+
 ```{r}
 m_cw |> avg_comparisons(variables = list(diet = "pairwise"), by = "time")
 ```
-]
+
+::::::::::::
+
 
 This makes total sense; the model includes interactions
 
@@ -1748,34 +2224,46 @@ Both are correct
 
 You need to specify what it is that you mean by a comparison
 
+
 ---
 
-# Comparisons
+
+## Comparisons {#slide-103}
 
 With so many comparisons, we should adjust the $p$ values
 
-.small[
+
+:::::::::::: {.small}
+
 ```{r}
 m_cw |> avg_comparisons(variables = list(diet = "pairwise"),
   by = "time") |>
   hypotheses(multcomp = "fdr")
 ```
-]
 
---
+::::::::::::
+
+
+
+:::::::::::::::: {.fragment}
+
 
 Adjustment here controls the false discovery rate (FDR)
 
 Other options available, but FDR is a reasonable choice
 
----
-class: inverse center middle subsection
-
-# Overview
+::::::::::::::::
 
 ---
 
-# Overview
+
+## Overview {#slide-104 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Overview {#slide-105}
 
 * We choose to use GAMs when we expect non-linear relationships between covariates and $y$
 
@@ -1789,9 +2277,11 @@ class: inverse center middle subsection
 
 * Avoid overfitting through a wiggliness penalty &mdash; curvature or 2nd derivative
 
+
 ---
 
-# Overview
+
+## Overview {#slide-106}
 
 * GAMs are just fancy GLMs &mdash; usual diagnostics apply `gam.check()` or `appraise()`
 
@@ -1805,9 +2295,11 @@ class: inverse center middle subsection
 
 * Produce hypotheticals using `data_slice()` and `fitted_values()` or `predict()`
 
+
 ---
 
-# Overview
+
+## Overview {#slide-107}
 
 * Avoid fitting multiple models dropping terms in turn
 
@@ -1819,9 +2311,11 @@ class: inverse center middle subsection
 
 * Can explore uncertainty in estimates by sampling from the posterior of smooths or the model
 
+
 ---
 
-# Overview
+
+## Overview {#slide-108}
 
 * The default basis is the low-rank thin plate regression spline
 
@@ -1835,9 +2329,11 @@ class: inverse center middle subsection
 
 * Use `ti(x) + ti(z) + ti(x,z)` to test for an interaction &mdash; but note different default for `k`!
 
+
 ---
 
-# Overview
+
+## Overview {#slide-109}
 
 * Smoothing temporal or spatial data can be tricky due to autocorrelation
 
@@ -1847,9 +2343,11 @@ class: inverse center middle subsection
 
 * Including smooths of space and time in your model can remove other effects: **confounding**
 
+
 ---
 
-# Overview
+
+## Overview {#slide-110}
 
 * {mgcv} smooths can be used in other software
 
@@ -1857,9 +2355,11 @@ class: inverse center middle subsection
 
 * Consider more than the mean parameter &mdash; distributional GAMs
 
+
 ---
 
-# Next steps
+
+## Next steps {#slide-111}
 
 Read Simon Wood's book!
 
@@ -1873,23 +2373,31 @@ Noam also maintains a list of [GAM Resources](https://github.com/noamross/gam-re
 
 A couple of papers:
 
-.smaller[
+
+:::::::::::: {.smaller}
+
 1. Simpson, G.L., 2018. Modelling Palaeoecological Time Series Using Generalised Additive Models. Frontiers in Ecology and Evolution 6, 149. https://doi.org/10.3389/fevo.2018.00149
 2. Pedersen, E.J., Miller, D.L., Simpson, G.L., Ross, N., 2019. Hierarchical generalized additive models in ecology: an introduction with mgcv. PeerJ 7, e6876. https://doi.org/10.7717/peerj.6876
-]
+
+::::::::::::
+
 
 Also see my blog: [fromthebottomoftheheap.net](http://fromthebottomoftheheap.net)
 
+
 ---
 
-# Reuse
+
+## Reuse {#slide-112}
 
 * HTML Slide deck [bit.ly/physalia-gam-5](https://bit.ly/physalia-gam-5) &copy; Simpson (2020-2022) [![Creative Commons Licence](https://i.creativecommons.org/l/by/4.0/88x31.png)](http://creativecommons.org/licenses/by/4.0/)
-* RMarkdown [Source](https://bit.ly/physalia-gam)
+* Quarto [Source](https://bit.ly/physalia-gam)
+
 
 ---
 
-# References
+
+## References {#slide-113}
 
 - [Marra & Wood (2011) *Computational Statistics and Data Analysis* **55** 2372&ndash;2387.](http://doi.org/10.1016/j.csda.2011.02.004)
 - [Marra & Wood (2012) *Scandinavian Journal of Statistics, Theory and Applications* **39**(1), 53&ndash;74.](http://doi.org/10.1111/j.1467-9469.2011.00760.x.)
