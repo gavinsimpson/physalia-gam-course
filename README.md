@@ -32,7 +32,7 @@ Participants should be familiar with RStudio and have some fluency in programmin
 
 ### Install an up-to-date version of R
 
-Please be sure to have at least version 4.5.0 of R installed (the version of my gratia package we will be using depends on you having at least version 4.1.0 installed and some slides might contain code that requires version 4.4.x). Note that R and RStudio are two different things: it is not sufficient to just update RStudio, you also need to update R by installing new versions as they are release.
+Please be sure to have at version 4.6.0 or later of R installed (the version of my gratia package we will be using depends on you having at least version 4.4.0 installed). Note that R and RStudio are two different things: it is not sufficient to just update RStudio, you also need to update R by installing new versions as they are release.
 
 To download R go to the [CRAN Download](https://cran.r-project.org/) page and follow the links to download R for your operating system:
 
@@ -51,9 +51,9 @@ then look at the `version.string` entry (or the `major` and `minor` entries). Fo
 ```
 # ... output not shown ...
 major          4                           
-minor          5.1
+minor          6.2
 # ... output not shown ...
-version.string R version 4.5.1 (2025-06-13)
+version.string R version 4.6.2 (2026-10-29)
 # ... output not shown ...
 ```
 
@@ -66,8 +66,7 @@ We will make use of several R packages that you'll need to have installed. Prior
 update.packages(ask = FALSE, checkBuilt = TRUE)
 
 # packages to install
-pkgs <- c("gamm4", "tidyverse", "readxl", "mgcViz", "DHARMa", "gratia",
-  "marginaleffects", "ggforce")
+pkgs <- c("gamm4", "tidyverse", "readxl", "gratia", "marginaleffects")
 
 # install those packages
 install.packages(pkgs, Ncpus = 4) # set Ncpus to # of *physical* CPU cores you have
@@ -83,7 +82,7 @@ install.packages("gratia", repos = c(
 ))
 ```
 
-Now we must check that we actually do have recent versions of the packages installed; if your R is not reasonably new (gratia requires R>= 4.1.0, but some of the *tidyverse* packages may need an R that is newer than this) then you may be stuck on out-dated versions of the packages listed above. This is why I recommend that you install the latest version of R. If you choose to use an older version of R than version 4.5.x (where *x* is 0, 1, or 2 currently) then you do so at your own risk and you cannot expect support with setup problems during the course.
+Now we must check that we actually do have recent versions of the packages installed; if your R is not reasonably new (gratia requires R>= 4.4.0, but some of the *tidyverse* packages may need an R that is newer than this) then you may be stuck on out-dated versions of the packages listed above. This is why I recommend that you install the latest version of R. If you choose to use an older version of R than version 4.6.x (where *x* is 0, 1, or 2 currently) then you do so at your own risk and you cannot expect support with setup problems during the course.
 
 ```r
 vapply(c("mgcv", pkgs), packageDescription, character(1), drop = TRUE,
@@ -95,13 +94,11 @@ On my system I see:
 ```r
 > vapply(c("mgcv", pkgs), packageDescription, character(1), drop = TRUE,
     fields = "Version")
-         mgcv           gamm4       tidyverse          readxl          mgcViz
-      "1.9-4"         "0.2-7"         "2.0.0"         "1.4.5"         "0.2.1"
-       DHARMa          gratia marginaleffects
-      "0.4.7"        "0.11.1"        "0.31.0"
+  mgcv      gamm4     tidyverse  readxl   gratia    marginaleffects
+  "1.9-5"   "0.3-0"   "2.0.0"    "1.6.0"  "0.12.1"  "1.0.0"
 ```
 
-The key ones are to be sure that *gratia* is version "0.11.1", *mgcv* is at least "1.9-4", and *tidyverse* is "2.0.0".
+The key ones are to be sure that *gratia* is version "0.12.1", *mgcv* is at least "1.9-5", and *tidyverse* is "2.0.0".
 
 <!-- ### Installing the *cmndstan* backend (optional)
 
