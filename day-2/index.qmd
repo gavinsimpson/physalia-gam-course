@@ -378,11 +378,9 @@ gam(Temperature ~ s(Year, k = 10), data = gtemp, method = "REML")
 
 ## Exercise {#slide-25}
 
-Complete the exercise at
+Open the [interactive temperature walkthrough](../tutorials/global-temperature-live.qmd) to fit the model in your browser and check your answers.
 
-<https://gavinsimpson.github.io/physalia-gam-course/day-2/global-temperature.html>
-
-You can also download the [`global-temperature.qmd`](https://github.com/gavinsimpson/physalia-gam-course/raw/refs/heads/main/day-2/global-temperature.qmd) and open it in RStudio
+For RStudio, use the [worked exercise](global-temperature.qmd) and its [Quarto source](global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}.
 
 
 ---

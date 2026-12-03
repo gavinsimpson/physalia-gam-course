@@ -7,7 +7,7 @@ root <- normalizePath('.')
 decks <- sprintf('day-%d/index.qmd', 1:5)
 config <- yaml::read_yaml('_quarto.yml')
 inputs <- config$project$render
-exercises <- inputs[grepl('^day-', inputs) &
+exercises <- inputs[grepl('^(day-[1-5]|tutorials)/', inputs) &
                     !basename(inputs) %in% c('index.qmd', 'materials.qmd')]
 render <- function(input, refresh = FALSE) {
   quarto::quarto_render(input, use_freezer = !refresh, cache_refresh = refresh,
@@ -29,7 +29,9 @@ bundle <- function() {
              list.files('scripts', pattern = '\\.R$', full.names = TRUE),
              list.files('docs', recursive = TRUE, full.names = TRUE),
              list.files('templates', recursive = TRUE, full.names = TRUE),
-             list.files('tutorials', recursive = TRUE, full.names = TRUE))
+             "tutorials/README.md",
+             list.files("tutorials/resources", recursive = TRUE, full.names = TRUE),
+             list.files("tutorials/_extensions", recursive = TRUE, full.names = TRUE))
   files <- c(files, unlist(lapply(sprintf('day-%d',1:5), function(d) c(
     list.files(d, pattern = '\\.R$', full.names = TRUE),
     list.files(file.path(d,'resources'), recursive = TRUE, full.names = TRUE)))))

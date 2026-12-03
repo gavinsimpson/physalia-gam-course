@@ -19,6 +19,7 @@ project:
     - day-1/heart-attack.qmd
     - day-1/heart-attack-solutions.qmd
     - day-2/global-temperature.qmd
+    - tutorials/global-temperature-live.qmd
     - day-2/milk-yield.qmd
     - day-4/chick-weights.qmd
   resources:

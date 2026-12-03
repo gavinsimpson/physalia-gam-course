@@ -1,0 +1,306 @@
+---
+title: "Global temperature record"
+subtitle: "Fitting and interpreting a smooth trend in R"
+engine: knitr
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+resources:
+  - resources/hadcrut4-nh-annual.csv
+webr:
+  packages: [mgcv, ggplot2, gratia, marginaleffects, dplyr]
+  cell-options:
+    envir: temperature
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: walkthrough-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+How much warmer was the Northern Hemisphere at the end of the record than at the beginning? An unusually warm or cool year can change the answer if you compare just two observations. You'll use a generalised additive model (GAM) to estimate the change in mean temperature anomaly and see when it rose most rapidly.
+
+Work from top to bottom. Replace each `______` with R code, select **Run Code**, and use the output to choose one answer. Select **Submit Answer** for feedback. If you want another attempt after an incorrect answer, select **Try Again**. This browser saves submitted answers. After reloading the page, run the completed code blocks in order to recreate your R objects.
+
+## Find the warmest year
+
+The course uses the annual **Northern Hemisphere** series from HadCRUT4. Each row gives the ensemble median temperature anomaly for one year, in °C relative to the 1961–1990 mean. For example, an anomaly of −0.2 °C means the year was 0.2 °C cooler than that mean. [Met Office HadCRUT4 data](https://www.metoffice.gov.uk/hadobs/hadcrut4/data/current/download.html)
+
+Read the supplied data into `gtemp` and check which years it covers. The two columns are `Year` and `Temperature`. Choose the column that `slice_max()` should rank to find the warmest year.
+
+```{webr}
+#| exercise: warmest-year
+#| id: warmest-year-slice-max
+gtemp <- read.csv("resources/hadcrut4-nh-annual.csv")
+
+gtemp |>
+  summarise(
+    first_year = min(Year),
+    last_year = max(Year)
+  )
+
+gtemp |>
+  slice_max(order_by = ______, n = 1)
+```
+
+::: {.callout-note collapse="true" title="How the year range and maximum are found"}
+The pipe (`|>`) passes `gtemp` to the next function. `summarise()` puts the earliest and latest years in a one-row table. `slice_max()` keeps the whole row with the largest value in `order_by`. If several rows tie for the maximum, it keeps them all by default.
+:::
+
+```{r}
+#| label: warmest-year-question
+#| echo: false
+learnr2::question(
+  "Which statement matches both the year range and the warmest annual observation in your output?",
+  learnr2::answer("The record runs from 1850 to 2021. The warmest year was 2021, at 0.914 °C above the reference mean."),
+  learnr2::answer("The record runs from 1850 to 2021. The warmest year was 2020, at 1.118 °C above the reference mean.", correct = TRUE),
+  learnr2::answer("The record runs from 1961 to 1990. The warmest year was 1990, at 1.118 °C above the reference mean."),
+  learnr2::answer("The record runs from 1850 to 2020. The warmest year was 2020, at 1.118 °C above the reference mean."),
+  correct = "Yes. The first table gives the years covered by the record. The row returned by slice_max() pairs the peak anomaly with the year it occurred.",
+  incorrect = "Read the dates in the first table, then look at the Year and Temperature columns in the row returned by slice_max().",
+  allow_retry = TRUE
+)
+```
+
+## Look for changes in pace
+
+Put time on the horizontal axis and the measured anomaly on the vertical axis. The dashed line marks the reference mean.
+
+```{webr}
+#| exercise: plot-record
+ggplot(gtemp, aes(x = ______, y = ______)) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = "grey55"
+  ) +
+  geom_line() +
+  geom_point(size = 1) +
+  labs(
+    x = "Year",
+    y = "Temperature anomaly (°C)"
+  )
+```
+
+```{r}
+#| label: plot-record-choice
+#| echo: false
+learnr2::question(
+  "Compare 1940–1970 with 1970–2020 on your plot. Which description best captures the overall change in each period?",
+  learnr2::answer("Anomalies rise at about the same rate in both periods."),
+  learnr2::answer("Anomalies rise rapidly in the first period and level off in the second."),
+  learnr2::answer("Anomalies fall by about 1 °C in the first period and regain that loss in the second."),
+  learnr2::answer(
+    "Anomalies fluctuate around a similar level in the first period and rise markedly in the second.",
+    correct = TRUE
+  ),
+  correct = "Yes. The annual anomaly changes by only about −0.06 °C between 1940 and 1970. Between 1970 and 2020 it rises by more than 1 °C. One straight line would average over those different rates.",
+  incorrect = "Pick out 1940, 1970 and 2020 on the horizontal axis. Compare the direction and size of the change between each pair.",
+  allow_retry = TRUE
+)
+```
+
+## Fit a smooth trend
+
+Fit a Gaussian GAM with a smooth effect of year. Use REML smoothness selection.
+
+```{webr}
+#| exercise: fit-trend
+m_gtemp <- gam(
+  Temperature ~ ______(Year),
+  data = gtemp,
+  family = gaussian(),
+  method = "______"
+)
+
+summary(m_gtemp)
+```
+
+::: {.hint exercise="fit-trend"}
+Use `s()` for a smooth of one variable.
+:::
+
+In the smooth-term table, an effective degrees of freedom value (`edf`) near 1 corresponds to a straight line. The approximate p-value tests whether the smooth contribution is zero everywhere.
+
+```{r}
+#| label: fit-trend-choice
+#| echo: false
+learnr2::question(
+  "Which interpretation of the EDF and p-value in the s(Year) row is supported by your model summary?",
+  learnr2::answer("The EDF suggests a curved trend. The small p-value gives evidence that mean anomaly varies with year.", correct = TRUE),
+  learnr2::answer("The EDF means year explains about 7.8% of the deviance. The p-value tests that percentage."),
+  learnr2::answer("The EDF suggests a curved trend. The p-value compares this curve directly with a straight line."),
+  learnr2::answer("The EDF counts about eight turning points. The p-value tests whether each turning point is significant."),
+  correct = "Yes. The EDF describes the complexity of the fitted smooth. The approximate test gives strong evidence against a smooth that is zero everywhere.",
+  incorrect = "Read the EDF and p-value columns separately. What does the smooth-term test use as its null hypothesis? Deviance explained is reported below the table.",
+  allow_retry = TRUE
+)
+```
+
+## Read the centred smooth
+
+Use **gratia** to plot the centred smooth. Show the partial residuals, then run the block again with them switched off to see the curve on its own.
+
+```{webr}
+#| exercise: centred-smooth
+#| id: centred-smooth-plot
+draw(
+  m_gtemp,
+  residuals = ______,
+  rug = FALSE
+)
+```
+
+```{r}
+#| label: centred-smooth-choice
+#| echo: false
+learnr2::question(
+  "Find a year where the centred smooth crosses zero. Using the model summary from the previous exercise, what is the fitted temperature anomaly at that crossing?",
+  learnr2::answer("0.00 °C"),
+  learnr2::answer("About −0.25 °C"),
+  learnr2::answer("About −0.02 °C", correct = TRUE),
+  learnr2::answer("About +0.02 °C"),
+  correct = "Yes. The fitted anomaly is the intercept plus the smooth. At a zero crossing, that leaves the intercept estimate of about −0.02 °C from the model summary.",
+  incorrect = "The plot shows the contribution of the smooth. Look back at the model summary to see what else contributes to the fitted value.",
+  allow_retry = TRUE
+)
+```
+
+## Estimate the change in mean anomaly
+
+Create a data slice containing the earliest and latest observed years. Use it to predict the mean temperature anomaly on the response scale for those two years.
+
+```{webr}
+#| exercise: predict-trend
+#| id: predict-at-end-years
+end_years <- data_slice(
+  m_gtemp,
+  Year = ______(Year)
+)
+
+fitted_values(
+  m_gtemp,
+  data = end_years,
+  scale = "______"
+)
+```
+
+::: {.callout-note collapse="true" title="Choosing years for a data slice"}
+`range()` returns the smallest and largest values of a variable. `data_slice()` uses those values to make one prediction row for each year you request.
+:::
+
+```{r}
+#| label: endpoint-change-choice
+#| echo: false
+learnr2::question(
+  "How much did the fitted mean anomaly change between the first and last years of the record?",
+  learnr2::answer("It rose by about 0.75 °C."),
+  learnr2::answer("It rose by about 1.24 °C.", correct = TRUE),
+  learnr2::answer("It fell by about 1.24 °C."),
+  learnr2::answer("It rose by about 0.99 °C."),
+  correct = "Yes. Subtract the 1850 estimate from the 2021 estimate to get 0.993 − (−0.245), a rise of about 1.24 °C.",
+  incorrect = "Look at .fitted in both rows. Subtract the earlier estimate from the later one, keeping their signs.",
+  allow_retry = TRUE
+)
+```
+
+## Plot the trend and its uncertainty
+
+Create a grid of 200 evenly spaced years across the record. Use that grid to predict the mean anomaly on the response scale. Look back at the prediction columns in the previous exercise to choose the y variable for the fitted line and the two limits for its confidence ribbon.
+
+```{webr}
+#| exercise: plot-interval
+#| id: predict-and-plot-trend
+year_grid <- data_slice(
+  m_gtemp,
+  Year = evenly(Year, n = ______)
+)
+
+fv_gtemp <- fitted_values(
+  m_gtemp,
+  data = ______,
+  scale = "______"
+)
+
+ggplot(fv_gtemp, aes(x = Year, y = ______)) +
+  geom_ribbon(
+    aes(ymin = ______, ymax = ______),
+    fill = "#fdb338",
+    alpha = 0.45
+  ) +
+  geom_line(colour = "#025196", linewidth = 1) +
+  geom_point(
+    aes(y = Temperature),
+    data = gtemp,
+    size = 1
+  ) +
+  labs(
+    x = "Year",
+    y = "Temperature anomaly (°C)"
+  )
+```
+
+```{r}
+#| label: plot-interval-choice
+#| echo: false
+learnr2::question(
+  "The 2016 observation sits above the ribbon. Which interpretation is consistent with the interval you plotted?",
+  learnr2::answer("The ribbon gives a 95% prediction interval for an individual year's anomaly."),
+  learnr2::answer("The ribbon gives the range of anomalies across the HadCRUT4 ensemble members."),
+  learnr2::answer("The ribbon shows the spread of observed anomalies in a moving window around each year."),
+  learnr2::answer("The ribbon shows uncertainty in the fitted mean anomaly. Individual years can vary around that mean.", correct = TRUE),
+  correct = "Yes. For example, the 2016 anomaly was about 1.06 °C and lies above the ribbon. A prediction interval for an individual year would also include residual year-to-year variation.",
+  incorrect = "Look back at the quantity returned by fitted_values(). What varies around that quantity from one year to the next?",
+  allow_retry = TRUE
+)
+```
+
+## Try a prediction shortcut
+
+You can ask **gratia** or **marginaleffects** to build the prediction grid and draw the fitted curve for you. In both calls, name the variable to vary along the horizontal axis. Set `points` to `1` to overlay all the annual observations in the second plot.
+
+```{webr}
+#| exercise: prediction-shortcuts
+m_gtemp |>
+  conditional_values(condition = "______") |>
+  draw()
+
+plot_predictions(
+  m_gtemp,
+  condition = "______",
+  points = ______
+) +
+  labs(
+    x = "Year",
+    y = "Temperature anomaly (°C)"
+  )
+```
+
+```{r}
+#| label: prediction-shortcuts-choice
+#| echo: false
+learnr2::question(
+  "Compare 1950–1960 with 1990–2000 on the two shortcut plots. Which description fits both the curve and the annual observations?",
+  learnr2::answer("The fitted mean rises in both decades, although individual years fluctuate."),
+  learnr2::answer("The fitted mean falls slightly in the first decade and rises in the second. Every year in the second decade is warmer than the previous one."),
+  learnr2::answer("The fitted mean falls slightly in the first decade and rises in the second. Individual years fluctuate around both trends.", correct = TRUE),
+  learnr2::answer("The fitted mean falls slightly in both decades. A few unusually warm years account for the apparent rise in the second."),
+  correct = "Yes. The fitted anomaly falls by about 0.06 °C from 1950 to 1960 and rises by about 0.27 °C from 1990 to 2000. The points show year-to-year variation around each trend.",
+  incorrect = "Trace the fitted line across each ten-year interval first. Then look for a year in the 1990s that was cooler than the preceding year.",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: download-answers
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "global-temperature")
+```

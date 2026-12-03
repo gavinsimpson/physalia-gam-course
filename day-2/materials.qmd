@@ -10,6 +10,8 @@ We'll look at how splines work, how GAMs select smoothness to avoid overfitting,
 
 ## Exercises
 
+- [Interactive global temperature walkthrough](../tutorials/global-temperature-live.qmd) — fit the model in your browser and check your answers.
+
 - [Global temperature](global-temperature.qmd) · [Download .qmd](global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}
 - [Milk yield](milk-yield.qmd) · [Download .qmd](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}
 
