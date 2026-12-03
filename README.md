@@ -159,8 +159,6 @@ Sessions from 14:00 to 20:00 (Monday to Thursday), Berlin time. Sessions will in
 
 [Slides](https://gavinsimpson.github.io/physalia-gam-course/day-2/index.html)
 
-[Global temperature record — interactive R walkthrough](https://gavinsimpson.github.io/physalia-gam-course/day-2/global-temperature-live.html)
-
 * How do GAMs work?
 * What are splines?
 * How do GAMs learn from data without overfitting?
