@@ -10,6 +10,14 @@ We'll recap generalised linear models and fit our first GAM in R.
 
 ## Exercises
 
+### Fit your first GAM (25 minutes)
+
+Open `day-1/global-temperature.R` in the course project. Fit a smooth trend to the Northern Hemisphere temperature record and compare the warming rates in 1940–1970 and 1970–2020.
+
+[Download the exercise script (.R)](global-temperature.R){download="global-temperature.R"}
+
+### GLM practice
+
 | Exercise | Quarto source | Solutions |
 |---|---|---|
 | [AIDS cases in Belgium](belgium.qmd) | [Exercise .qmd](belgium.qmd){data-noresolveinput="true" download="belgium.qmd"} | [View solutions](belgium-solutions.qmd) · [Solutions .qmd](belgium-solutions.qmd){data-noresolveinput="true" download="belgium-solutions.qmd"} |
@@ -17,5 +25,4 @@ We'll recap generalised linear models and fit our first GAM in R.
 
 ## R examples
 
-- [Global temperature](global-temperature.R){download="global-temperature.R"}
 - [Wasps in pitcher plants](wasp.R){download="wasp.R"}

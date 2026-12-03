@@ -66,11 +66,11 @@ usethis::use_course("https://gavinsimpson.github.io/physalia-gam-course/download
 
 ## Today's topics {#slide-3}
 
-* Brief overview of R and the Tidyverse packages we’ll encounter throughout the course
+* Recap how the choice of family and link shapes a GLM.
 
-* Recap generalised linear models
+* Fit your first GAM to the Northern Hemisphere temperature record.
 
-* Fitting your first GAM
+* Compare the fitted smooth with a straight-line trend.
 
 
 ---
@@ -531,828 +531,226 @@ ggplot(wasp, aes(x = leafHeight,
 
 
 
----
+::: {.notes}
+For the binomial model, the Wald statistic is the estimated coefficient divided by its standard error. Under the null hypothesis that the coefficient is zero it has an approximately standard normal distribution. Look at the row for `leafHeight` in `summary(m)`.
 
+Deviance measures lack of fit relative to a saturated model. For nested binomial models fitted to the same observations, the reduction in deviance is twice the increase in log likelihood. Compare it with a chi-squared distribution using the difference in model degrees of freedom.
 
-## Wald statistics {#slide-29}
-
-$z$ values are Wald statistics, which under the null hypothesis are *asymptotically* standard normal
-
-```{r coeftab-darlingtonia, results = "asis", echo = FALSE}
-knitr::kable(round(summary(m)$coefficients, 4), format = "pipe")
+```r
+m0 <- update(m, . ~ 1)
+anova(m0, m, test = "LRT")
 ```
 
-<br />
-Tests the null hypothesis that $\beta_i = 0$
-$$z = \hat{\beta}_i / \mathrm{SE}(\hat{\beta}_i)$$
-
+[Darlingtonia worked example](wasp.R)
+:::
 
 ---
 
+## Peat depth and radiocarbon age {#slide-37}
 
-## Deviance {#slide-30}
-
-
-:::::::::::: {.small}
-
-* In least squares we have the residual sum of squares as the measure of lack of fitted
-* In GLMs, **deviance** plays the same role
-* Deviance is defined as twice the log likelihood of the observed data under the current model
-* Deviance is defined relative to an arbitrary constant &mdash; only **differences** of deviances have any meaning
-* Differences in deviances are also known as ratios of likelihoods
-* An alternative to the Wald tests are deviance ratio or likelihood ratio tests
-    $$F = \frac{(D_a - D_b) / (\mathsf{df}_a - \mathsf{df}_b)}{D_b / \mathsf{df}_b}$$
-* $D_j$ deviance of model, where we test if model A is a significant improvement over model B; $\mathsf{df}_k$ are the degrees of freedom of the respective model
-
-::::::::::::
-
-
-
----
-
-
-## A Gamma GLM &mdash; simple age-depth modelling {#slide-31}
-
-Radiocarbon age estimates from depths within a peat bog (Brew & Maddy, 1995, QRA Technical Guide 5)
-
-Estimate accumulation rate; assumption here is linear accumulation
-
-Uncertainty or error is greater at depth; mean variance relationship
-
-Fit mid-depth & mid-calibrated age points
-
-
----
-
-
-## A Gamma GLM &mdash; simple age-depth modelling {#slide-32}
-
-```{r load-maddy, echo = TRUE}
-maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd")
-maddy <- mutate(maddy, midDepth = upperDepth - (0.5 * abs(upperDepth - lowerDepth)),
-                calMid = calUpper - (0.5 * abs(calUpper - calLower)))
-maddy
+```{r peat-age-data, include = FALSE}
+maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd") |>
+  mutate(midDepth = (upperDepth + lowerDepth) / 2,
+         calMid = (calUpper + calLower) / 2)
 ```
 
-
----
-
-
-## A Gamma GLM &mdash; simple age-depth modelling {#slide-33}
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r plot-maddy, echo = TRUE, eval = FALSE}
-ggplot(maddy, aes(x = midDepth, y = calMid)) +
-    geom_point() +
-    labs(y = "Calibrated Age", x = "Depth")
-```
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r plot-maddy-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy", purl=TRUE}
+```{r peat-age-comparison, echo = FALSE, fig.width = 10, fig.height = 3.2, out.width = "85%"}
 #| fig-align: center
+p_peat <- ggplot(maddy, aes(midDepth, calMid)) +
+  geom_point() +
+  coord_cartesian(ylim = c(0, 7000)) +
+  labs(x = "Depth", y = "Calibrated age")
+p_gamma <- p_peat +
+  geom_smooth(method = "glm", formula = y ~ x,
+              method.args = list(family = Gamma(link = "identity"))) +
+  ggtitle("Gamma GLM")
+p_gaussian <- p_peat +
+  geom_smooth(method = "glm", formula = y ~ x,
+              method.args = list(family = gaussian())) +
+  ggtitle("Gaussian GLM")
+p_gamma + p_gaussian
 ```
 
-:::::::::::
+Both models fit a straight line. Which has the wider confidence ribbon at greater depths? What does that tell you about uncertainty in the mean age?
 
+::: {.small}
+Press **S** to open the speaker notes for the optional GLM examples.
+:::
 
-::::::::::::
+::: {.notes}
+Brew & Maddy (1995, QRA Technical Guide 5) give radiocarbon ages from depths in a peat bog. Each point uses the midpoint of the sampled depth interval and the midpoint of the calibrated age interval. A straight line assumes a constant accumulation rate.
 
+The Gaussian model assumes constant variance. The Gamma model with an identity link uses the same straight-line mean function, with variance proportional to the square of the mean. Older samples therefore have less weight in the Gamma fit. The ribbons are approximate 95% confidence intervals for the mean age. At the deepest sample the Gamma ribbon is about twice as wide as the Gaussian ribbon, even though the fitted ages are close.
 
-
----
-
-
-## A Gamma GLM {#slide-34}
-
-
-:::::::::::: {.smaller}
-
-```{r peat-model, echo = TRUE}
+```r
+maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd") |>
+  mutate(midDepth = (upperDepth + lowerDepth) / 2,
+         calMid = (calUpper + calLower) / 2)
 m_gamma <- glm(calMid ~ midDepth, data = maddy, family = Gamma(link = "identity"))
-summary(m_gamma)
+m_gaussian <- glm(calMid ~ midDepth, data = maddy, family = gaussian())
 ```
 
-::::::::::::
+For either identity-link model, predict the mean at evenly spaced depths and use its standard error to draw the confidence band.
 
-
-
----
-
-
-## A Gamma GLM {#slide-35}
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-:::::::::: {.smaller}
-
-```{r plot-maddy-fitted-gamma, eval=FALSE}
-# data to predict at
-pdat <- with(maddy,
-             tibble(midDepth = seq(min(midDepth),
-                                   max(midDepth),
-                                   length = 100)))
-# predict
-p_gamma <- predict(m_gamma, pdat, type = "link",
-                   se.fit = TRUE)
-ilink <- family(m_gamma)$linkinv
-# confidence interval
-p_gamma <- pdat %>%
-  bind_cols(data.frame(p_gamma)) %>%
-  mutate(fitted = ilink(fit),
-         upper = ilink(fit + (2 * se.fit)),
-         lower = ilink(fit - (2 * se.fit)))
-# plot
-p1 <- ggplot(maddy, aes(x = midDepth, y = calMid)) +
-    geom_ribbon(aes(ymin = lower, ymax = upper,
-                    x = midDepth), data = p_gamma,
-                inherit.aes = FALSE, alpha = 0.2) +
-    geom_line(data = p_gamma, aes(y = fitted)) +
-    geom_point() +
-    labs(y = "Calibrated Age", x = "Depth",
-         title = "Gamma GLM")
-p1
+```r
+depths <- with(maddy, data.frame(midDepth = seq(min(midDepth), max(midDepth),
+                                                length.out = 100)))
+p <- predict(m_gamma, newdata = depths, type = "response", se.fit = TRUE)
+depths$fit <- p$fit
+depths$lower <- p$fit - 1.96 * p$se.fit
+depths$upper <- p$fit + 1.96 * p$se.fit
 ```
 
-::::::::::
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r plot-maddy-fitted-gamma-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gamma", purl=TRUE}
-#| fig-align: center
-```
-
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-
-## A Gaussian GLM {#slide-36}
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-:::::::::: {.smaller}
-
-```{r plot-maddy-fitted-gaussian, eval = FALSE}
-# fit gaussian GLM
-m_gaus <- glm(calMid ~ midDepth, data = maddy,
-              family = gaussian)
-# predict
-p_gaus <- predict(m_gaus, pdat, type = "link",
-                  se.fit = TRUE)
-ilink <- family(m_gaus)$linkinv
-# prep confidence interval
-p_gaus <- pdat %>%
-  bind_cols(data.frame(p_gaus)) %>%
-  mutate(fitted = ilink(fit),
-         upper = ilink(fit + (2 * se.fit)),
-         lower = ilink(fit - (2 * se.fit)))
-# plot
-p2 <- ggplot(maddy, aes(x = midDepth, y = calMid)) +
-    geom_ribbon(aes(ymin = lower, ymax = upper,
-                    x = midDepth), data = p_gaus,
-                inherit.aes = FALSE, alpha = 0.2) +
-    geom_line(data = p_gaus, aes(y = fitted)) +
-    geom_point() +
-    labs(y = "Calibrated Age",
-         x = "Depth",
-         title = "Linear Model")
-p2
-```
-
-
-::::::::::
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r plot-maddy-fitted-gaussian-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gaussian", purl=TRUE}
-#| fig-align: center
-```
-
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-##  {#slide-37}
-
-```{r}
-#| fig-align: center
-library("patchwork")
-p1 + p2
-```
-
-
----
-
-
-## Transform or GLM? {#slide-38}
-
-```
-m1 <- glm(log(y) ~ x, data = my_data, family = Gamma(link = "identity"))
-
-m2 <- glm(y ~ x, data = my_data, family = Gamma(link = "log"))
-```
-
-These models are different
-
-1. `m1` is a model for $\mathbb{E}(\log(y_i))$
-2. `m2` is a model for $\mathbb{E}(y_i)$
-
-$$
-\log(\mathbb{E}(y_i)) \neq \mathbb{E}(\log(y_i))
-$$
-
-Jensen's inequality
-
-
----
-
-
-## Biological control of diamondback moths {#slide-39}
-
-
-:::::::::::: {.small}
-
-Uefune et al (2020) studied the use of synthetic herbivory-induced plant volatiles (HIPVs) to attract larval parasitoid wasps (*Cotesia vestalis*) to control diamondback moths (DBM: *Plutella xylostella*), a global pest of cruciferous vegetables, in greenhouses growing mizuna (Japanese mustard) in Japan.
-
-They used two groups of greenhouses, the treated group having dispensers for the HIPVs as well as honeyfeeders to attract *C. vestalis* and a second untreated group. In each greenhouse, a single sticky trap, replaced weekly over 6 months, was used to catch both DBMs and *C. vestalis* and the numbers of both counted.
-
-We will model numbers of *C. vestalis* against numbers of DBM and treatment using each trap as the units of analysis. The study was done in 2006 and 2008 but we only analyze the 2008 data.
-
-::::::::::::
-
-
-
-::: {.notes}
-
-While greenhouse ID could have been included as a random effect in a mixed model analysis, the available data did not record individual greenhouses.
-
+A log link models the logarithm of the expected age. Logging the response before fitting models the expected log age. Jensen's inequality explains why these quantities differ when age varies at a given depth.
 :::
 
 ---
 
+## What predicts the parasitoid count? {#slide-40}
 
-## Biological control of diamondback moths {#slide-40}
+Uefune et al. (2020) counted diamondback moths and their parasitoid wasps in weekly greenhouse traps. How does the number of wasps caught vary with moth count and treatment?
 
-> We will model numbers of *C. vestalis* against numbers of DBM and treatment using each trap as the units of analysis.
-
-What distribution would you expect the response variable `parasitoid` to follow?
-
-
----
-
-
-## Diamondback moths &mdash; data {#slide-41}
-
-```{r load-moth-show, eval = FALSE}
-moth <- readr::read_csv("data/uefunex.csv")
-```
-```{r load-moth-hide, echo = FALSE}
-moth <- readr::read_csv(here("data", "uefunex.csv"))
-```
-
-
----
-
-
-## Diamondback moths &mdash; summary stats {#slide-42}
-
-```{r moth-summary}
-library("dplyr")
+```{r moth-counts, echo = FALSE, results = "asis"}
+moth <- read_csv(here("data", "uefunex.csv"), col_types = "cdd")
 moth |>
-    group_by(treatment) |>
-    summarise(n = n(), mean = mean(parasitoid), median = median(parasitoid),
-        sd = sd(parasitoid))
+  group_by(treatment) |>
+  summarise(Traps = n(), Median = median(parasitoid), Maximum = max(parasitoid)) |>
+  knitr::kable(col.names = c("Treatment", "Trap observations", "Median wasps", "Maximum wasps"))
 ```
 
+Which family and link would you try for the number of wasps per trap?
+
+::: {.notes}
+The treated greenhouses had dispensers for synthetic plant volatiles and feeders to attract the parasitoid *Cotesia vestalis* to control diamondback moths on mizuna in Japan. The controls had neither. The traps were replaced weekly over six months. These data come from 2008. The file has no greenhouse identifier to account for repeated sampling of the same greenhouse.
+
+Use a violin plot to explore the distribution of counts by treatment. Try the original axis, a square-root axis and a fourth-root axis to see how strongly the few large counts affect what is visible.
+
+```r
+moth <- read_csv(here("data", "uefunex.csv"), col_types = "cdd")
+p <- ggplot(moth, aes(treatment, parasitoid)) + geom_violin(aes(fill = treatment))
+p
+p + scale_y_sqrt()
+p + scale_y_continuous(transform = ggforce::power_trans(1/4))
+```
+:::
 
 ---
 
+## A Poisson GLM for parasitoid counts {#slide-47}
 
-## Diamondback moths &mdash; plot data {#slide-43 .compact}
+```{r moth-poisson-fit}
+moth_glm1 <- glm(parasitoid ~ moth * treatment, data = moth, family = poisson())
+```
 
-```{r plot-moth-1, out.width = "80%"}
+```{r moth-poisson-plot, echo = FALSE, fig.width = 9, fig.height = 3, out.width = "80%"}
 #| fig-align: center
-library("ggplot2")
-moth |>
-    ggplot(aes(x = treatment, y = parasitoid)) +
-    geom_violin(aes(fill = treatment))
+moth_grid <- moth |>
+  group_by(treatment) |>
+  reframe(moth = seq(min(moth), max(moth), length.out = 100))
+moth_grid$expected <- predict(moth_glm1, newdata = moth_grid, type = "response")
+ggplot(moth, aes(moth, parasitoid)) +
+  geom_count(alpha = 0.4, show.legend = FALSE) +
+  geom_line(data = moth_grid, aes(y = expected), colour = "#025196", linewidth = 1) +
+  facet_wrap(~ treatment) +
+  scale_y_sqrt(breaks = c(0, 1, 5, 15, 30, 45)) +
+  labs(x = "Moths per trap", y = "Wasps per trap")
 ```
 
+The counts vary more than the fitted Poisson model allows. The estimated dispersion is `r round(sum(residuals(moth_glm1, type = "pearson")^2) / df.residual(moth_glm1), 1)` (Poisson expectation ≈ 1).
 
----
+::: {.notes}
+The line is the expected wasp count. Larger points represent more traps with the same counts. The interaction allows the effect of moth count on the log mean to differ by treatment. The square-root axis helps show the smaller counts.
 
+Check the model summary, analysis of deviance and Pearson dispersion estimate. Overdispersion can make the Poisson standard errors too small. The quasi-Poisson model estimates a dispersion parameter. A negative binomial model allows the variance to increase quadratically with the mean.
 
-## Diamondback moths {#slide-44 .compact}
-
-```{r plot-moth-sqrt, out.width = "80%"}
-#| fig-align: center
-moth |>
-    ggplot(aes(x = treatment, y = parasitoid)) +
-    geom_violin(aes(fill = treatment)) +
-    scale_y_sqrt()
-```
-
-
----
-
-
-## Diamondback moths {#slide-45}
-
-```{r plot-moth-root-root, out.width = "60%"}
-#| fig-align: center
-# install.packages("ggforce")
-moth |>
-    ggplot(aes(x = treatment, y = parasitoid)) +
-    geom_violin(aes(fill = treatment)) +
-    scale_y_continuous(trans = ggforce::power_trans((1/4)))
-```
-
-
----
-
-
-## Biological control of diamondback moths {#slide-46}
-
-What do you conclude about the response variable?
-
-What distribution would you expect the response variable parasitoid to follow?
-
-
----
-
-
-## Fit Poisson GLM {#slide-47}
-
-```{r fit-poisson-glm-moth}
-moth_glm1 <- glm(parasitoid ~ moth + treatment + moth:treatment,
-    family = poisson, data = moth)
-```
-
-
----
-
-
-## Poisson GLM summary {#slide-48}
-
-```{r summary-poisson-glm-moth}
+```r
 summary(moth_glm1)
-```
-
-
----
-
-
-## Analysis of deviance table {#slide-49}
-
-```{r}
 anova(moth_glm1, test = "LRT")
-```
+sum(residuals(moth_glm1, type = "pearson")^2) / df.residual(moth_glm1)
 
+moth_quasi <- update(moth_glm1, family = quasipoisson())
+summary(moth_quasi)
 
----
-
-
-## Plot the estimated model {#slide-50}
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-:::::::::: {.small}
-
-```{r plot-moth-glm1, eval=FALSE}
-moth |>
-    ggplot(aes(y = parasitoid, x = moth, color = treatment)) +
-    geom_jitter(stat = "identity", width = 0.05, height = 0.05) +
-    geom_smooth(method = "glm", method.args = list(family = "poisson")) +
-    theme(legend.position = "bottom")
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r plot-moth-glm1-reuse-2, echo = FALSE, fig.width = 7, fig.height = 5, ref.label="plot-moth-glm1", purl=TRUE}
-#| fig-align: center
-```
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-
-## Problems {#slide-51}
-
-```{r moth-summary-reuse-2, ref.label="moth-summary", purl=FALSE}
-```
-
-
----
-
-
-## Overdispersion {#slide-52}
-
-```{r}
-presid <- resid(moth_glm1, type = "pearson")
-n <- nrow(moth)
-params <- length(coef(moth_glm1))
-disp <- sum(presid^2) / (n - params)
-disp
-```
-
-
----
-
-
-## Overdispersion {#slide-53}
-
-
-:::::::::::: {.small}
-
-```{r}
-moth_glm2 <- glm(parasitoid ~ moth + treatment + moth:treatment,
-    family = quasipoisson, data = moth)
-
-summary(moth_glm2)
-```
-
-::::::::::::
-
-
-
----
-
-
-## Negative binomial {#slide-54}
-
-
-:::::::::::: {.small}
-
-```{r}
 library("mgcv")
-moth_glm3 <- gam(parasitoid ~ moth + treatment + moth:treatment,
-    family = nb(), method = "ML", data = moth)
-summary(moth_glm3)
-```
+moth_nb <- gam(parasitoid ~ moth * treatment, family = nb(),
+               method = "ML", data = moth)
+summary(moth_nb)
 
-::::::::::::
-
-
-
----
-
-
-## Negative binomial {#slide-55}
-
-```{r glmmtmb-negbin-version}
 library("glmmTMB")
-moth_glm4 <- glmmTMB(parasitoid ~ moth + treatment + moth:treatment,
-    family = nbinom2("log"), REML = FALSE, data = moth)
-summary(moth_glm4)
-```
+moth_nb_tmb <- glmmTMB(parasitoid ~ moth * treatment, family = nbinom2("log"),
+                        data = moth)
+summary(moth_nb_tmb)
 
-
----
-
-
-## Visualising the model fit??? {#slide-56}
-
-```{r}
-#| fig-align: center
 library("marginaleffects")
-moth_glm4 |>
-    plot_predictions(condition = c("moth", "treatment"),
-        vcov = TRUE, type = "response")
+plot_predictions(moth_nb_tmb, condition = c("moth", "treatment"), type = "response")
 ```
-
-
----
-
-
-## GAMs {#slide-57 .inverse .center .huge-subsection background-color="#025196"}
-
-
----
-
-
-## Motivating example {#slide-58 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## HadCRUT4 time series {#slide-59}
-
-```{r hadcrut-temp-example, echo = FALSE}
-#| fig-align: center
-URL <- here::here("data", "hadcrut4-annual.txt")
-# data are year, median of ensemble runs, certain quantiles in remaining cols
-# take only cols 1 and 2
-gtemp <- read_table(URL, col_types = 'nnnnnnnnnnnn', col_names = FALSE) %>%
-    select(num_range('X', 1:2)) %>% setNames(nm = c('Year', 'Temperature'))
-
-## Plot
-gtemp_plt <- ggplot(gtemp, aes(x = Year, y = Temperature)) +
-    geom_line() + 
-    geom_point() +
-    labs(x = 'Year', y = expression(Temeprature ~ degree*C))
-gtemp_plt
-```
-
-
-::: {.notes}
-
-Hadley Centre NH temperature record ensemble
-
-How would you model the trend in these data?
-
 :::
 
 ---
 
+## Fit your first GAM {#slide-57 .inverse .center .subsection background-color="#025196"}
 
-## (Generalized) Linear Models {#slide-60}
+25-minute practical
 
-$$y_i \sim \mathcal{N}(\mu_i, \sigma^2)$$
-
-$$\mu_i = \beta_0 + \beta_1 \mathtt{year}_{i} + \beta_2 \mathtt{year}^2_{1i} + \cdots + \beta_j \mathtt{year}^j_{i}$$
-
-Assumptions
-
-1. linear effects of covariates are good approximation of the true effects
-2. conditional on the values of covariates, $y_i | \mathbf{X} \sim \mathcal{N}(\mu_i, \sigma^2)$
-3. this implies all observations have the same *variance*
-4. $y_i | \mathbf{X} = \mathbf{x}$ are *independent*
-
-An **additive** model addresses the first of these
-
+Open [day-1/global-temperature.R](global-temperature.R){download="global-temperature.R"} in the course project. Run one section at a time.
 
 ---
 
+## Where does a straight line miss the trend? {#slide-59}
 
-## Why bother with anything more complex? {#slide-61 .inverse .center .subsection background-color="#025196"}
+**5 minutes.** Run section 1. Each point is one year's Northern Hemisphere temperature anomaly relative to 1961–1990. Find a run of years where the points sit mostly above or below the line.
 
+```{r temperature-practical-setup, include = FALSE, cache = FALSE}
+source(here::here("day-1", "global-temperature.R"), local = TRUE)
+```
 
----
-
-
-## Is this linear? {#slide-62}
-
-```{r hadcrut-temp-example-reuse-2, echo = FALSE, ref.label="hadcrut-temp-example", purl=FALSE}
+```{r temperature-straight-line, echo = FALSE, cache = FALSE, fig.width = 10, fig.height = 3.8, out.width = "78%"}
 #| fig-align: center
+straight_plot
 ```
 
-
 ---
 
+## Fit a smooth of year {#slide-68}
 
-## Polynomials perhaps&hellip; {#slide-63}
+**10 minutes.** In section 2, complete the formula and fit the model yourself. Use `s()` for the effect of year and REML to select its smoothness.
 
-```{r hadcrut-temp-polynomial, echo = FALSE}
-#| fig-align: center
-p <- c(1,3,8,15)
-N <- 300
-newd <- with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N)))
-polyFun <- function(i, data = data) {
-    lm(Temperature ~ poly(Year, degree = i), data = data)
-}
-mods <- lapply(p, polyFun, data = gtemp)
-pred <- vapply(mods, predict, numeric(N), newdata = newd)
-colnames(pred) <- p
-newd <- cbind(newd, pred)
-polyDat <- gather(newd, Degree, Fitted, - Year)
-polyDat <- mutate(polyDat, Degree = ordered(Degree, levels = p))
-gtemp_plt + geom_line(data = polyDat, mapping = aes(x = Year, y = Fitted, colour = Degree),
-                      linewidth = 1.5, alpha = 0.9) +
-    scale_color_brewer(name = "Degree", palette = "PuOr") +
-    theme(legend.position = "right")
+```r
+m_gtemp <- gam(Temperature ~ ______, data = gtemp, method = "______")
 ```
 
-
----
-
-
-## Polynomials perhaps&hellip; {#slide-64}
-
-We can keep on adding ever more powers of $\boldsymbol{x}$ to the model &mdash; model selection problem
-
-**Runge phenomenon** &mdash; oscillations at the edges of an interval &mdash; means simply moving to higher-order polynomials doesn't always improve accuracy
-
-
----
-
-
-## GAMs offer a solution {#slide-65 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## HadCRUT data set {#slide-66}
-
-```{r read-hadcrut, echo = TRUE}
-library('readr')
-library('dplyr')
-URL <-  here::here("data", "hadcrut4-annual.txt")
-gtemp <- read_table(URL, col_types = 'nnnnnnnnnnnn', col_names = FALSE) %>%
-    select(num_range('X', 1:2)) %>% setNames(nm = c('Year', 'Temperature'))
-```
-
-[File format](https://www.metoffice.gov.uk/hadobs/hadcrut4/data/current/series_format.html)
-
-
----
-
-
-## HadCRUT data set {#slide-67}
-
-```{r show-hadcrut, echo = TRUE, dependson = -1}
-gtemp
-```
-
-
----
-
-
-## Fitting a GAM {#slide-68}
-
-```{r hadcrutemp-fitted-gam, echo = TRUE, results = 'hide'}
-library('mgcv')
-m <- gam(Temperature ~ s(Year), data = gtemp, method = 'REML')
-summary(m)
-```
-
-
-:::::::::::: {.smaller}
-
-```{r hadcrutemp-fitted-gam-reuse-2, echo = FALSE, ref.label="hadcrutemp-fitted-gam", purl=FALSE}
-```
-
-::::::::::::
-
-
-
----
-
-
-## Fitted GAM {#slide-69}
-
-```{r hadcrtemp-plot-gam, echo = FALSE}
-#| fig-align: center
-N <- 300
-newd <- as_tibble(with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N))))
-pred <- as_tibble(as.data.frame(predict(m, newdata = newd, se.fit = TRUE,
-                                        unconditional = TRUE)))
-pred <- bind_cols(newd, pred) %>%
-    mutate(upr = fit + 2 * se.fit, lwr = fit - 2*se.fit)
-
-ggplot(gtemp, aes(x = Year, y = Temperature)) +
-    geom_point() +
-    geom_ribbon(data = pred,
-                mapping = aes(ymin = lwr, ymax = upr, x = Year), alpha = 0.4, inherit.aes = FALSE,
-                fill = "#fdb338") +
-    geom_line(data = pred,
-              mapping = aes(y = fit, x = Year), inherit.aes = FALSE, size = 1, colour = "#025196") +
-    labs(x = 'Year', y = expression(Temeprature ~ degree*C))
-```
-
-
----
-
-
-## GAMs {#slide-70 .inverse .center .big-subsection background-color="#025196"}
-
-
----
-
-
-## Generalized Additive Models {#slide-71}
-
-<br />
-
-![](resources/tradeoff-slider.png)
-
-
-:::::::::::: {.references}
-
-Source: [GAMs in R by Noam Ross](https://noamross.github.io/gams-in-r-course/)
-
-::::::::::::
-
-
+Run `summary(m_gtemp)`. Find the row for the smooth and its estimated degrees of freedom (`edf`). A straight-line effect would use one degree of freedom. What does your estimate suggest about the trend?
 
 ::: {.notes}
+Give students time to write the call in the Console before revealing the worked fit in the script.
 
-GAMs are an intermediate-complexity model
+```r
+m_gtemp <- gam(Temperature ~ s(Year), data = gtemp, method = "REML")
+summary(m_gtemp)
+```
 
-* can learn from data without needing to be informed by the user
-* remain interpretable because we can visualize the fitted features
-
+The Gaussian family and identity link carry over from the straight-line model. The mean is now an intercept plus a smooth function of year. Higher EDF permits a more curved fit. Ask students to point out a bend after they draw it.
 :::
 
 ---
 
+## Read the fitted temperature trend {#slide-69}
 
-## How is a GAM different? {#slide-72}
+**10 minutes.** Run section 3. How does the fitted trend change from **1940 to 1970**, and from **1970 to 2020**? Compare your description with a neighbour's. What would the straight line lead you to say?
 
-$$\begin{align*}
-y_i &\sim \mathcal{D}(\mu_i, \theta) \\ 
-\mathbb{E}(y_i) &= \mu_i = g(\eta_i)^{-1}
-\end{align*}$$
-
-We model the mean of data as a sum of linear terms:
-
-$$\eta_i = \beta_0 +\sum_j \color{red}{ \beta_j x_{ji}}$$
-
-A GAM is a sum of _smooth functions_ or _smooths_
-
-$$\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}$$
-
-
----
-
-
-## How did `gam()` *know*? {#slide-73}
-
-```{r hadcrtemp-plot-gam-reuse-2, echo = FALSE, ref.label="hadcrtemp-plot-gam", purl=FALSE}
+```{r temperature-gam-overlay, echo = FALSE, cache = FALSE, fig.width = 10, fig.height = 3.8, out.width = "78%"}
 #| fig-align: center
+trend_plot
 ```
 
+::: {.notes}
+The blue curve is the fitted mean anomaly for each year, in degrees Celsius. The mid-century trend is comparatively flat, with some cooling. After about 1970 it rises more steeply. The straight line gives the same rate of warming in both periods. Ask students to describe the broad trend in their own words.
+:::
 
 ---
 
+## How did `gam()` choose how much to bend? {#slide-73}
 
-## What magic is this? {#slide-74 .inverse background-image="./resources/rob-potter-398564.jpg" background-size="contain" background-color="#025196"}
+We gave the model a smooth of year. Its fitted trend flattens in the middle of the record and rises more steeply towards the end.
 
-
-:::::::::::: {.footnote}
-
-<a style="background-color:black;color:white;text-decoration:none;padding:4px 6px;font-family:-apple-system, BlinkMacSystemFont, &quot;San Francisco&quot;, &quot;Helvetica Neue&quot;, Helvetica, Ubuntu, Roboto, Noto, &quot;Segoe UI&quot;, Arial, sans-serif;font-size:12px;font-weight:bold;line-height:1.2;display:inline-block;border-radius:3px;" href="https://unsplash.com/@robpotter?utm_medium=referral&amp;utm_campaign=photographer-credit&amp;utm_content=creditBadge" target="_blank" rel="noopener noreferrer" title="Download free do whatever you want high-resolution photos from Rob Potter"><span style="display:inline-block;padding:2px 3px;"><svg xmlns="http://www.w3.org/2000/svg" style="height:12px;width:auto;position:relative;vertical-align:middle;top:-1px;fill:white;" viewBox="0 0 32 32"><title></title><path d="M20.8 18.1c0 2.7-2.2 4.8-4.8 4.8s-4.8-2.1-4.8-4.8c0-2.7 2.2-4.8 4.8-4.8 2.7.1 4.8 2.2 4.8 4.8zm11.2-7.4v14.9c0 2.3-1.9 4.3-4.3 4.3h-23.4c-2.4 0-4.3-1.9-4.3-4.3v-15c0-2.3 1.9-4.3 4.3-4.3h3.7l.8-2.3c.4-1.1 1.7-2 2.9-2h8.6c1.2 0 2.5.9 2.9 2l.8 2.4h3.7c2.4 0 4.3 1.9 4.3 4.3zm-8.6 7.5c0-4.1-3.3-7.5-7.5-7.5-4.1 0-7.5 3.4-7.5 7.5s3.3 7.5 7.5 7.5c4.2-.1 7.5-3.4 7.5-7.5z"></path></svg></span><span style="display:inline-block;padding:2px 3px;">Rob Potter</span></a>
-
-::::::::::::
-
-
-
----
-
-##  {#slide-75 .inverse background-image="resources/wiggly-things.png" background-size="contain" background-color="#025196"}
+On Tuesday we'll look at how a spline represents those changes. How does a smoothness penalty keep the fitted curve from following every bump in the record?
