@@ -579,7 +579,8 @@ m <- gam(y ~ s(x), data = df, method = "REML", family = gaussian())
 ```
 
 .small[
-The idea described in the next few slides works for any distribution, but in practice it depends on whether the distribution has a built-in RNG function or for specialist families that return non-standard responses (e.g. `ocat()`, `multinom()`, `mvn()`) whether the infrastructure in *gratia* has been written to handle those familes [Ed: it hasn't, yet]
+Prediction intervals require a way to simulate responses from the fitted family.
+In gratia 0.12.1, `posterior_samples()` and `predicted_samples()` support specialist families such as `ocat()`, `multinom()` and `mvn()`.
 ]
 
 ---
@@ -612,7 +613,8 @@ Also what we see when we take posterior draws using `fitted_samples()`
 ```{r pint-fitted-model-with-fs, echo = FALSE, fig.align = "center"}
 ds <- data_slice(m, x = evenly(x, n = 200)) |>
   mutate(.row = row_number())
-fs <- fitted_samples(m, n = 50, data = ds, seed = 24, unconditional = TRUE) |>
+fs <- fitted_samples(m, n_draws = 50, data = ds, seed = 24,
+  unconditional = TRUE, quantity = "expectation") |>
   left_join(ds)
 m |> conditional_values(condition = "x", unconditional = TRUE) |>
   draw() + geom_point(data = df, aes(x = x, y = y)) +
@@ -660,7 +662,7 @@ fv <- fitted_values(m, data = ds)
 We sample from the posterior distribution of the model and the sampling distribution of the response
 
 ```{r pint-posterior-samples}
-ps <- posterior_samples(m, n = 10000, data = ds, seed = 24,
+ps <- posterior_samples(m, n_draws = 10000, data = ds, seed = 24,
   unconditional = TRUE) |>
   left_join(ds, by = join_by(.row == .row))
 ps
@@ -802,7 +804,8 @@ m_logit <- gam(
 .smaller[
 ```{r ga-fail-plot-ga-int, fig.show = "hide"}
 # posterior draws using Gaussian approx
-fs_ga <- fitted_samples(m_logit, n = 2000, seed = 2)
+fs_ga <- fitted_samples(m_logit, n_draws = 2000, seed = 2,
+  quantity = "expectation")
 # ignore these columns when summarising
 excl_col <- c(".draw", ".parameter", ".row")
 
@@ -871,7 +874,8 @@ Turn on the MH sampler with `method = "mh"`
 
 ```{r}
 fs_mh <- fitted_samples(m_logit,
-  n = 2000, seed = 2, method = "mh", thin = 2, rw_scale = 0.4
+  n_draws = 2000, seed = 2, method = "mh", thin = 2, rw_scale = 0.4,
+  quantity = "expectation"
 )
 ```
 
@@ -1099,7 +1103,7 @@ n_sim <- 10                           # how many samples per data point?
 n_data <- nrow(mcycle)                # how many data?
 
 # simulate new data
-sim_gau <- predicted_samples(m_gau, n = n_sim, seed = 10) |>
+sim_gau <- predicted_samples(m_gau, n_draws = n_sim, seed = 10) |>
   left_join(mcycle |> select(-accel), # join on the observed data for times
     by = ".row"
   ) |>
@@ -1167,7 +1171,7 @@ m_gaulss <- gam(
 # Sampling new data from a GAM
 
 ```{r psamples-gaulss-gam-predicted-samples}
-sim_gaulss <- predicted_samples(m_gaulss, n = n_sim, seed = 20) |>
+sim_gaulss <- predicted_samples(m_gaulss, n_draws = n_sim, seed = 20) |>
   left_join(mcycle |> select(-accel),    # join on the observed data for times
     by = ".row"
   ) |>

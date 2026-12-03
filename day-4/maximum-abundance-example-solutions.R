@@ -36,7 +36,8 @@ nb_theta(max_nb)
 new_df <- data_slice(gradient, environment = evenly(environment, n = 200)) |>
   select(environment)
 
-fs <- fitted_samples(max_p, n = 10000, data = new_df, seed = 42)
+fs <- fitted_samples(max_p, n_draws = 10000, quantity = "expectation",
+                     data = new_df, seed = 42)
 
 ## a function to find the env value where abundance is maximum
 max_loc <- function(row, abund, env) {
@@ -56,9 +57,10 @@ max_loc(fv$.row, fv$.fitted, fv$environment)
 
 fv |> slice_max(order_by = .fitted)
 
-# apply fun to posterior simulations
-
-max_loc(df1$.row, df1$.fitted, new_df$environment)
+# find the maximum for the first posterior draw
+fs |>
+  filter(.draw == 1L) |>
+  with(max_loc(.row, .fitted, new_df$environment))
 
 max_post <- fs %>%
   group_by(.draw) %>%
@@ -83,8 +85,9 @@ gradient %>%
 
 ## using the Metropolis Hasting sampler
 
-fs_mh <- fitted_samples(max_p, n = 10000, data = new_df, seed = 42,
-                        method = "mh", burnin = 1000, thin = 2, t_df = 5)
+fs_mh <- fitted_samples(max_p, n_draws = 10000, quantity = "expectation",
+                        data = new_df, seed = 42, method = "mh", burnin = 1000,
+                        thin = 2, t_df = 5)
 
 max_post_mh <- fs_mh %>%
   group_by(.draw) %>%
@@ -103,6 +106,6 @@ summ_mh <- summ_mh %>%
 gradient %>%
   ggplot(aes(x = environment, y = abundance)) +
   geom_point() +
-  geom_pointrange(data = summ,
+  geom_pointrange(data = summ_mh,
     aes(y = abundance, x = median,
       xmax = q97.5, xmin = q2.5), col = "red")

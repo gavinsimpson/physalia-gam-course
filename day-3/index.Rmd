@@ -654,7 +654,7 @@ cw
 ```{r chick-factor-by, fig.align = "center", out.width = "75%"}
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_f)
+draw(m_cw_f, parametric = FALSE)
 ```
 
 ---
@@ -664,7 +664,7 @@ draw(m_cw_f)
 ```{r chick-factor-by-grouped, fig.align = "center", out.width = "75%"}
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_f, grouped_by = TRUE)
+draw(m_cw_f, grouped = "factor-by", parametric = FALSE)
 ```
 ---
 
@@ -675,7 +675,7 @@ cw <- cw |> mutate(dieto = ordered(diet))
 contrasts(cw$dieto) <- "contr.treatment"
 m_cw_o <- gam(weight ~ dieto + s(time) + s(time, by = dieto),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_o)
+draw(m_cw_o, parametric = FALSE)
 ```
 
 ---
@@ -757,7 +757,7 @@ m_cw_fs <- gam(
     s(time, chick, bs = "fs"), # random smooths per chick
   data = cw, family = tw(), method = "REML"
 )
-m_cw_fs |> draw(grouped_by = TRUE)
+m_cw_fs |> draw(grouped = c("factor-by", "fs"), parametric = FALSE)
 ```
 
 ---

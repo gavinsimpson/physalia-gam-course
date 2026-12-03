@@ -75,7 +75,7 @@ usethis::use_course("https://bit.ly/physalia-gam-zip", destdir = "./")
 
 # Today's topics
 
-* Brief overview of R and the Tidyverse packages we’ll encounter throughout the course
+* Brief overview of R and the Tidyverse packages we'll encounter throughout the course
 
 * Recap generalised linear models
 

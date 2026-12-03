@@ -65,7 +65,7 @@ test_df2 <- test_fun2(seed = 42)
 bfun <- basis(s(x, z), data = test_df2)
 
 bfun |>
-  draw()
+  draw(contour = FALSE)
   # ggplot(aes(x = x, y = z, fill = .value, group = .bf)) +
   # geom_raster() +
   # facet_wrap(~ .bf) +

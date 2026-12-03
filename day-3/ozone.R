@@ -88,7 +88,7 @@ draw(m2)
 # ... the credible interval on the smooth is wide, though importantly it does
 # not include zero *everywhere*
 # We can look at draws from the posterior of the smooth using
-samp_s_temp <- smooth_samples(m2, term = "s(temp)", n = 50)
+samp_s_temp <- smooth_samples(m2, select = "s(temp)", n_draws = 50)
 
 # ww also evaluate the smooth
 sm_s_temp <- smooth_estimates(m2, "s(temp)")
@@ -96,7 +96,7 @@ sm_s_temp <- smooth_estimates(m2, "s(temp)")
 # and plot it with the 50 posterior draws
 draw(sm_s_temp) +
     geom_line(data = samp_s_temp,
-        aes(y = value, x = temp, group = draw),
+        aes(y = .value, x = temp, group = .draw),
     alpha = 0.3, colour = "steelblue", size = 1)
 
 # diagnostics

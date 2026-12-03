@@ -10,12 +10,13 @@ su_eg1_ocat <- data_sim("eg1", n = 200, dist = "ordered categorical",
 m_ocat <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3),
               family = ocat(R = n_categories), data = su_eg1_ocat, method = "REML")
 
-fitted_values(m_ocat)
+# Request category probabilities for the ordered response.
+fitted_values(m_ocat, quantity = "expectation")
 
 draw(m_ocat, scales = "fixed")
 
 ds <- data_slice(m_ocat, x2 = evenly(x2))
-fv_ocat <- fitted_values(m_ocat, data = ds, exclude = "s(individual)")
+fv_ocat <- fitted_values(m_ocat, data = ds, quantity = "expectation")
 
 fv_ocat |>
   ggplot(aes(x = x2, y = .fitted, colour = .category, group = .category)) +
@@ -24,5 +25,4 @@ fv_ocat |>
               alpha = 0.2) +
   geom_line()
 
-head(predict(m_ocat, newdata = ds, type = "response",
-  exclude = "s(individual)"))
+head(predict(m_ocat, newdata = ds, type = "response"))

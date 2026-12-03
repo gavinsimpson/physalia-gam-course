@@ -111,7 +111,7 @@ fv_spt2 |>
 ## Posterior simulation
 
 # posterior smoothers for richness model
-sm_post <- smooth_samples(m_rich, "s(year)", n = 20, seed = 42)
+sm_post <- smooth_samples(m_rich, select = "s(year)", n_draws = 20, seed = 42)
 
 # plot the draws
 sm_post |>
@@ -119,8 +119,8 @@ sm_post |>
 
 # instead, use the Metropolis Hasting sampler and form a Bayesian interval
 # takes a ~10 seconds to sample
-sm_mh <- smooth_samples(m_rich, "s(year)", data = ds_year, n = 10000, seed = 42,
-  method = "mh", burnin = 1500, thin = 2)
+sm_mh <- smooth_samples(m_rich, select = "s(year)", data = ds_year,
+  n_draws = 10000, seed = 42, method = "mh", burnin = 1500, thin = 2)
 
 # plot 20 of the draws
 sm_mh |>
@@ -163,7 +163,8 @@ sm_mh |>
 
 # To explore the uncertainty in the fitted values due to model uncertainty we
 # can use `fitted_samples()`
-rich_post <- fitted_samples(m_rich, n = 1000, data = shrimp, seed = 42)
+rich_post <- fitted_samples(m_rich, n_draws = 1000, quantity = "expectation",
+  data = shrimp, seed = 42)
 
 # plot posterior distribution for a selected sample
 rich_post |>
@@ -174,7 +175,7 @@ rich_post |>
 
 # if you want to simulate new data from the model you can use
 # `predicted_samples()` - note this doesn't include any uncertainty in the model
-rich_ppred <- predicted_samples(m_rich, n = 1000, data = shrimp, seed = 42)
+rich_ppred <- predicted_samples(m_rich, n_draws = 1000, data = shrimp, seed = 42)
 
 # plot posterior predictions for a selected sample
 rich_ppred |>
@@ -185,7 +186,7 @@ rich_ppred |>
 
 # if you want to include both the uncertainty in the model estimates and the
 # sampling variation, use `posterior_samples()`
-rich_ppost <- posterior_samples(m_rich, n = 1000, data = shrimp, seed = 42)
+rich_ppost <- posterior_samples(m_rich, n_draws = 1000, data = shrimp, seed = 42)
 
 # plot posterior sample for a selected sample
 rich_ppost |>
@@ -203,7 +204,7 @@ ds_2007 <- data_slice(m_spt, x = evenly(x, n = 100), y = evenly(y, n = 100),
   year = 2007)
 ds_2007_far <- too_far(ds_2007$x, ds_2007$y, shrimp$x, shrimp$y, dist = 0.05)
 
-bio_post <- fitted_samples(m_spt, n = 1000,
+bio_post <- fitted_samples(m_spt, n_draws = 1000, quantity = "expectation",
   data = ds_2007[!ds_2007_far, ],
   seed = 42) |>
   group_by(.draw) |>
@@ -216,7 +217,7 @@ with(bio_post, quantile(total, probs = c(0.025, 0.975)))
 
 # If you want samples from the full posterior, we use posterior_samples
 
-bio_post_full <- posterior_samples(m_spt, n = 1000,
+bio_post_full <- posterior_samples(m_spt, n_draws = 1000,
   data = ds_2007[!ds_2007_far, ],
   seed = 42) |>
   group_by(.draw) |>
@@ -228,14 +229,14 @@ with(bio_post_full, mean(total))
 with(bio_post_full, quantile(total, probs = c(0.025, 0.975)))
 
 # because we are using the Gaussian approximation, the mean in `bio_post` and
-# the one in `bio_post_full` are very close (increasing `n` will make them
+# the one in `bio_post_full` are very close (increasing `n_draws` will make them
 # closer still), but we have a larger 95% interval because we include the
 # sampling variation too
 
 # If you want to use the Metropolis Hasting sampler, just set the `method`
 # this takes about 10 seconds for 1000 draws
 bio_post_full_mh <- posterior_samples(
-  m_spt, n = 1000,
+  m_spt, n_draws = 1000,
   data = ds_2007[!ds_2007_far, ],
   seed = 42,
   method = "mh"                     # <-- changed

@@ -180,12 +180,12 @@ variance_comp(m_gam)
 
 
 ## ----re-basis, fig.show = "hide"----------------------------------------------
-pm <- penalty(m_gam, smooth = "s(Rail)")
+pm <- penalty(m_gam, select = "s(Rail)")
 draw(pm)
 
 
 ## ----re-basis, echo = FALSE, dev = "png", dpi = 360, fig.align = "center", fig.width = 6.5, fig.height = 6----
-pm <- penalty(m_gam, smooth = "s(Rail)")
+pm <- penalty(m_gam, select = "s(Rail)")
 draw(pm)
 
 
@@ -410,7 +410,7 @@ matplot(sm_draws, type = 'l')
 
 
 ## ----plot-posterior-smooths, fig.height = 5, dependson=-1---------------------
-sm_post <- smooth_samples(m_rich, 's(year)', n = 20, seed = 42)
+sm_post <- smooth_samples(m_rich, select = "s(year)", n_draws = 20, seed = 42)
 draw(sm_post)
 
 
@@ -433,7 +433,8 @@ ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
 
 
 ## ----richness-fitted-samples, fig.height = 4.5, dependson=-1------------------
-rich_post <- fitted_samples(m_rich, n = 1000, data = shrimp, seed = 42)
+rich_post <- fitted_samples(m_rich, n_draws = 1000, data = shrimp, seed = 42,
+                            quantity = "expectation")
 ggplot(filter(rich_post, .row == 587), aes(x = .fitted)) +
     geom_histogram() + labs(title = "Posterior richness for obs #587", x = "Richness")
 
@@ -469,9 +470,9 @@ ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
 
 
 ## ----biomass-fitted-samples-example, dependson=-1-----------------------------
-bio_post <- fitted_samples(m_spt, n = 1000,
+bio_post <- fitted_samples(m_spt, n_draws = 1000,
                            data = sp_new[!too_far, ],
-                           seed = 42) %>%
+                           seed = 42, quantity = "expectation") %>%
     group_by(.draw) %>%
     summarise(total = sum(.fitted),
               .groups = "drop_last")

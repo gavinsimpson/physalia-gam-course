@@ -14,6 +14,6 @@ m <- gam(list(exra ~ s(nao) + s(elevation) + climate.region + s(E, N),
          family = gevlss(),
          data = swiss)
 
-draw(m, overall_uncertainty = TRUE) + plot_layout(widths = 1)
+draw(m, overall_uncertainty = TRUE, parametric = FALSE) + plot_layout(widths = 1)
 
 appraise(m)

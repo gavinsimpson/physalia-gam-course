@@ -608,7 +608,7 @@ ds <- data_slice(m, x2 = evenly(x2, n = 200))
 # ds <- data_slice(dat, x2 = evenly(x2, n = 200))
 
 # generate a tidy representation of the fitted basis functions
-x2_bs <- basis(m, term = "s(x2)", data = ds)
+x2_bs <- basis(m, select = "s(x2)", data = ds)
 
 # compute values of the spline by summing basis functions at each x2
 x2_spl <- x2_bs |>
@@ -680,7 +680,7 @@ draw(bfun) + facet_wrap(~ .bf)
 
 ## -----------------------------------------------------------------------------
 m <-  gam(accel ~ s(times), dat = mcycle, method = "REML")
-S <- penalty(m, smooth = "s(times)")
+S <- penalty(m, select = "s(times)")
 S
 
 
@@ -693,7 +693,7 @@ p1 + p2 + plot_layout(ncol = 2)
 
 ## -----------------------------------------------------------------------------
 m <-  gam(accel ~ s(times, bs = "cr"), data = mcycle, method = "REML")
-S <- penalty(m, smooth = "s(times)")
+S <- penalty(m, select = "s(times)")
 # draw(S)
 
 
