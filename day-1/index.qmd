@@ -131,6 +131,7 @@ dbinom(x = 7, size = 10, prob = 0.7)
 ## Binomial distribution {#slide-8}
 
 ```{r binomial-pdf, echo = FALSE}
+#| fig-align: center
 ## Binomial Probability mass function
 s <- seq(0, 40, by = 1)
 n <- rep(c(20,20,40), each = length(s))
@@ -163,6 +164,7 @@ Has a single parameter $\lambda$ the average density or arrival rate
 ## Poisson distribution {#slide-10}
 
 ```{r poisson-pdf, echo = FALSE}
+#| fig-align: center
 s <- seq(0, 20, by = 1)
 poisson.pmf <- data.frame(x = rep(s, 3),
                           lambda = rep(c(1,4,10), each = length(s)))
@@ -305,7 +307,8 @@ g(\mu_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
 
 ## New notation {#slide-17}
 
-```{r dist-fig-1, fig.align = "center", out.width = "80%", echo = FALSE}
+```{r dist-fig-1, out.width = "80%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/fig-gaussian-lm-descriptive-figure-1.png")
 ```
 
@@ -335,7 +338,8 @@ y_i & \sim \text{Poisson}(\lambda_i) \\
 
 ## New notation {#slide-19}
 
-```{r dist-fig-2, fig.align = "center", out.width = "80%", echo = FALSE}
+```{r dist-fig-2, out.width = "80%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/fig-poisson-lm-descriptive-figure-1.png")
 ```
 
@@ -345,7 +349,8 @@ knitr::include_graphics("resources/fig-poisson-lm-descriptive-figure-1.png")
 
 ## New notation {#slide-20}
 
-```{r dist-fig-3, fig.align = "center", out.width = "80%", echo = FALSE}
+```{r dist-fig-3, out.width = "80%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/fig-other-dist-descr-1.png")
 ```
 
@@ -404,7 +409,8 @@ $$\log_e \left( \frac{\pi}{1-\pi} \right) = \beta_0 + \beta_1 X_i$$
 
 ## Link function {#slide-24}
 
-```{r logit-transformation, echo = FALSE, fig.align = "center"}
+```{r logit-transformation, echo = FALSE}
+#| fig-align: center
 wasp <- read_csv(here("data", "darlingtonia.csv"), comment = "#",
                  col_types = "dl")
 # plot
@@ -514,6 +520,7 @@ ggplot(wasp, aes(x = leafHeight,
 ::::::::::: {.column width="50%"}
 
 ```{r predict-darlingtonia-reuse-2, eval = TRUE, echo = FALSE, fig.height = 6, fig.width = 6, ref.label="predict-darlingtonia", purl=TRUE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -614,6 +621,7 @@ ggplot(maddy, aes(x = midDepth, y = calMid)) +
 ::::::::::: {.column width="50%"}
 
 ```{r plot-maddy-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy", purl=TRUE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -693,6 +701,7 @@ p1
 ::::::::::: {.column width="50%"}
 
 ```{r plot-maddy-fitted-gamma-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gamma", purl=TRUE}
+#| fig-align: center
 ```
 
 
@@ -756,6 +765,7 @@ p2
 ::::::::::: {.column width="50%"}
 
 ```{r plot-maddy-fitted-gaussian-reuse-2, echo = FALSE, eval = TRUE, fig.height = 6, fig.width = 6, ref.label="plot-maddy-fitted-gaussian", purl=TRUE}
+#| fig-align: center
 ```
 
 
@@ -771,6 +781,7 @@ p2
 ##  {#slide-37}
 
 ```{r}
+#| fig-align: center
 library("patchwork")
 p1 + p2
 ```
@@ -865,7 +876,8 @@ moth |>
 
 ## Diamondback moths &mdash; plot data {#slide-43 .compact}
 
-```{r plot-moth-1, out.width = "80%", fig.align = "center"}
+```{r plot-moth-1, out.width = "80%"}
+#| fig-align: center
 library("ggplot2")
 moth |>
     ggplot(aes(x = treatment, y = parasitoid)) +
@@ -878,7 +890,8 @@ moth |>
 
 ## Diamondback moths {#slide-44 .compact}
 
-```{r plot-moth-sqrt, out.width = "80%", fig.align = "center"}
+```{r plot-moth-sqrt, out.width = "80%"}
+#| fig-align: center
 moth |>
     ggplot(aes(x = treatment, y = parasitoid)) +
     geom_violin(aes(fill = treatment)) +
@@ -891,7 +904,8 @@ moth |>
 
 ## Diamondback moths {#slide-45}
 
-```{r plot-moth-root-root, out.width = "60%", fig.align = "center"}
+```{r plot-moth-root-root, out.width = "60%"}
+#| fig-align: center
 # install.packages("ggforce")
 moth |>
     ggplot(aes(x = treatment, y = parasitoid)) +
@@ -974,6 +988,7 @@ moth |>
 ::::::::::: {.column width="50%"}
 
 ```{r plot-moth-glm1-reuse-2, echo = FALSE, fig.width = 7, fig.height = 5, ref.label="plot-moth-glm1", purl=TRUE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1063,6 +1078,7 @@ summary(moth_glm4)
 ## Visualising the model fit??? {#slide-56}
 
 ```{r}
+#| fig-align: center
 library("marginaleffects")
 moth_glm4 |>
     plot_predictions(condition = c("moth", "treatment"),
@@ -1088,6 +1104,7 @@ moth_glm4 |>
 ## HadCRUT4 time series {#slide-59}
 
 ```{r hadcrut-temp-example, echo = FALSE}
+#| fig-align: center
 URL <- here::here("data", "hadcrut4-annual.txt")
 # data are year, median of ensemble runs, certain quantiles in remaining cols
 # take only cols 1 and 2
@@ -1142,6 +1159,7 @@ An **additive** model addresses the first of these
 ## Is this linear? {#slide-62}
 
 ```{r hadcrut-temp-example-reuse-2, echo = FALSE, ref.label="hadcrut-temp-example", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -1151,6 +1169,7 @@ An **additive** model addresses the first of these
 ## Polynomials perhaps&hellip; {#slide-63}
 
 ```{r hadcrut-temp-polynomial, echo = FALSE}
+#| fig-align: center
 p <- c(1,3,8,15)
 N <- 300
 newd <- with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N)))
@@ -1239,6 +1258,7 @@ summary(m)
 ## Fitted GAM {#slide-69}
 
 ```{r hadcrtemp-plot-gam, echo = FALSE}
+#| fig-align: center
 N <- 300
 newd <- as_tibble(with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N))))
 pred <- as_tibble(as.data.frame(predict(m, newdata = newd, se.fit = TRUE,
@@ -1315,6 +1335,7 @@ $$\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}$$
 ## How did `gam()` *know*? {#slide-73}
 
 ```{r hadcrtemp-plot-gam-reuse-2, echo = FALSE, ref.label="hadcrtemp-plot-gam", purl=FALSE}
+#| fig-align: center
 ```
 
 

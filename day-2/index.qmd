@@ -82,6 +82,7 @@ Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 ## HadCRUT4 time series {#slide-6}
 
 ```{r hadcrut-temp-example, echo = FALSE}
+#| fig-align: center
 URL <- here::here("data", "hadcrut4-annual.txt")
 # data are year, median of ensemble runs, certain quantiles in remaining cols
 # take only cols 1 and 2
@@ -136,6 +137,7 @@ An **additive** model addresses the first of these
 ## Is this linear? {#slide-9}
 
 ```{r hadcrut-temp-example-reuse-2, echo = FALSE, ref.label="hadcrut-temp-example", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -145,6 +147,7 @@ An **additive** model addresses the first of these
 ## Polynomials perhaps&hellip; {#slide-10}
 
 ```{r hadcrut-temp-polynomial, echo = FALSE}
+#| fig-align: center
 p <- c(1,3,8,15)
 N <- 300
 newd <- with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N)))
@@ -238,6 +241,7 @@ summary(m)
 ## Fitted GAM {#slide-16}
 
 ```{r hadcrtemp-plot-gam, echo = FALSE}
+#| fig-align: center
 N <- 300
 newd <- as_tibble(with(gtemp, data.frame(Year = seq(min(Year), max(Year), length = N))))
 pred <- as_tibble(as.data.frame(predict(m, newdata = newd, se.fit = TRUE,
@@ -314,6 +318,7 @@ $$\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}$$
 ## How did `gam()` *know*? {#slide-20}
 
 ```{r hadcrtemp-plot-gam-reuse-2, echo = FALSE, ref.label="hadcrtemp-plot-gam", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -518,6 +523,7 @@ $$s(x) = \sum_{k = 1}^K \beta_k b_k(x)$$
 ## Splines formed from basis functions {#slide-29}
 
 ```{r basis-functions, fig.height=6, fig.width = 1.777777*6, echo = FALSE}
+#| fig-align: center
 ggplot(basis,
        aes(x = x, y = value, colour = bf)) +
     geom_line(lwd = 2, alpha = 0.5) +
@@ -582,6 +588,7 @@ Each of the splines I showed you earlier are all generated from the same basis f
 ## How do GAMs learn from data? {#slide-31}
 
 ```{r example-data-figure, fig.height=6, fig.width = 1.777777*6, echo = FALSE}
+#| fig-align: center
 data_plt <- ggplot(data, aes(x = x, y = ycent)) +
   geom_line(col = "goldenrod", lwd = 2) +
   geom_point(aes(y = yobs), alpha = 0.2, size = 3) +
@@ -732,6 +739,7 @@ $$\mathcal{L}_p = \log(\text{Likelihood})  - \lambda W$$
 ## HadCRUT4 time series {#slide-38}
 
 ```{r hadcrut-temp-penalty, echo = FALSE}
+#| fig-align: center
 K <- 40
 lambda <- c(10000, 1, 0.01, 0.00001)
 N <- 300
@@ -891,6 +899,7 @@ head(larks)
 
 
 ```{r birds-2, fig.width = 5, fig.height = 6, echo = FALSE}
+#| fig-align: center
 ggplot(larks, aes(x = e, y = n, colour = crestlark)) + geom_point(size = 0.5) +
   coord_fixed() + scale_colour_discrete(na.value = "#bbbbbb33") +
   labs(x = NULL, y = NULL)
@@ -969,6 +978,7 @@ Alternatively, for some families, we can use Probability Integral Transform or Q
 
 
 ```{r model-check-larks-1}
+#| fig-align: center
 residuals_linpred_plot(crest, type = "deviance")
 ```
 
@@ -987,6 +997,7 @@ residuals_linpred_plot(crest, type = "deviance")
 
 
 ```{r model-check-larks-2}
+#| fig-align: center
 residuals_linpred_plot(crest, type = "quantile")
 ```
 
@@ -1065,6 +1076,7 @@ Some overdispersion &mdash; &phi; = `r round(crest3$scale,2)`
 :::::::::::: {.column width="50%"}
 
 ```{r gam-check-aggregated-lark, echo = TRUE, fig.width = 4.5, fig.height = 4}
+#| fig-align: center
 ggplot(tibble(Fitted = fitted(crest2),
               Resid = resid(crest2)),
        aes(Fitted, Resid)) + geom_point()
@@ -1096,7 +1108,8 @@ south
 
 ## Atmospheric CO<sub>2</sub> {#slide-53}
 
-```{r co2-example-2, echo = TRUE, fig.align = "center", out.width = "95%"}
+```{r co2-example-2, echo = TRUE, out.width = "95%"}
+#| fig-align: center
 ggplot(south, aes(x = c.month, y = co2)) + geom_line()
 ```
 
@@ -1138,6 +1151,7 @@ fv
 ## Atmospheric CO<sub>2</sub> &mdash; predict {#slide-56}
 
 ```{r co2-example-5, echo = TRUE, fig.height = 5}
+#| fig-align: center
 ggplot(fv, aes(x = c.month, y = .fitted)) +
     geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
     geom_line(data = south, aes(c.month, co2), col = "red") +
@@ -1199,6 +1213,7 @@ fv2
 ## Atmospheric CO<sub>2</sub> &mdash; predict {#slide-60}
 
 ```{r co2-example-9, echo = TRUE, fig.height = 5}
+#| fig-align: center
 ggplot(fv2, aes(x = c.month, y = .fitted)) +
     geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
     geom_line(data = south, aes(c.month, co2), col = "red") +
@@ -1401,6 +1416,7 @@ plt
 ::::::::::: {.column width="50%"}
 
 ```{r plot-mcycle-reuse-2, fig.width = 6, fig.height = 4, echo = FALSE, ref.label="plot-mcycle", purl=TRUE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1434,6 +1450,7 @@ draw(bfun)
 :::::::::::: {.center}
 
 ```{r draw-tprs-basis-reuse-2, out.width = "95%", echo = FALSE, ref.label="draw-tprs-basis", purl=FALSE}
+#| fig-align: center
 ```
 
 ::::::::::::
@@ -1452,6 +1469,7 @@ draw(bfun) + facet_wrap(~ .bf)
 :::::::::::: {.center}
 
 ```{r draw-tprs-basis-facetted-reuse-2, out.width = "90%", echo = FALSE, ref.label="draw-tprs-basis-facetted", purl=FALSE}
+#| fig-align: center
 ```
 
 ::::::::::::
@@ -1477,7 +1495,8 @@ In {mgcv} the knot location are at evenly-spaced *quantiles* of the covariate &m
 
 ## Cubic regression splines {#slide-71}
 
-```{r, out.width = "90%", fig.align = "center"}
+```{r, out.width = "90%"}
+#| fig-align: center
 bfun <- basis(s(times, bs = "cr"), data = new_df)
 draw(bfun) + facet_wrap(~ .bf)
 ```
@@ -1488,7 +1507,8 @@ draw(bfun) + facet_wrap(~ .bf)
 
 ## Cubic regression splines {#slide-72}
 
-```{r, echo = FALSE, out.width = "95%", fig.align = "center"}
+```{r, echo = FALSE, out.width = "95%"}
+#| fig-align: center
 K <- 7
 knots <- with(mcycle, list(times = evenly(times, n = K)))
 bfun <- basis(s(times, bs = "cr", k = K), data = new_df, knots = knots)
@@ -1544,7 +1564,8 @@ bfun <- basis(s(month, bs = "cc"), data = month_df)
 
 ## Cyclic cubic regression splines {#slide-75}
 
-```{r draw-crs-basis-facetted, fig.align = "center", out.width = "95%"}
+```{r draw-crs-basis-facetted, out.width = "95%"}
+#| fig-align: center
 draw(bfun) + facet_wrap(~ .bf)
 ```
 
@@ -1571,6 +1592,7 @@ draw(bfun) + facet_wrap(~ .bf)
 ## Cyclic cubic regression splines {#slide-77}
 
 ```{r plot-cc-basis-reuse-2, echo = FALSE, ref.label="plot-cc-basis", purl=TRUE}
+#| fig-align: center
 ```
 
 
@@ -1580,6 +1602,7 @@ draw(bfun) + facet_wrap(~ .bf)
 ## The whole process 1 {#slide-78}
 
 ```{r whole-basis-proces, echo = FALSE, fig.height = 4, fig.width = 1.777777 * 6}
+#| fig-align: center
 K <- 13
 df <- data.frame(x = seq(0, 1, length = 200))
 knots <- data.frame(x = seq(0, 1, length.out = 11))
@@ -1650,6 +1673,7 @@ m <- gam(y ~ s(x0) + s(x1) + s(x2, bs = "bs") + s(x3),
 ```
 
 ```{r whole-basis-proces-2-model-draw, fig.height = 3.5, fig.width = 1.777777 * 6}
+#| fig-align: center
 draw(m, rug = FALSE) + plot_layout(nrow = 1, ncol = 4)
 ```
 
@@ -1660,6 +1684,7 @@ draw(m, rug = FALSE) + plot_layout(nrow = 1, ncol = 4)
 ## The whole process 3 {#slide-80}
 
 ```{r whole-basis-proces-2, echo = FALSE, fig.height = 6, fig.width = 1.777777 * 6}
+#| fig-align: center
 # data to evaluate the basis at
 # using the CRAN version of {gratia}, we need `m`
 ds <- data_slice(m, x2 = evenly(x2, n = 200))
@@ -1667,7 +1692,7 @@ ds <- data_slice(m, x2 = evenly(x2, n = 200))
 # ds <- data_slice(dat, x2 = evenly(x2, n = 200))
 
 # generate a tidy representation of the fitted basis functions
-x2_bs <- basis(m, term = "s(x2)", data = ds)
+x2_bs <- basis(m, select = "s(x2)", data = ds)
 
 # compute values of the spline by summing basis functions at each x2
 x2_spl <- x2_bs |>
@@ -1740,11 +1765,12 @@ test_fun2 <- function(
 :::::::::::: {.center}
 
 ```{r tprs-2d-basis, echo = FALSE, out.width = "90%"}
+#| fig-align: center
 test_df2 <- test_fun2(seed = 42)
 bfun <- basis(s(x, z), data = test_df2)
 
 bfun |>
-  draw()
+  draw(contour = FALSE)
 ```
 
 ::::::::::::
@@ -1762,6 +1788,7 @@ Panels 1&ndash;15 are the basis functions
 :::::::::::: {.center}
 
 ```{r include-simons-tprs-2d-image, out.width = "45%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/wood-2ed-fig-5-12-2-d-tprs-basis-funs.png")
 ```
 
@@ -1804,7 +1831,8 @@ As long as we can write $\mathbf{S}$ so that it measures the complexity of smoot
 
 ## TPRS basis {#slide-85 .compact}
 
-```{r, out.width = "85%", fig.align = "center"}
+```{r, out.width = "85%"}
+#| fig-align: center
 new_df <- with(mcycle, tibble(times = evenly(times, n = 100)))
 bfun <- basis(s(times), data = new_df, constraints = TRUE)
 draw(bfun) + facet_wrap(~ .bf)
@@ -1818,7 +1846,7 @@ draw(bfun) + facet_wrap(~ .bf)
 
 ```{r}
 m <-  gam(accel ~ s(times), dat = mcycle, method = "REML")
-S <- penalty(m, smooth = "s(times)")
+S <- penalty(m, select = "s(times)")
 S
 ```
 
@@ -1832,6 +1860,7 @@ S
 :::::::::::: {.center}
 
 ```{r, echo = FALSE, dev = "png", out.width = "100%", dpi = 300}
+#| fig-align: center
 library("patchwork")
 p1 <- draw(bfun) + facet_wrap(~ .bf)
 p2 <- draw(S)
@@ -1848,7 +1877,7 @@ p1 + p2 + plot_layout(ncol = 2)
 
 ```{r}
 m <-  gam(accel ~ s(times, bs = "cr"), data = mcycle, method = "REML")
-S <- penalty(m, smooth = "s(times)")
+S <- penalty(m, select = "s(times)")
 # draw(S)
 ```
 
@@ -1862,6 +1891,7 @@ S <- penalty(m, smooth = "s(times)")
 :::::::::::: {.center}
 
 ```{r, echo = FALSE, dev = "png", out.width = "100%", dpi = 300}
+#| fig-align: center
 library("patchwork")
 bfun_cc <- basis(s(times, bs = "cr"), data = new_df, constraints = TRUE)
 p1 <- draw(bfun_cc) + facet_wrap(~ .bf)
@@ -1911,7 +1941,8 @@ Has methods for many of the function outputs in {gratia} and for models
 
 ## Plotting smooths {#slide-93}
 
-```{r draw-mcycle, out.width = "90%", fig.align = "center"}
+```{r draw-mcycle, out.width = "90%"}
+#| fig-align: center
 m <- gam(accel ~ s(times), data = mcycle, method = "REML")
 draw(m)
 ```
@@ -1941,6 +1972,7 @@ draw(m_sim)
 :::::::::::: {.center}
 
 ```{r draw-four-fun-sim-plot, echo = FALSE, out.width = "95%"}
+#| fig-align: center
 draw(m_sim)
 ```
 
@@ -1971,6 +2003,7 @@ draw(m_sim,
 :::::::::::: {.center}
 
 ```{r draw-mcycle-options-plot, out.width = "95%", echo = FALSE}
+#| fig-align: center
 draw(m_sim, residuals = TRUE, overall_uncertainty = TRUE,
      unconditional = TRUE, rug = FALSE)
 ```

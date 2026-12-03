@@ -5,8 +5,10 @@ project:
   render:
     - index.qmd
     - preparation.qmd
-    - materials.qmd
-    - downloads.qmd
+    - day-1/materials.qmd
+    - day-2/materials.qmd
+    - day-3/materials.qmd
+    - day-4/materials.qmd
     - day-1/index.qmd
     - day-2/index.qmd
     - day-3/index.qmd
@@ -23,6 +25,14 @@ project:
     - styles/fonts/
     - data/
     - day-*/resources/
+    - day-[1-4]/*.R
+    - day-1/belgium.qmd
+    - day-1/belgium-solutions.qmd
+    - day-1/heart-attack.qmd
+    - day-1/heart-attack-solutions.qmd
+    - day-2/global-temperature.qmd
+    - day-2/milk-yield.qmd
+    - day-4/chick-weights.qmd
     - downloads/
 website:
   title: "GAMs with R"
@@ -32,9 +42,16 @@ website:
     left:
       - href: index.qmd
         text: Course
-      - preparation.qmd
-      - materials.qmd
-      - downloads.qmd
+      - href: preparation.qmd
+        text: Setup
+      - href: day-1/materials.qmd
+        text: Day 1
+      - href: day-2/materials.qmd
+        text: Day 2
+      - href: day-3/materials.qmd
+        text: Day 3
+      - href: day-4/materials.qmd
+        text: Day 4
   page-footer: "Gavin Simpson · Physalia Courses · CC BY 4.0"
   search: true
 format:

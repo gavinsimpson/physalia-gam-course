@@ -52,19 +52,17 @@ summary(m_dist3)
 ## AIC as another model guide
 AIC(m_dist1, m_dist2, m_dist3)
 
-## predict to visualise the estimated quantile
+## Predict the mean and standard deviation
 ## new data to predict at
 new_df <- with(mcycle,
                tibble(times = seq(round(min(times)), round(max(times)),
-                                  length.out = 200),
-                      .row = seq_len(200)))
+                                  length.out = 200)))
 
-## sorry, doesn't work yet - actually it does now for selected distributions
+## gratia returns the mean and standard deviation on the response scale
 fv <- fitted_values(m_dist1, data = new_df)
 
 mu_plt <- fv |>
-  filter(.parameter == "location") |>
-  left_join(new_df, by = join_by(".row" == ".row")) |>
+  filter(.parameter == "mean") |>
   ggplot(aes(x = times, y = .fitted)) +
   geom_point(data = mcycle, aes(x = times, y = accel)) +
   geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
@@ -77,10 +75,7 @@ res_data <- mcycle %>%
   mutate(abs_residual = abs(accel - fitted(m_dist1)[,1]))
 
 sd_plt <- fv |>
-  filter(.parameter == "scale") |>
-  left_join(new_df, by = join_by(".row" == ".row")) |>
-  mutate(across(all_of(c(".fitted", ".lower_ci", ".upper_ci")),
-                       .fns = ~ 1 / .x)) |>
+  filter(.parameter == "sd") |>
   ggplot(aes(x = times, y = .fitted)) +
   geom_point(data = res_data, aes(x = times, y = abs_residual)) +
   geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
@@ -89,12 +84,13 @@ sd_plt <- fv |>
 
 mu_plt + sd_plt
 
-## so we go back to our recipe
+## Obtain the same curves from link-scale predictions
 pred <- predict(m_dist1, newdata = new_df, se.fit = TRUE, type = "link")
 head(pred$fit) ## what ???
 
 ## we can handle this, get the inverse link functions
 mu_ilink <- inv_link(m_dist1, parameter = "mu")
+# The native gaulss() scale inverse link returns reciprocal SD.
 scale_ilink <- inv_link(m_dist1, parameter = "scale")
 
 ## now follow the recipe, slightly modified

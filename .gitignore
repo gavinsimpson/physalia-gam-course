@@ -49,8 +49,9 @@ vignettes/*.pdf
 /downloads/
 **/*_files/
 /day-*/index.R
-/renv/library/
-/renv/staging/
+
+# Local package files from earlier checkouts
+/renv/
 
 **/*.quarto_ipynb
 # Intermediate files left by interrupted renders

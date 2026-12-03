@@ -7,7 +7,8 @@ root <- normalizePath('.')
 decks <- sprintf('day-%d/index.qmd', 1:5)
 config <- yaml::read_yaml('_quarto.yml')
 inputs <- config$project$render
-exercises <- setdiff(inputs[grepl('^day-', inputs)], decks)
+exercises <- inputs[grepl('^day-', inputs) &
+                    !basename(inputs) %in% c('index.qmd', 'materials.qmd')]
 render <- function(input, refresh = FALSE) {
   quarto::quarto_render(input, use_freezer = !refresh, cache_refresh = refresh,
                         metadata = if (refresh) list(execute = list(freeze = FALSE)) else NULL,
@@ -22,7 +23,7 @@ bundle <- function() {
   stage <- tempfile('gam-course-'); dir.create(stage)
   on.exit(unlink(stage, recursive = TRUE))
   files <- c(inputs, 'course.Rproj', 'README.md', 'LICENSE', '_quarto.yml',
-             '_metadata-slides.yml', '_variables.yml', 'Makefile', 'renv.lock', 'DESCRIPTION',
+             '_metadata-slides.yml', '_variables.yml', 'Makefile', 'DESCRIPTION',
              list.files('data', recursive = TRUE, full.names = TRUE),
              list.files('styles', recursive = TRUE, full.names = TRUE),
              list.files('scripts', pattern = '\\.R$', full.names = TRUE),

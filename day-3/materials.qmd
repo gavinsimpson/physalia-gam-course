@@ -1,0 +1,17 @@
+---
+title: "Day 3 · Wednesday"
+subtitle: "Model checking, inference and interactions"
+toc: false
+---
+
+[Open slides](index.qmd) · [Download slide code (.R)](index.R){download="index.R"}
+
+We'll check model assumptions, compare and visualise models, and explore inference in GAMs with multiple smooths and smooth interactions.
+
+## R examples
+
+- [Testing for nonlinearity](beyond-linearity-example.R){download="beyond-linearity-example.R"}
+- [Brain imaging](brain-example.R){download="brain-example.R"}
+- [Galveston Bay](galveston-bay-example.R){download="galveston-bay-example.R"}
+- [Los Angeles ozone](ozone.R){download="ozone.R"}
+- [Rootograms](rootograms.R){download="rootograms.R"}

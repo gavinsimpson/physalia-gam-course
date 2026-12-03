@@ -13,13 +13,13 @@ Most of the statistical methods you are likely to have encountered will have spe
 
 ## Target audience and assumed background
 
-The course is aimed at at graduate students and researchers with limited statistical knowledge; ideally you’d know something about generalized linear models, but we’ll recap what GLMs are, so if you’re a little rusty or not everything mentioned in a GLM course made sense, we have you covered. The examples used on the course are largely drawn from the life sciences (particularly ecology and environmental science) as reflecting my research interests.
+The course is aimed at graduate students and researchers with limited statistical knowledge; ideally you’d know something about generalized linear models, but we’ll recap what GLMs are, so if you’re a little rusty or not everything mentioned in a GLM course made sense, we have you covered. The examples used on the course are largely drawn from the life sciences (particularly ecology and environmental science) as reflecting my research interests.
 
 Participants should be familiar with RStudio and have some fluency in programming R code, including being able to import, manipulate (e.g. modify variables) and visualise data. There will be a mix of lectures, in-class discussion, and hands-on practical exercises along the course. From running the course previously, knowing the difference between "fixed" and "random" effects, and what the terms "random intercepts" and "random slopes" are, will be helpful for the Hierarchical GAM topic, but we don't expect you to be an expert in mixed effects or hierarchical models to take this course.
 
 ## Learning outcomes
 
-1. Understand how GAMs work from a practical view point to learn relationships between covariates and response from the data,
+1. Understand how GAMs work from a practical viewpoint to learn relationships between covariates and response from the data,
 
 2. Be able to fit GAMs in R using the mgcv package,
 
@@ -29,17 +29,13 @@ Participants should be familiar with RStudio and have some fluency in programmin
 
 ## Programme
 
-Lectures, discussion, and practical exercises are interwoven throughout each day.
+Each day combines lectures, discussion and practical exercises. Open the day’s page for the slides, examples and exercises.
 
-| Session | Topics | Slides |
-|---|---|---|
-| Monday | GLM recap and your first GAM | [Day 1](day-1/index.qmd) |
-| Tuesday | Splines, smoothness selection, and fitting GAMs | [Day 2](day-2/index.qmd) |
-| Wednesday | Checking, inference, model selection, and interactions | [Day 3](day-3/index.qmd) |
-| Thursday | Hierarchical GAMs and posterior simulation | [Day 4](day-4/index.qmd) |
+| Session | Topics |
+|---|---|
+| [Day 1 · Monday](day-1/materials.qmd) | GLM recap and your first GAM |
+| [Day 2 · Tuesday](day-2/materials.qmd) | Splines, smoothness selection and fitting GAMs |
+| [Day 3 · Wednesday](day-3/materials.qmd) | Model checking, inference, model selection and smooth interactions |
+| [Day 4 · Thursday](day-4/materials.qmd) | Hierarchical GAMs and posterior simulation |
 
-[Prepare for the course](preparation.qmd) · [Exercises and materials](materials.qmd)
-
-## Supplementary material
-
-[Day 5: further examples and distributional models](day-5/index.qmd)
+[Prepare for the course](preparation.qmd)

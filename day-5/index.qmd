@@ -111,6 +111,7 @@ plt
 ::::::::::: {.column width="50%"}
 
 ```{r correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="correlated-data-eg", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -166,6 +167,7 @@ plt + geom_line(data = fv_reml,
 
 
 ```{r fit-correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-eg", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -319,6 +321,7 @@ gamm_plt
 
 
 ```{r fit-correlated-data-gamm-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-gamm", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -351,6 +354,7 @@ m <- bam(y ~ s(time, k = 10), data = df, method = "fREML")
 ACF
 
 ```{r bam-acf}
+#| fig-align: center
 acf(resid(m))
 ```
 
@@ -364,6 +368,7 @@ acf(resid(m))
 Partial ACF
 
 ```{r bam-pacf}
+#| fig-align: center
 pacf(resid(m))
 ```
 
@@ -428,6 +433,7 @@ bar1_plt
 
 
 ```{r fit-correlated-data-bam-plot-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-bam-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -442,7 +448,8 @@ bar1_plt
 
 ## Compare the fits {#slide-15}
 
-```{r autocorrel-compare-fits-plots, fig.align = "center", echo = FALSE}
+```{r autocorrel-compare-fits-plots, echo = FALSE}
+#| fig-align: center
 (gamm_plt + ggtitle("GAMM")) + (bar1_plt + ggtitle("BAM"))
 ```
 
@@ -544,7 +551,8 @@ This gets tricky to do easily for complex settings
 ::::::::::: {.column width="25%"}
 
 
-```{r danger-will-robinson, fig.align = "center", echo = FALSE}
+```{r danger-will-robinson, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/dangerwillrobinson-1.png")
 ```
 
@@ -600,7 +608,8 @@ nei$md <- nei$ma
 ::::::::::: {.column width="50%"}
 
 
-```{r ncv-vis-nei, fig.align = "center"}
+```{r ncv-vis-nei}
+#| fig-align: center
 mgcvUtils::vis_nei(nei)
 ```
 
@@ -655,7 +664,8 @@ ncv_plt
 
 ::::::::::: {.column width="50%"}
 
-```{r ncv-fitted-plot-reuse-2, fig.align = "center", echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
+```{r ncv-fitted-plot-reuse-2, echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -670,7 +680,8 @@ ncv_plt
 
 ## Compare {#slide-23}
 
-```{r compare-all-methods, fig.align = "center", echo = FALSE, fig.height = 4, out.width = "98%"}
+```{r compare-all-methods, echo = FALSE, fig.height = 4, out.width = "98%"}
+#| fig-align: center
 (gamm_plt + ggtitle("GAMM")) +
   (bar1_plt + ggtitle("BAM")) +
   (ncv_plt + ggtitle("NCV")) + plot_layout(ncol = 3, nrow = 1)
@@ -722,7 +733,8 @@ Prediction intervals include two sources of uncertainty
 
 As an example, we'll use simulated data from Gu & Wabha's $f_2$ test function
 
-```{r pint-sim-data, echo = FALSE, fig.align = "center"}
+```{r pint-sim-data, echo = FALSE}
+#| fig-align: center
 df <- data_sim("gwf2", n = 400, scale = 1, dist = "normal", seed = 8)
 df |>
   ggplot(aes(x = x, y = y)) +
@@ -745,7 +757,8 @@ m <- gam(y ~ s(x), data = df, method = "REML", family = gaussian())
 
 :::::::::::: {.small}
 
-The idea described in the next few slides works for any distribution, but in practice it depends on whether the distribution has a built-in RNG function or for specialist families that return non-standard responses (e.g. `ocat()`, `multinom()`, `mvn()`) whether the infrastructure in *gratia* has been written to handle those familes [Ed: it hasn't, yet]
+Prediction intervals require a way to simulate responses from the fitted family.
+In gratia 0.12.1, `posterior_samples()` and `predicted_samples()` support specialist families such as `ocat()`, `multinom()` and `mvn()`.
 
 ::::::::::::
 
@@ -770,7 +783,8 @@ In this model, we have two sources of uncertainty
 
 Uncertainty in $\hat{\boldsymbol{\beta}}$ and $\hat{\boldsymbol{\lambda}}$ is what we see in the credible interval around the fitted smooth (response)
 
-```{r pint-fitted-model, echo = FALSE, fig.align = "center"}
+```{r pint-fitted-model, echo = FALSE}
+#| fig-align: center
 m |> conditional_values(condition = "x", unconditional = TRUE) |>
   draw() + geom_point(data = df, aes(x = x, y = y))
 ```
@@ -783,10 +797,12 @@ m |> conditional_values(condition = "x", unconditional = TRUE) |>
 
 Also what we see when we take posterior draws using `fitted_samples()`
 
-```{r pint-fitted-model-with-fs, echo = FALSE, fig.align = "center"}
+```{r pint-fitted-model-with-fs, echo = FALSE}
+#| fig-align: center
 ds <- data_slice(m, x = evenly(x, n = 200)) |>
   mutate(.row = row_number())
-fs <- fitted_samples(m, n = 50, data = ds, seed = 24, unconditional = TRUE) |>
+fs <- fitted_samples(m, n_draws = 50, quantity = "expectation", data = ds,
+  seed = 24, unconditional = TRUE) |>
   left_join(ds)
 m |> conditional_values(condition = "x", unconditional = TRUE) |>
   draw() + geom_point(data = df, aes(x = x, y = y)) +
@@ -800,7 +816,8 @@ m |> conditional_values(condition = "x", unconditional = TRUE) |>
 
 The scatter about the points is due to the data being a random draw from their conditional distribution
 
-```{r pint-sampling-uncertainty, echo = FALSE, fig.align = "center"}
+```{r pint-sampling-uncertainty, echo = FALSE}
+#| fig-align: center
 library("distributional")
 library("ggdist")
 mu <- predict(m, newdata = data.frame(x = 0.5))
@@ -840,7 +857,7 @@ fv <- fitted_values(m, data = ds)
 We sample from the posterior distribution of the model and the sampling distribution of the response
 
 ```{r pint-posterior-samples}
-ps <- posterior_samples(m, n = 10000, data = ds, seed = 24,
+ps <- posterior_samples(m, n_draws = 10000, data = ds, seed = 24,
   unconditional = TRUE) |>
   left_join(ds, by = join_by(.row == .row))
 ps
@@ -922,7 +939,8 @@ Prediction interval is the outer set of light blue lines
 
 Hexes show the density of the posterior samples
 
-```{r pint-example-plot-reuse-2, fig.align = "center", echo = FALSE, ref.label="pint-example-plot", purl=FALSE}
+```{r pint-example-plot-reuse-2, echo = FALSE, ref.label="pint-example-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -941,7 +959,8 @@ Posterior sampling thus far has used a **Gaussian approximation**
 
 Can fail, esp. when there $y_i = 0$ over a significant range of the space *and* link function includes the $\log()$
 
-```{r ga-fail-setup, echo = FALSE, fig.align = "center"}
+```{r ga-fail-setup, echo = FALSE}
+#| fig-align: center
 ga_fail <- function(seed) {
   df <- tibble(y = c(
     rep(0, 89), 1, 0, 1, 0, 0, 1, rep(0, 13), 1, 0, 0, 1,
@@ -1003,7 +1022,8 @@ m_logit <- gam(
 
 ```{r ga-fail-plot-ga-int, fig.show = "hide"}
 # posterior draws using Gaussian approx
-fs_ga <- fitted_samples(m_logit, n = 2000, seed = 2)
+fs_ga <- fitted_samples(m_logit, n_draws = 2000, quantity = "expectation",
+  seed = 2)
 # ignore these columns when summarising
 excl_col <- c(".draw", ".parameter", ".row")
 
@@ -1038,7 +1058,8 @@ plt_ga
 
 ::::::::::: {.column width="50%"}
 
-```{r ga-fail-plot-ga-int-reuse-2, fig.align = "center", echo = FALSE, ref.label="ga-fail-plot-ga-int", purl=FALSE}
+```{r ga-fail-plot-ga-int-reuse-2, echo = FALSE, ref.label="ga-fail-plot-ga-int", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1088,7 +1109,8 @@ Turn on the MH sampler with `method = "mh"`
 
 ```{r}
 fs_mh <- fitted_samples(m_logit,
-  n = 2000, seed = 2, method = "mh", thin = 2, rw_scale = 0.4
+  n_draws = 2000, quantity = "expectation", seed = 2, method = "mh",
+  thin = 2, rw_scale = 0.4
 )
 ```
 
@@ -1147,7 +1169,8 @@ plt_mh
 
 ::::::::::: {.column width="50%"}
 
-```{r ga-fail-plot-mh-int-reuse-2, fig.align = "center", echo = FALSE, ref.label="ga-fail-plot-mh-int", purl=FALSE}
+```{r ga-fail-plot-mh-int-reuse-2, echo = FALSE, ref.label="ga-fail-plot-mh-int", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1194,6 +1217,7 @@ We could model all the parameters of the distribution
 ## Parameters beyond the mean {#slide-50}
 
 ```{r gaussian-distributions-plt, echo = FALSE}
+#| fig-align: center
 x <- seq(8, -8, length = 500)
 df <- data.frame(density = c(dnorm(x, 0, 1), dnorm(x, 0, 2), dnorm(x, 2, 1), dnorm(x, -2, 1)),
                  x = rep(x, 4),
@@ -1384,7 +1408,7 @@ n_sim <- 10                           # how many samples per data point?
 n_data <- nrow(mcycle)                # how many data?
 
 # simulate new data
-sim_gau <- predicted_samples(m_gau, n = n_sim, seed = 10) |>
+sim_gau <- predicted_samples(m_gau, n_draws = n_sim, seed = 10) |>
   left_join(mcycle |> select(-accel), # join on the observed data for times
     by = ".row"
   ) |>
@@ -1431,7 +1455,8 @@ plt_gau
 ::: {.column width="50%"}
 ### Sampling new data from a GAM
 
-```{r psamples-plot-gau-gam-reuse-2, fig.align = "center", echo = FALSE, ref.label="psamples-plot-gau-gam", purl=FALSE}
+```{r psamples-plot-gau-gam-reuse-2, echo = FALSE, ref.label="psamples-plot-gau-gam", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -1465,7 +1490,7 @@ m_gaulss <- gam(
 ## Sampling new data from a GAM {#slide-61}
 
 ```{r psamples-gaulss-gam-predicted-samples}
-sim_gaulss <- predicted_samples(m_gaulss, n = n_sim, seed = 20) |>
+sim_gaulss <- predicted_samples(m_gaulss, n_draws = n_sim, seed = 20) |>
   left_join(mcycle |> select(-accel),    # join on the observed data for times
     by = ".row"
   ) |>
@@ -1486,7 +1511,8 @@ sim_gaulss <- predicted_samples(m_gaulss, n = n_sim, seed = 20) |>
 
 ## Sampling new data from a GAM {#slide-62}
 
-```{r psamples-plot-both, fig.align = "center", fig.width = 1.777777 * 7}
+```{r psamples-plot-both, fig.width = 1.777777 * 7}
+#| fig-align: center
 plt_gaulss <- plt_gau %+% sim_gaulss # replaces the data
 
 plt_gau + ggtitle("Mean-only GAM") +
@@ -1614,6 +1640,7 @@ This gives rough starting values of all the parameters, which can be optimized b
 ## Regression coefficients {#slide-70}
 
 ```{r, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/slider-switch-annotated-80.jpg")
 ```
 
@@ -1693,6 +1720,7 @@ There are three possible values: `Adelie`, `Chinstrap`, `Gentoo`
 ##  {#slide-75}
 
 ```{r}
+#| fig-align: center
 gglm(model_slider)
 ```
 
@@ -1702,6 +1730,7 @@ gglm(model_slider)
 ##  {#slide-76}
 
 ```{r}
+#| fig-align: center
 gglm(model_switch)
 ```
 
@@ -1723,6 +1752,7 @@ glm_switch <- glm(body_mass_g ~ species, data = penguins, family = Gamma("log"))
 ## What about GLM? {#slide-78}
 
 ```{r}
+#| fig-align: center
 gglm(glm_slider)
 ```
 
@@ -1733,6 +1763,7 @@ gglm(glm_slider)
 ## What about GLM? {#slide-79}
 
 ```{r}
+#| fig-align: center
 gglm(glm_switch)
 ```
 
@@ -1763,6 +1794,7 @@ exp(0.0115)
 ## Mixers {#slide-81}
 
 ```{r, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/mixer-board-annotated-80.jpg")
 ```
 

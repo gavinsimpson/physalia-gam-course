@@ -100,6 +100,7 @@ When *averaged* over the range of covariate, 1 - &alpha; coverage is approximate
 :::::::::::: {.center}
 
 ```{r echo = FALSE, out.width = "90%"}
+#| fig-align: center
 knitr::include_graphics("resources/miller-bayesian-gam-interpretation-fig.svg")
 ```
 
@@ -169,6 +170,7 @@ Use
 ## Example {#slide-10}
 
 ```{r setup-confint-example, fig = TRUE, fig.width = 11, fig.height = 5.5, results = "hide", echo = FALSE}
+#| fig-align: center
 library(mgcv)
 set.seed(0)
 ## fake some data...
@@ -209,6 +211,7 @@ par(op)
 ## closer&hellip; {#slide-11}
 
 ```{r draw-coverage-bands-closup, echo = FALSE}
+#| fig-align: center
 f1_fun <- function(x) {
   y <- f1(x)
   y - mean(y)
@@ -229,6 +232,7 @@ p1 + p2 + plot_layout(ncol = 2)
 ## closer&hellip; {#slide-12}
 
 ```{r draw-coverage-bands-closup-x3, echo = FALSE}
+#| fig-align: center
 f3_fun <- function(x) {
   y <- f3(x)
   y - mean(y)
@@ -594,7 +598,7 @@ variance_comp(m_gam)
 ::::::::::: {.column width="58.3333%"}
 
 ```{r re-basis, fig.show = "hide"}
-pm <- penalty(m_gam, smooth = "s(Rail)")
+pm <- penalty(m_gam, select = "s(Rail)")
 draw(pm)
 ```
 
@@ -610,7 +614,8 @@ Just like shrinkage in mixed effects model
 
 ::::::::::: {.column width="41.6667%"}
 
-```{r re-basis-reuse-2, echo = FALSE, dev = "png", dpi = 360, fig.align = "center", fig.width = 6.5, fig.height = 6, ref.label="re-basis", purl=FALSE}
+```{r re-basis-reuse-2, echo = FALSE, dev = "png", dpi = 360, fig.width = 6.5, fig.height = 6, ref.label="re-basis", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -683,7 +688,8 @@ There's nothing special HGAMs once we've created the basis functions
 
 Pedersen et al (2019) *PeerJ* described 6 models
 
-```{r, fig.align = "center", out.width = "95%", echo = FALSE}
+```{r, out.width = "95%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/lawton-et-al-hgam-locust-paper-fig.svg")
 ```
 
@@ -819,6 +825,7 @@ By way of an example, I'm going to use a data set from a study on the effects of
 ## Rat hormone experiment {#slide-42}
 
 ```{r plot-rat-data, echo = FALSE}
+#| fig-align: center
 rat_plt
 ```
 
@@ -933,6 +940,7 @@ m_rich <- gam(richness ~ s(year),
 ::::::::::: {.column width="50%"}
 
 ```{r richness-violin, fig.height=5, fig.width=5, echo=FALSE}
+#| fig-align: center
 ggplot(shrimp) +
   geom_violin(aes(x = richness, y = factor(year))) +
     labs(x = "Number of species", y = "Year")
@@ -950,7 +958,8 @@ ggplot(shrimp) +
 
 ## 🐡🐠🐟🦐 Species richness {#slide-49}
 
-```{r draw-richness-gam, out.width = "90%", fig.align = "center"}
+```{r draw-richness-gam, out.width = "90%"}
+#| fig-align: center
 draw(m_rich)
 ```
 
@@ -963,6 +972,7 @@ draw(m_rich)
 🦐 biomass at each trawl
 
 ```{r biom-space-time-plot, fig.height=8, fig.width=15, echo=FALSE, dev="png", dpi = 300}
+#| fig-align: center
 library('sf')
 coast <- read_sf(here("data", "nl_coast.shp"))
 ggplot(shrimp) +
@@ -1035,6 +1045,7 @@ pred
 Tidy objects like this are easy to plot with `ggplot()`
 
 ```{r plot-predictions-richness, fig.height = 4}
+#| fig-align: center
 ggplot(pred, aes(x = year)) + scale_x_continuous(breaks = 2005:2014) +
     geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.2) +
     geom_line(aes(y = richness)) + labs(y = "Species richness", x = NULL)
@@ -1078,6 +1089,7 @@ sp_pred
 ## `predict()` &rarr; plot {#slide-58}
 
 ```{r spt-example-plot, fig.height = 5.5, dev="png", dpi = 300}
+#| fig-align: center
 ggplot(sp_pred, aes(x = x, y = y, fill = biomass)) + geom_raster() +
     scale_fill_viridis_c(option = "plasma") + facet_wrap(~ year, ncol = 5) + coord_equal()
 ```
@@ -1191,6 +1203,7 @@ predict(m_ti, newdata = ti_new, se.fit = TRUE, terms = "s(year)")
 ## `predict()` with `exclude`&mdash; Step 3 *plot it!* {#slide-63}
 
 ```{r plot-ti-marginal-trend, fig.height = 5}
+#| fig-align: center
 ggplot(ti_pred, aes(x = year)) + geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.3) +
     geom_line(aes(y = biomass)) + labs(y = "Biomass", x = NULL)
 ```
@@ -1201,7 +1214,8 @@ ggplot(ti_pred, aes(x = year)) + geom_ribbon(aes(ymin = lwr, ymax = upr), alpha 
 
 ## Using `fitted_values()` {#slide-64 .compact}
 
-```{r predict-via-fitted-values, out.width = "70%", fig.align = "center"}
+```{r predict-via-fitted-values, out.width = "70%"}
+#| fig-align: center
 ti_pred2 <- fitted_values(m_ti, data = ti_new,
                           scale = "response",
                           exclude = c("ti(x,y,year)", "s(x,y)")) #<<
@@ -1226,6 +1240,7 @@ ggplot(ti_pred2, aes(x = year)) + geom_ribbon(aes(ymin = .lower_ci, ymax = .uppe
 :::::::::::: {.center}
 
 ```{r echo = FALSE, out.width = "80%"}
+#| fig-align: center
 knitr::include_graphics("resources/miller-bayesian-gam-interpretation-fig.svg")
 ```
 
@@ -1419,6 +1434,7 @@ A bit of rearranging is needed to plot with `ggplot()`
 ::::::::::: {.column width="50%"}
 
 ```{r richness-posterior-draws-reuse-2, fig.height = 5, fig.width = 5, echo = FALSE, results = 'hide', ref.label="richness-posterior-draws", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1442,7 +1458,8 @@ Or use `smooth_samples()`
 ## Posterior sim for a smooth &mdash; steps 1&ndash;6 {#slide-75}
 
 ```{r plot-posterior-smooths, fig.height = 5, dependson=-1}
-sm_post <- smooth_samples(m_rich, 's(year)', n = 20, seed = 42)
+#| fig-align: center
+sm_post <- smooth_samples(m_rich, select = "s(year)", n_draws = 20, seed = 42)
 draw(sm_post)
 ```
 
@@ -1489,6 +1506,7 @@ quantile(mu_p[1, ], probs = c(0.025, 0.975))
 ## Posterior simulation from the model {#slide-78}
 
 ```{r posterior-sim-model-hist, fig.height = 5, dependson=-1}
+#| fig-align: center
 ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
     geom_histogram() + labs(title = "Posterior richness for obs #587")
 ```
@@ -1502,7 +1520,9 @@ ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
 Or easier using `fitted_samples()`
 
 ```{r richness-fitted-samples, fig.height = 4.5, dependson=-1}
-rich_post <- fitted_samples(m_rich, n = 1000, data = shrimp, seed = 42)
+#| fig-align: center
+rich_post <- fitted_samples(m_rich, n_draws = 1000, quantity = "expectation",
+                            data = shrimp, seed = 42)
 ggplot(filter(rich_post, .row == 587), aes(x = .fitted)) +
     geom_histogram() + labs(title = "Posterior richness for obs #587", x = "Richness")
 ```
@@ -1608,6 +1628,7 @@ quantile(total_biomass, probs = c(0.025, 0.975))
 ## Summarize the expected biomass {#slide-84}
 
 ```{r total-biomass-histogram, echo = FALSE, dependson=-1}
+#| fig-align: center
 ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
     geom_histogram()
 ```
@@ -1626,9 +1647,8 @@ ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
 ::::::::::: {.column width="58.3333%"}
 
 ```{r biomass-fitted-samples-example, dependson=-1}
-bio_post <- fitted_samples(m_spt, n = 1000,
-                           data = sp_new[!too_far, ],
-                           seed = 42) %>%
+bio_post <- fitted_samples(m_spt, n_draws = 1000, quantity = "expectation",
+                           data = sp_new[!too_far, ], seed = 42) %>%
     group_by(.draw) %>%
     summarise(total = sum(.fitted),
               .groups = "drop_last")
@@ -1644,6 +1664,7 @@ with(bio_post, quantile(total, probs = c(0.025, 0.975)))
 ::::::::::: {.column width="41.6667%"}
 
 ```{r biomass-fitted-samples-plot, fig.width = 5, fig.height = 5, dependson=-1}
+#| fig-align: center
 ggplot(bio_post, aes(x = total)) +
     geom_histogram() +
     labs(x = "Total biomass")
@@ -1768,6 +1789,7 @@ plt
 ::::::::::: {.column width="50%"}
 
 ```{r correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="correlated-data-eg", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1823,6 +1845,7 @@ plt + geom_line(data = fv_reml,
 
 
 ```{r fit-correlated-data-eg-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-eg", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -1976,6 +1999,7 @@ gamm_plt
 
 
 ```{r fit-correlated-data-gamm-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-gamm", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -2008,6 +2032,7 @@ m <- bam(y ~ s(time, k = 10), data = df, method = "fREML")
 ACF
 
 ```{r bam-acf}
+#| fig-align: center
 acf(resid(m))
 ```
 
@@ -2021,6 +2046,7 @@ acf(resid(m))
 Partial ACF
 
 ```{r bam-pacf}
+#| fig-align: center
 pacf(resid(m))
 ```
 
@@ -2085,6 +2111,7 @@ bar1_plt
 
 
 ```{r fit-correlated-data-bam-plot-reuse-2, echo = FALSE, fig.width = 6, fig.height = 6, ref.label="fit-correlated-data-bam-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -2099,7 +2126,8 @@ bar1_plt
 
 ## Compare the fits {#slide-102}
 
-```{r autocorrel-compare-fits-plots, fig.align = "center", echo = FALSE}
+```{r autocorrel-compare-fits-plots, echo = FALSE}
+#| fig-align: center
 (gamm_plt + ggtitle("GAMM")) + (bar1_plt + ggtitle("BAM"))
 ```
 
@@ -2201,7 +2229,8 @@ This gets tricky to do easily for complex settings
 ::::::::::: {.column width="25%"}
 
 
-```{r danger-will-robinson, fig.align = "center", echo = FALSE}
+```{r danger-will-robinson, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/dangerwillrobinson-1.png")
 ```
 
@@ -2257,7 +2286,8 @@ nei$md <- nei$ma
 ::::::::::: {.column width="50%"}
 
 
-```{r ncv-vis-nei, fig.align = "center"}
+```{r ncv-vis-nei}
+#| fig-align: center
 mgcvUtils::vis_nei(nei)
 ```
 
@@ -2312,7 +2342,8 @@ ncv_plt
 
 ::::::::::: {.column width="50%"}
 
-```{r ncv-fitted-plot-reuse-2, fig.align = "center", echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
+```{r ncv-fitted-plot-reuse-2, echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 :::::::::::
@@ -2327,7 +2358,8 @@ ncv_plt
 
 ## Compare {#slide-110}
 
-```{r compare-all-methods, fig.align = "center", echo = FALSE, fig.height = 4, out.width = "98%"}
+```{r compare-all-methods, echo = FALSE, fig.height = 4, out.width = "98%"}
+#| fig-align: center
 (gamm_plt + ggtitle("GAMM")) +
   (bar1_plt + ggtitle("BAM")) +
   (ncv_plt + ggtitle("NCV")) + plot_layout(ncol = 3, nrow = 1)
@@ -2463,6 +2495,7 @@ This gives rough starting values of all the parameters, which can be optimized b
 ## Regression coefficients {#slide-119}
 
 ```{r, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/slider-switch-annotated-80.jpg")
 ```
 
@@ -2574,6 +2607,7 @@ exp(0.0115)
 ## Mixers {#slide-126}
 
 ```{r, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/mixer-board-annotated-80.jpg")
 ```
 

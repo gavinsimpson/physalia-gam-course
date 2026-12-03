@@ -2,11 +2,22 @@
 
 ## Setup
 
-Install R and the Quarto CLI, open `course.Rproj`, and restore the authoring
-packages with `Rscript scripts/restore.R` from a terminal (or `source("scripts/restore.R")` in R). The tested R and Quarto versions are recorded in
-`docs/migration.md`; package versions and repository/commit provenance are in
-`renv.lock`. Install system libraries needed by sf and graphics devices before
-restoring from source. On macOS, prefer compatible package binaries.
+Install R and the Quarto CLI, then open `course.Rproj`. The authoring packages
+are listed in `DESCRIPTION`, including `mgcvUtils` from GitHub. From the project
+root, install any missing packages into your usual R library:
+
+```r
+cran <- "https://cloud.r-project.org"
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes", repos = cran)
+}
+remotes::install_deps(repos = cran, upgrade = "never")
+```
+
+Prefer compatible package binaries on macOS. Packages such as sf and graphics
+devices can require system libraries when built from source. If glmmTMB reports
+a TMB version mismatch, restart R and reinstall it against the installed TMB
+with `install.packages("glmmTMB", type = "source")`.
 
 Participants should follow the website preparation page instead. They do not
 need the full authoring environment to run ordinary course examples.
@@ -56,7 +67,8 @@ format. Edit shared colours/fonts in `styles/_tokens.scss`, deck-specific rules
 in `styles/slides.scss`, and website rules in `styles/website.scss`.
 
 Add every new published page to `project.render` in `_quarto.yml` and link it from
-the materials page. The quail placeholder and templates are deliberately excluded.
+the corresponding day’s materials page. The quail placeholder and templates are
+deliberately excluded.
 Update `_variables.yml` for the next course dates. Keep the homepage programme and
 participant preparation instructions current. README is an authoring entry point;
 the website is the source of truth for course information.
@@ -82,9 +94,8 @@ specifications to make a render pass. Record any statistical changes in
 only when deliberately updating the temperature snapshot; see data provenance.
 Animations can take several minutes to regenerate.
 
-After intentionally updating packages, run `make refresh`, review outputs, then
-`Rscript scripts/lock-environment.R`. This captures development package provenance
-as well as versions. Never use a blanket package update as part of rendering.
+After updating packages, run `make refresh` and review the outputs. Record
+package versions with `sessionInfo()` when documenting a build or reporting an issue.
 
 ## Publishing and rollback
 
@@ -111,12 +122,6 @@ From the course root, run a generated script with, for example,
 `source("day-1/index.R", chdir = TRUE)`. This preserves the deck-relative paths
 used for images. Code referenced by `ref.label` is expanded in memory before
 `knitr::purl()` runs; the `.qmd` remains the only editable source.
-
-For the recommended complete restore, run `Rscript scripts/restore.R`. It calls
-`renv::restore()` and checks whether the restored glmmTMB binary matches TMB. If
-necessary it rebuilds glmmTMB from source without changing the pinned versions.
-This needs the usual R C++ toolchain (Xcode command-line tools on macOS, Rtools on
-Windows). The global R library is not modified.
 
 The terminal preview target prints its local URL; open that URL and stop the
 server with Ctrl+C. It invokes the Quarto CLI through R's `system2()` so the

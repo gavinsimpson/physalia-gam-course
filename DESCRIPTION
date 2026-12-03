@@ -5,6 +5,7 @@ Imports: broom, DHARMa, distributional, dplyr, forcats, gamair, gganimate,
         ggdist, ggforce, gglm, ggokabeito, ggplot2, gifski, glmmTMB, gratia,
         gridGraphics, here, hexbin, janitor, knitr, marginaleffects, MASS,
         mgcv, mgcViz, mgcvUtils, multcomp, mvnfast, nlme, palmerpenguins,
-        patchwork, purrr, qgam, quarto, ragg, readr, renv, rmarkdown, scales,
+        patchwork, purrr, qgam, quarto, ragg, readr, rmarkdown, scales,
         sf, svglite, systemfonts, tibble, tidyr, viridis, withr, xml2, yaml,
         zip
+Remotes: dill/mgcvUtils

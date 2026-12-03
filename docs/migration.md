@@ -5,8 +5,9 @@ Implementation branch: `codex/quarto-migration` in an isolated worktree.
 The original checkout's modified day-one deck and four untracked files were not
 incorporated. Baseline rendered files were saved outside the project for review.
 
-Authoring baseline: R 4.6.1; Quarto 1.10.18. See `renv.lock` for packages,
-including gratia's development version and installation provenance.
+The initial migration was tested with R 4.6.1 and Quarto 1.10.18. Package
+versions relevant to that validation are recorded below. See
+[authoring setup](authoring.md#setup) for the current installation instructions.
 
 ## Conversion choices
 
@@ -39,8 +40,6 @@ Checks performed on 23–24 September 2026:
 All published documents completed uncached execution. The final assembled site
 passed the link, slide-order, script, and archive checks after the ZIP layout fix.
 
-- Restore the authoring library from the lockfile, including the pinned gratia
-  source build and the glmmTMB/TMB compatibility correction.
 - Render all five decks and seven exercises/solutions. Check all 16 published
   HTML pages, local links, slide backgrounds, downloads, and slide ID order.
 - Exercise the site, slides, day-3, exercises, purl, and persistent preview targets.
@@ -70,17 +69,15 @@ included in this migration.
 
 ## Execution corrections
 
-- Pin gratia 0.11.2-23 to upstream commit
-  `bc1cf0be026b5169a8539ada018c9c3430ea6c4b`. The originally installed package
-  lacked source metadata; a build of this matching version was used for validation.
+- Validate with gratia 0.11.2-23 from upstream commit
+  `bc1cf0be026b5169a8539ada018c9c3430ea6c4b`.
 - Add multcomp and its dependencies for the existing marginaleffects hypothesis
   tests. They were previously available implicitly in the author's global library.
 - Give duplicate chunks in the heart-attack solutions distinct labels, explicitly
   load mgcv/gratia, and use the current `.fitted`, `.lower_ci`, `.upper_ci` column
   names. Model formulas and prediction intervals are unchanged.
-- Rebuild glmmTMB 1.1.14 against TMB 1.9.25 in the project library. The available
-  binary was built with TMB 1.9.21. `scripts/restore.R` detects this mismatch and
-  rebuilds the same package version from source when necessary.
+- For the initial validation, rebuild glmmTMB 1.1.14 against TMB 1.9.25. The
+  available binary was built with TMB 1.9.21.
 - Day-one extracted R code executes successfully. Gamma-GLM coefficients,
   negative-binomial coefficients, and the temperature GAM intercept agree with
   the original published values to their displayed rounding precision.

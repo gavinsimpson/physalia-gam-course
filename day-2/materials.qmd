@@ -1,0 +1,21 @@
+---
+title: "Day 2 · Tuesday"
+subtitle: "How GAMs work"
+toc: false
+---
+
+[Open slides](index.qmd) · [Download slide code (.R)](index.R){download="index.R"}
+
+We'll look at how splines work, how GAMs select smoothness to avoid overfitting, and how to fit and visualise GAMs with mgcv and gratia.
+
+## Exercises
+
+- [Global temperature](global-temperature.qmd) · [Download .qmd](global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}
+- [Milk yield](milk-yield.qmd) · [Download .qmd](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}
+
+## R examples
+
+- [Global temperature](global-temperature.R){download="global-temperature.R"}
+- [Portuguese larks](larks-example.R){download="larks-example.R"}
+- [South Pole carbon dioxide](south-pole-co2-example.R){download="south-pole-co2-example.R"}
+- [Spatial spline simulation helper](test.R){download="test.R"}

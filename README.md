@@ -8,11 +8,12 @@ Gavin Simpson's course on fitting, checking, interpreting, and extending GAMs in
 - [Data provenance](docs/data-provenance.md)
 
 All decks and exercises are Quarto documents. Render locally; GitHub Pages serves
-the static output. Open `course.Rproj`, restore the authoring environment with
-`Rscript scripts/restore.R`, then run:
+the static output. Open `course.Rproj` and follow the
+[authoring setup](docs/authoring.md#setup) to install packages into your usual R
+library. Then run:
 
 ```sh
-make site       # website, five decks, exercises, solutions, downloads
+make site       # website, slide decks, exercises, and solutions
 make day-3      # one deck and its R script
 make preview   # local preview
 make refresh   # recompute everything before teaching

@@ -137,7 +137,8 @@ summary(model)
 
 ## Beyond linearity {#slide-6}
 
-```{r beyond-linearity-plot, out.width = "95%", fig.align = "center"}
+```{r beyond-linearity-plot, out.width = "95%"}
+#| fig-align: center
 draw(model, parametric = TRUE)
 ```
 
@@ -191,6 +192,7 @@ Estimation of first or second derivatives of smooths (on link scale) using **fin
 
 
 ```{r finite-diff-img, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("./resources/finite_difference_method.svg")
 ```
 
@@ -227,7 +229,8 @@ And set the finite difference `eps` to a much larger value than the default
 
 Simulated motorcycle collision data
 
-```{r draw-mcycle, out.width = "70%", fig.align = "center"}
+```{r draw-mcycle, out.width = "70%"}
+#| fig-align: center
 data(mcycle, package = "MASS")
 m <- gam(accel ~ s(times), data = mcycle, method = "REML")
 sm_plt <- draw(m, residuals = TRUE)
@@ -251,7 +254,8 @@ fd
 
 ## Derivatives of `s(times)` {#slide-12}
 
-```{r draw-derivatives-times-smooth, fig.align = "center", out.width = "90%"}
+```{r draw-derivatives-times-smooth, out.width = "90%"}
+#| fig-align: center
 fd_plt <- draw(fd) + labs(title = "First derivative s(times)")
 sm_plt + fd_plt + plot_layout(ncol = 2)
 ```
@@ -262,7 +266,8 @@ sm_plt + fd_plt + plot_layout(ncol = 2)
 
 ## Second derivative of `s(times)` &mdash; wrong! {#slide-13 .compact}
 
-```{r draw-derivatives-times-smooth-2, fig.align = "center", out.width = "80%"}
+```{r draw-derivatives-times-smooth-2, out.width = "80%"}
+#| fig-align: center
 fd2 <- derivatives(m, order = 2, eps = 0.1, type = "central", unconditional = TRUE)
 fd2_plt <- draw(fd2)
 fd_plt + fd2_plt + plot_layout(ncol = 2)
@@ -274,7 +279,8 @@ fd_plt + fd2_plt + plot_layout(ncol = 2)
 
 ## Second derivative of `s(times)` &mdash; right! {#slide-14 .compact}
 
-```{r draw-derivatives-times-smooth-2-right, fig.align = "center", out.width = "80%"}
+```{r draw-derivatives-times-smooth-2-right, out.width = "80%"}
+#| fig-align: center
 m2 <- gam(accel ~ s(times, m = 3), data = mcycle, method = "REML")
 fd2 <- derivatives(m2, order = 2, eps = 0.1, type = "central", unconditional = TRUE)
 fd2_plt <- draw(fd2) + labs(title = "Second derivative s(times)")
@@ -287,7 +293,8 @@ fd_plt + fd2_plt + plot_layout(ncol = 2)
 
 ## Change indicators {#slide-15 .compact}
 
-```{r change-indicators, fig.align = "center", out.width = "80%"}
+```{r change-indicators, out.width = "80%"}
+#| fig-align: center
 fds <- derivatives(m, type = "central", unconditional = TRUE,
   interval = "simultaneous") #<<
 m |>                                               # take the model, and
@@ -302,7 +309,8 @@ m |>                                               # take the model, and
 
 ## Change indicators {#slide-16 .compact}
 
-```{r change-indicators-2, fig.align = "center", out.width = "80%"}
+```{r change-indicators-2, out.width = "80%"}
+#| fig-align: center
 m |>                                               # take the model, and
   smooth_estimates(select = "s(times)") |>         # evaluate the smooth
   add_sizer(derivatives = fds, type = "sizer") |>  # add sizer change indicator
@@ -317,7 +325,8 @@ m |>                                               # take the model, and
 
 Significant change is where the simultaneous interval on derivative *excludes* 0
 
-```{r change-indicators-3, fig.align = "center", out.width = "80%", echo = FALSE}
+```{r change-indicators-3, out.width = "80%", echo = FALSE}
+#| fig-align: center
 fd_plt
 ```
 
@@ -359,6 +368,7 @@ m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3), data = d, family = tw(), method = "R
 Partial effects
 
 ```{r}
+#| fig-align: center
 m |>
   draw()
 ```
@@ -374,6 +384,7 @@ m |>
 Partial derivatives
 
 ```{r}
+#| fig-align: center
 m |> derivatives(eps = 0.01) |> # 1% 𝚫 in x
   draw()
 ```
@@ -402,6 +413,7 @@ m |> derivatives(eps = 0.01) |> # 1% 𝚫 in x
 *mgcv* 📦 `plot.gam()`
 
 ```{r}
+#| fig-align: center
 m |> plot(
   deriv = TRUE, pages = 1,
   scheme = 2, scale = 0
@@ -419,6 +431,7 @@ m |> plot(
 *marginaleffects* 📦 `plot_slopes()`
 
 ```{r}
+#| fig-align: center
 m |> plot_slopes(
   variables = "x2", type = "link",
   condition = list("x2")
@@ -519,6 +532,7 @@ truth_plt <- truth_df |>
 ```
 
 ```{r draw-tprs-vs-tensor-product-truth, echo = FALSE}
+#| fig-align: center
 old_par <- par(mar = c(0, 2, 0, 0), bg = NA)
 truth_plt +
   wrap_elements(panel = ~ persp(xs, zs, truth), clip = FALSE) +
@@ -544,7 +558,8 @@ m_te   <- gam(y ~ te(x, z), data = df, method = "REML")
 
 ## Smooth interactions {#slide-26}
 
-```{r draw-tprs-vs-tensor-product, message = FALSE, out.width = "70%", fig.height = 8, fig.align = "center"}
+```{r draw-tprs-vs-tensor-product, message = FALSE, out.width = "70%", fig.height = 8}
+#| fig-align: center
 truth_plt + (draw(m_tprs) + coord_cartesian()) + draw(m_te) + plot_layout(ncol = 2, nrow = 2)
 ```
 
@@ -563,6 +578,7 @@ layout(1)
 ```
 
 ```{r plot-tprs-vs-tensor-product, echo = FALSE, fig.width = 6, fig.width = 18}
+#| fig-align: center
 old_par <- par(mar = c(0, 2, 0, 0), bg = NA)
 persp1 <- wrap_elements(panel = ~ persp(xs, zs, truth), clip = FALSE)
 persp2 <- wrap_elements(panel = ~ vis.gam(m_tprs), clip = FALSE)
@@ -621,6 +637,7 @@ $f_{xz}(x, z) = \sum_{i=1}^{I} \sum_{l=1}^{L} \delta_l d_l(z) a_i(x)$
 :::::::::::: {.center}
 
 ```{r echo = FALSE, out.width = "50%"}
+#| fig-align: center
 knitr::include_graphics("resources/wood-gams-2ed-fig-5-17-tensor-product.svg")
 ```
 
@@ -782,10 +799,11 @@ cw
 
 ## Factor `by` {#slide-38 .compact}
 
-```{r chick-factor-by, fig.align = "center", out.width = "75%"}
+```{r chick-factor-by, out.width = "75%"}
+#| fig-align: center
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_f)
+draw(m_cw_f, parametric = FALSE)
 ```
 
 
@@ -794,10 +812,11 @@ draw(m_cw_f)
 
 ## Factor `by` {#slide-39 .compact}
 
-```{r chick-factor-by-grouped, fig.align = "center", out.width = "75%"}
+```{r chick-factor-by-grouped, out.width = "75%"}
+#| fig-align: center
 m_cw_f <- gam(weight ~ diet + s(time, by = diet),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_f, grouped_by = TRUE)
+draw(m_cw_f, parametric = FALSE, grouped = "factor-by")
 ```
 
 ---
@@ -805,12 +824,13 @@ draw(m_cw_f, grouped_by = TRUE)
 
 ## Ordered factor `by` {#slide-40 .compact}
 
-```{r chick-ordered-factor-by, fig.align = "center", out.width = "75%"}
+```{r chick-ordered-factor-by, out.width = "75%"}
+#| fig-align: center
 cw <- cw |> mutate(dieto = ordered(diet))
 contrasts(cw$dieto) <- "contr.treatment"
 m_cw_o <- gam(weight ~ dieto + s(time) + s(time, by = dieto),
   data = cw, family = tw(), method = "REML")
-draw(m_cw_o)
+draw(m_cw_o, parametric = FALSE)
 ```
 
 
@@ -819,7 +839,8 @@ draw(m_cw_o)
 
 ## Constrained Factor Interaction {#slide-41 .compact}
 
-```{r chick-factor-sz, fig.align = "center", out.width = "75%"}
+```{r chick-factor-sz, out.width = "75%"}
+#| fig-align: center
 m_cw_z <- gam(weight ~ s(time) + s(time, diet, bs = "sz"),
   data = cw, family = tw(), method = "REML")
 draw(m_cw_z)
@@ -855,6 +876,7 @@ Use `conditional_values()` or `marginaleffects::plot_predictions()`
 
 
 ```{r conditional-values-cw-sz}
+#| fig-align: center
 m_cw_z |> conditional_values(
   condition = c("time", "diet")
 ) |> draw()
@@ -868,6 +890,7 @@ m_cw_z |> conditional_values(
 
 
 ```{r plot-predictions-cw-sz}
+#| fig-align: center
 m_cw_z |> plot_predictions(
   condition = c("time", "diet")
 )
@@ -910,7 +933,8 @@ Includes subject means and random slopes
 
 ## Random factor smooths {#slide-45 .smaller}
 
-```{r cw-fs-plot, fig.align = "center", out.width = "60%"}
+```{r cw-fs-plot, out.width = "60%"}
+#| fig-align: center
 m_cw_fs <- gam(
   weight ~
     diet + # parametric effect of treatment means
@@ -918,7 +942,7 @@ m_cw_fs <- gam(
     s(time, chick, bs = "fs"), # random smooths per chick
   data = cw, family = tw(), method = "REML"
 )
-m_cw_fs |> draw(grouped_by = TRUE)
+m_cw_fs |> draw(parametric = FALSE, grouped = c("factor-by", "fs"))
 ```
 
 
@@ -986,6 +1010,7 @@ So you have a GAM:
 How accurate your predictions depends on how good the model is
 
 ```{r misspecify, echo = FALSE, out.width = "95%"}
+#| fig-align: center
 set.seed(15)
 model_list = c("right model",
                "wrong distribution",
@@ -1058,6 +1083,7 @@ y_binom <- rbinom(n,1,prob = exp(y_val)/(1+exp(y_val)))
 ## Simulated data {#slide-53}
 
 ```{r sims_plot,fig.width = 11, fig.height = 5.5, echo = FALSE}
+#| fig-align: center
 p1 <- ggplot(data.frame(x = x1, y = y_norm),
              aes(x = x, y = y)) +
     geom_point() + labs(x = "x1", title = "Gaussian")
@@ -1157,7 +1183,8 @@ gam.check(norm_model_3)
 
 ## Checking basis size {#slide-60}
 
-```{r gam_check_norm4, echo = FALSE, fig.height = 12, out.width = "50%", fig.align = "center"}
+```{r gam_check_norm4, echo = FALSE, fig.height = 12, out.width = "50%"}
+#| fig-align: center
 p1 <- draw(norm_model_1)
 p2 <- draw(norm_model_2)
 p3 <- draw(norm_model_3)
@@ -1235,7 +1262,8 @@ edf(res_model)
 
 Smooths show the wiggliness that was unmodlled in the *original* fit
 
-```{r alt-basis-dim-check-3, fig.align = "center", out.width = "85%"}
+```{r alt-basis-dim-check-3, out.width = "85%"}
+#| fig-align: center
 draw(res_model)
 ```
 
@@ -1275,7 +1303,8 @@ draw(res_model)
 
 ## Gaussian data, Gaussian model {#slide-68}
 
-```{r gam_check_plots1, include=TRUE, echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
+```{r gam_check_plots1, include=TRUE, echo=TRUE, results="hide", out.width = "90%"}
+#| fig-align: center
 norm_model <- gam(y_norm ~ s(x1, k=12) + s(x2, k=12), method="REML")
 gam.check(norm_model, rep = 500)
 ```
@@ -1286,7 +1315,8 @@ gam.check(norm_model, rep = 500)
 
 ## Negative binomial data, Poisson model {#slide-69}
 
-```{r gam_check_plots2, include=T, echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
+```{r gam_check_plots2, include=T, echo=TRUE, results="hide", out.width = "90%"}
+#| fig-align: center
 pois_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family=poisson, method="REML")
 gam.check(pois_model, rep = 500)
 ```
@@ -1297,7 +1327,8 @@ gam.check(pois_model, rep = 500)
 
 ## NB data, NB model {#slide-70}
 
-```{r gam_check_plots3, include=T,echo=TRUE, results="hide", out.width = "90%", fig.align = "center"}
+```{r gam_check_plots3, include=T,echo=TRUE, results="hide", out.width = "90%"}
+#| fig-align: center
 negbin_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family = nb, method="REML")
 gam.check(negbin_model, rep = 500)
 ```
@@ -1309,6 +1340,7 @@ gam.check(negbin_model, rep = 500)
 ## NB data, NB model {#slide-71}
 
 ```{r appraise-gam-check-example, fig.height = 5.5}
+#| fig-align: center
 appraise(negbin_model, method = "simulate")
 ```
 
@@ -1367,6 +1399,7 @@ NB data, Poisson model &mdash; wrong model!
 
 
 ```{r pit-gam-check-example-pois, fig.height = 5.5}
+#| fig-align: center
 residuals_linpred_plot(
   pois_model, type = "pit"
 )
@@ -1380,6 +1413,7 @@ residuals_linpred_plot(
 
 
 ```{r quantile-gam-check-example-pois, fig.height = 5.5}
+#| fig-align: center
 residuals_linpred_plot(
   pois_model, type = "quantile"
 )
@@ -1409,6 +1443,7 @@ NB data, Poisson model &mdash; wrong model!
 
 
 ```{r pit-gam-check-example-hist-pois, fig.height = 5.5}
+#| fig-align: center
 residuals_hist_plot(
   pois_model, type = "pit"
 )
@@ -1422,6 +1457,7 @@ residuals_hist_plot(
 
 
 ```{r quantile-gam-check-example-hist-pois, fig.height = 5.5}
+#| fig-align: center
 residuals_hist_plot(
   pois_model, type = "quantile"
 )
@@ -1451,6 +1487,7 @@ NB data, NB model
 
 
 ```{r pit-gam-check-example, fig.height = 5.5}
+#| fig-align: center
 residuals_linpred_plot(
   negbin_model, type = "pit"
 )
@@ -1464,6 +1501,7 @@ residuals_linpred_plot(
 
 
 ```{r quantile-gam-check-example, fig.height = 5.5}
+#| fig-align: center
 residuals_linpred_plot(
   negbin_model, type = "quantile"
 )
@@ -1493,6 +1531,7 @@ NB data, NB model &mdash; correct model!
 
 
 ```{r pit-gam-check-example-hist, fig.height = 5.5}
+#| fig-align: center
 residuals_hist_plot(
   negbin_model, type = "pit"
 )
@@ -1506,6 +1545,7 @@ residuals_hist_plot(
 
 
 ```{r quantile-gam-check-example-hist, fig.height = 5.5}
+#| fig-align: center
 residuals_hist_plot(
   negbin_model, type = "quantile"
 )
@@ -1550,7 +1590,8 @@ These residuals are then used in model diagnostics
 
 ## DHARMa &mdash; alternate diagnostics {#slide-80}
 
-```{r dharma-residuals-image, fig.align = "center", out.width = "50%", echo = FALSE}
+```{r dharma-residuals-image, out.width = "50%", echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/dharma-randomised-residuals.png")
 ```
 
@@ -1605,7 +1646,8 @@ resids <- simulateResiduals(fittedModel = pois_model, plot = FALSE)
 
 ## DHARMa &mdash; randomised quantile residuals {#slide-84}
 
-```{r dharma-plots-possion, fig.align = "center", out.width = "90%"}
+```{r dharma-plots-possion, out.width = "90%"}
+#| fig-align: center
 plot(resids)
 ```
 
@@ -1615,7 +1657,8 @@ plot(resids)
 
 ## DHARMa &mdash; randomised quantile residuals {#slide-85}
 
-```{r dharma-plots-negbin, fig.align = "center", out.width = "90%"}
+```{r dharma-plots-negbin, out.width = "90%"}
+#| fig-align: center
 resids <- simulateResiduals(fittedModel = negbin_model, plot = FALSE)
 plot(resids)
 ```
@@ -1652,7 +1695,8 @@ crest <- gam(crestlark ~ s(e, n, k = 100),
 
 ## Larks revisited {#slide-87 .compact}
 
-```{r dharma-larks-sim-residuals, fig.align = "center", out.width = "75%"}
+```{r dharma-larks-sim-residuals, out.width = "75%"}
+#| fig-align: center
 resids <- simulateResiduals(fittedModel = crest, plot = FALSE)
 plot(resids)
 ```
@@ -1778,6 +1822,7 @@ b <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) +
 ## Example {#slide-96}
 
 ```{r shrinkage-example-truth, echo = FALSE, dependson=-1}
+#| fig-align: center
 p1 <- ggplot(dat, aes(x = x0, y = f0)) + geom_line()
 p2 <- ggplot(dat, aes(x = x1, y = f1)) + geom_line()
 p3 <- ggplot(dat, aes(x = x2, y = f2)) + geom_line()
@@ -1812,7 +1857,8 @@ summary(b)
 
 ## Example {#slide-98}
 
-```{r shrinkage-example-plot, fig.align = "center", out.width = "95%", dependson=-1}
+```{r shrinkage-example-plot, out.width = "95%", dependson=-1}
+#| fig-align: center
 draw(b, scales = 'fixed')
 ```
 
@@ -1853,6 +1899,7 @@ Cross Validated question
 :::::::::: {.center}
 
 ```{r cross-validated, echo = FALSE}
+#| fig-align: center
 knitr::include_graphics("resources/cross-validated.png")
 ```
 
@@ -2067,6 +2114,7 @@ summary(m)
 ## Galveston Bay &mdash; full model plot {#slide-111}
 
 ```{r galveston-full-model-plot, fig.height = 5.5}
+#| fig-align: center
 plot(m, pages = 1, scheme = 2, shade = TRUE)
 ```
 
@@ -2076,7 +2124,8 @@ plot(m, pages = 1, scheme = 2, shade = TRUE)
 
 ## Galveston Bay &mdash; full model plot {#slide-112}
 
-```{r galveston-full-model-draw, fig.height = 14, fig.width = 1.777777*14, fig.align = "center", out.width = "90%"}
+```{r galveston-full-model-draw, fig.height = 14, fig.width = 1.777777*14, out.width = "90%"}
+#| fig-align: center
 draw(m, scales = "free", rug = FALSE, n = 50) +  plot_layout(widths = 1) &
   theme(strip.text.x = element_text(size = 8))
 ```
@@ -2125,6 +2174,7 @@ plt
 ## Galveston Bay &mdash; plot {#slide-115}
 
 ```{r galveston-full-predict-plot-reuse-2, echo = FALSE, fig.height = 10, fig.width = 1.777777*10, ref.label="galveston-full-predict-plot", purl=FALSE}
+#| fig-align: center
 ```
 
 
@@ -2186,6 +2236,7 @@ plt2
 ## Galveston Bay &mdash; plot trends {#slide-118}
 
 ```{r galveston-trends-by-month-reuse-2, echo = FALSE, ref.label="galveston-trends-by-month", purl=FALSE}
+#| fig-align: center
 ```
 
 

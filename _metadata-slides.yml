@@ -20,7 +20,7 @@ format:
     auto-stretch: false
     code-line-numbers: false
     code-overflow: wrap
-    highlight-style: github
+    highlight-style: dracula
     title-slide-attributes:
       class: inverse
       data-background-color: "#025196"
