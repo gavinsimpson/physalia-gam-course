@@ -1,0 +1,104 @@
+---
+title: "Course setup"
+---
+
+## Install R
+
+Use R 4.6.0 or later for this course. The version of gratia used in the course
+requires R 4.4.0 or later. Update R separately from RStudio.
+
+To download R go to the [CRAN Download](https://cran.r-project.org/) page and follow the links to download R for your operating system:
+
+* [Windows](https://cran.r-project.org/bin/windows/)
+* [MacOS X](https://cran.r-project.org/bin/macosx/)
+* [Linux](https://cran.r-project.org/bin/linux/)
+
+To check what version of R you have installed, from within R, you can run
+
+```r
+version
+```
+
+then look at the `version.string` entry (or the `major` and `minor` entries). For example, on my system I see:
+
+```
+# ... output not shown ...
+major          4
+minor          6.2
+# ... output not shown ...
+version.string R version 4.6.2 (2026-10-29)
+# ... output not shown ...
+```
+
+## Update and install R packages
+
+The course uses gratia 0.12.1 from CRAN. Run the following in R to update and
+install the course packages.
+
+```r
+cran <- "https://cloud.r-project.org"
+update.packages(ask = FALSE, checkBuilt = TRUE, repos = cran)
+
+pkgs <- c("mgcv", "gamm4", "tidyverse", "readxl", "mgcViz", "DHARMa",
+  "gratia", "marginaleffects", "ggforce", "ggokabeito", "usethis")
+
+install.packages(pkgs, repos = cran, Ncpus = 4) # adjust to your physical CPU cores
+```
+
+Check the installed package versions in R.
+
+```r
+vapply(pkgs, packageDescription, character(1), fields = "Version", drop = TRUE)
+```
+
+For the course, use gratia 0.12.1, mgcv 1.9-5 or later, and tidyverse 2.0.0.
+
+<!-- ### Installing the *cmndstan* backend (optional)
+
+Fitting GAMs with Stan is quite time consuming if we use the standard *rstan* interface. To speed things up significantly, we can use the *cmdstan* backend, however this requires a little more setup. If you can't get this to work don't worry, it's not an integral part of the course, as you can still use the *rstan* backend with `brm()`.
+
+*cmdstan* requires a working C++ compiler on your system. Typically, Windows and MacOS X machines do not come with one installed by default. To install the C++ toolchain required you should follow the instructions [here](https://mc-stan.org/docs/cmdstan-guide/installation.html#cpp-toolchain), only the bits in the **C++ Toolchain** section that is linked to. If you're on a recent MacOS X system, installation of the required toolchain is relatively simple, requiring only installation of some parts of *xcode*. On Windows, things are slightly more complicated as you need to install the version of RTools for your version of R and then add some details to your `PATH` to allow the toolchain to be run from the command line. There are slightly different instructions (versions of RTools) to install depending on your version of R. *If any of this sounds too complicated for you, just stop here and don't proceed; you don't need to run the `brm()` code when I am working through some examples and we won't spend a lot of time on fully Bayesian GAMs anyway.*
+
+Once you have the toolchain installed, to do the actual installation of the *cmdstan* backend we need to load the *cmndstanr* package and complete some steps. Give yourself some time to do this as the options below will download the backend and start to compile it for your computer.
+
+```r
+# install cmdstanr
+install.packages("cmdstanr",
+  repos = c("https://mc-stan.org/r-packages/", getOption("repos")))
+
+# load the R package interface to cmdstan
+library("cmdstanr")
+
+# check the your toolchain is configured correctly and working
+check_cmdstan_toolchain()
+# if this says anything other than that the toolchain is configured properly
+# stop(!) and go back to the C++ Toolchain instructions and make sure you
+# have completed all the steps for your OS
+
+# install cmndstan backend
+# You can increase `cores` if you have more cores available on your system
+# if in doubt, just leave it as shown below
+install_cmdstan(cores = 2)
+# wait for some time...
+
+# you can confirm that cmndstan is installed and what version you have with
+cmdstan_path()
+cmdstan_version()
+```
+-->
+
+## Get the course materials
+
+After installing the course packages, run this in the RStudio Console. You can
+check your current working directory with `getwd()`.
+
+```r
+usethis::use_course(
+  "gavinsimpson/physalia-gam-course",
+  destdir = "./"
+)
+```
+
+The materials are saved in a new folder inside your working directory. RStudio
+opens the project in a new session. To reopen it later, open `course.Rproj` in the
+folder named in the Console.

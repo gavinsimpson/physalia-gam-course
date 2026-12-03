@@ -1,0 +1,20 @@
+---
+title: "Exercise title"
+format: html
+---
+
+## Data
+
+```{r}
+library(mgcv)
+```
+
+::: {.callout-note}
+## Task
+Describe the analysis to try.
+:::
+
+::: {.callout-tip collapse="true"}
+## Solution
+Explain the reasoning and show the solution.
+:::

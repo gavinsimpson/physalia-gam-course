@@ -1,0 +1,11 @@
+Package: physalia.gam.course
+Version: 0.1.0
+Title: Authoring Environment for the Physalia GAM Course
+Imports: broom, DHARMa, distributional, dplyr, forcats, gamair, gganimate,
+        ggdist, ggforce, gglm, ggokabeito, ggplot2, gifski, glmmTMB, gratia,
+        gridGraphics, here, hexbin, janitor, knitr, learnr2, marginaleffects, MASS,
+        mgcv, mgcViz, mgcvUtils, multcomp, mvnfast, nlme, palmerpenguins,
+        patchwork, purrr, qgam, quarto, ragg, readr, rmarkdown, scales,
+        sf, svglite, systemfonts, tibble, tidyr, viridis, withr, xml2, yaml,
+        zip
+Remotes: dill/mgcvUtils

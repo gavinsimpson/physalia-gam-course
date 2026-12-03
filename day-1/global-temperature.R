@@ -1,92 +1,39 @@
-# The HadCRUTv4 Global Temperature record example from the slides
+# Fit your first GAM: Northern Hemisphere temperature
+# Run one section at a time in the course project.
 
-# packages
-library("readr")
 library("ggplot2")
-library("dplyr")
 library("mgcv")
-library("gratia")
-library("marginaleffects")
 
-# load the data from the web
-URL <- "https://bit.ly/hadcrutv4"
-# data are year, median of ensemble runs, certain quantiles in remaining cols
-# take only cols 1 and 2
-gtemp <- read_table(URL, col_types = "nnnnnnnnnnnn", col_names = FALSE) |>
-  select(num_range("X", 1:2)) |>
-  setNames(nm = c("Year", "Temperature"))
+# HadCRUT4.6.0.0 annual Northern Hemisphere series from the Met Office.
+# The first two columns give the year and the ensemble median temperature anomaly.
+temperature_file <- here::here("data", "hadcrut4-annual.txt")
+gtemp <- read.table(temperature_file)[1:2]
+names(gtemp) <- c("Year", "Temperature")
 
-# plot
-plt_labs <- labs(x = "Year", y = expression(Temperature ~ degree * C))
-gtemp |>
-  ggplot(
-    aes(x = Year, y = Temperature)
-  ) +
-  geom_line() +
-  geom_point() +
-  plt_labs
+# 1. Where does a straight line miss the trend?
+# Each point is one year's mean temperature anomaly relative to 1961–1990.
+straight_plot <- ggplot(gtemp, aes(x = Year, y = Temperature)) +
+  geom_point(colour = "grey45", alpha = 0.7) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE,
+              colour = "black", linetype = "dashed") +
+  labs(x = "Year", y = "Northern Hemisphere temperature anomaly (°C)")
+print(straight_plot)
 
-# fit the Gaussian GAM
-m_gtemp <- gam(
-  Temperature ~ s(Year),
-  data = gtemp,
-  method = "REML",
-  family = gaussian()
-)
+# 2. Try fitting a Gaussian GAM in the Console. Put a smooth of Year on the
+# right-hand side of the formula and use REML to select its smoothness.
+# Complete this call, then compare it with the worked fit below.
+# m_gtemp <- gam(Temperature ~ ______, data = gtemp, method = "______")
 
-# model summary
+m_gtemp <- gam(Temperature ~ s(Year), data = gtemp, method = "REML")
 summary(m_gtemp)
-# or overview
-m_gtemp |> overview()
 
-# plot the estimate smooth
-draw(m_gtemp, residuals = TRUE, rug = FALSE)
+# 3. Add the GAM's fitted mean anomaly for each year to the same plot.
+gtemp$fitted_anomaly <- fitted(m_gtemp)
+trend_plot <- straight_plot +
+  geom_line(data = gtemp, aes(y = fitted_anomaly),
+            colour = "#025196", linewidth = 1.1) +
+  labs(caption = "Dashed line = linear trend. Blue curve = GAM.")
+print(trend_plot)
 
-# plot the fitted smooth on the original data
-#
-# generate new data to predict at
-newd <- m_gtemp |>
-  data_slice(
-    Year = evenly(Year, n = 200)
-  )
-
-# use fitted_values to get predictions on the response scale
-fv_gtemp <- m_gtemp |>
-  fitted_values(
-    data = newd, scale = "response"
-  )
-
-# plot
-fv_gtemp |>
-ggplot(aes(x = Year, y = .fitted)) +
-  geom_point(data = gtemp, aes(x = Year, y = Temperature)) +
-  geom_ribbon(
-    aes(
-      ymin = .lower_ci, ymax = .upper_ci, x = Year
-    ),
-    alpha = 0.4,
-    inherit.aes = FALSE,
-    fill = "#fdb338"
-  ) +
-  geom_line(linewidth = 1, colour = "#025196") +
-  plt_labs
-
-# or with conditional_values
-m_gtemp |>
-  conditional_values(
-    condition = "Year"
-  ) |>
-  draw() +
-  geom_point(
-    data = gtemp,
-    aes(x = Year, y = Temperature)
-  ) +
-  plt_labs
-
-# or with plot_predictions
-m_gtemp |>
-  plot_predictions(
-    condition = "Year",
-    points = 1
-  ) +
-  plt_labs
+# How does the fitted trend change from 1940 to 1970, and from 1970 to 2020?
+# What would the straight line lead you to say about warming in those periods?

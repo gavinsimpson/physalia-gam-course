@@ -1,0 +1,756 @@
+---
+title: "Generalized Additive Models"
+subtitle: "Session 1 · a data-driven approach to estimating regression models"
+metadata-files:
+  - ../_metadata-slides.yml
+format: revealjs
+---
+
+```{r setup, include=FALSE, cache=FALSE}
+source(here::here("scripts", "plot-setup.R"))
+options(htmltools.dir.version = FALSE)
+knitr::opts_chunk$set(cache = TRUE, dev = 'svglite', echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.height = 6, fig.width = 1.777777 * 6)
+
+library('here')
+library('mgcv')
+library('gratia')
+library('ggplot2')
+library('purrr')
+library('mvnfast')
+library("tibble")
+library('patchwork')
+library('tidyr')
+library("knitr")
+library("viridis")
+library('readr')
+library('dplyr')
+library('gganimate')
+
+## plot defaults
+theme_set(theme_minimal(base_size = 16, base_family = 'Fira Sans'))
+
+## constants
+anim_width <- 1000
+anim_height <- anim_width / 1.77777777
+anim_dev <- 'png'
+anim_res <- 200
+```
+
+## Welcome {#slide-1 .inverse .center .big-subsection background-color="#025196"}
+
+
+---
+
+
+## Logistics {#slide-2}
+
+### Slides
+
+Slidedeck: [bit.ly/physalia-gam-1](https://bit.ly/physalia-gam-1)
+
+Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
+
+Direct download a ZIP of everything: [Course bundle](../downloads/gam-course.zip)
+
+Alternatively:
+
+```r
+# install.packages("usethis")
+usethis::use_course("https://gavinsimpson.github.io/physalia-gam-course/downloads/gam-course.zip", destdir = "./")
+```
+
+
+---
+
+
+## Today's topics {#slide-3}
+
+* Recap how the choice of family and link shapes a GLM.
+
+* Fit your first GAM to the Northern Hemisphere temperature record.
+
+* Compare the fitted smooth with a straight-line trend.
+
+
+---
+
+
+## GLMs {#slide-4 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Generalized linear models {#slide-5}
+
+Generalised linear models (GLMs) are an extension of linear regression plus Poisson, logistic and other regression models
+
+GLMs extend the types of data and error distributions that can be modelled beyond the Gaussian data of linear regression
+
+With GLMs we can model count data, binary/presence absence data, and concentration data where the response variable is not continuous.
+
+Such data have different mean-variance relationships and we would not expect errors to be Gaussian.
+
+
+---
+
+
+## Generalized linear models {#slide-6}
+
+Typical uses of GLMs in ecology are
+
+- Poisson GLM for count data
+- Logistic GLM for presence absence data
+- Gamma GLM for non-negative or positive continuous data
+
+GLMs can handle many problems that appear non-linear
+
+Not necessary to transform data as this is handled as part of the GLM process
+
+
+---
+
+
+## Binomial distribution {#slide-7}
+
+* For a fixed number of trials (*n*),
+* fixed probability of “success” (*p*), &
+* two outcomes per trial (heads or tails)
+
+Flip a coin 10 times with *p* = 0.7, the probability of 7 heads is $\sim Bin(n = 10, p = 0.7)$, ~ 0.27
+
+```{r}
+dbinom(x = 7, size = 10, prob = 0.7)
+```
+
+
+---
+
+
+## Binomial distribution {#slide-8}
+
+```{r binomial-pdf, echo = FALSE}
+#| fig-align: center
+## Binomial Probability mass function
+s <- seq(0, 40, by = 1)
+n <- rep(c(20,20,40), each = length(s))
+binom.pmf <- data.frame(x = rep(s, 3),
+                        n = rep(c(20,20,40), each = length(s)),
+                        p = rep(c(0.5, 0.7, 0.5), each = length(s)))
+binom.pmf <- transform(binom.pmf,
+                       pmf = dbinom(x, size = n, prob = p),
+                       params = paste("n=", n, "; p=", p, sep = ""))
+
+plt.binom <- ggplot(binom.pmf, aes(x = x, y = pmf, colour = params)) +
+    geom_point() + labs(y = "Probability Mass", x = "No. of Successes")
+plt.binom
+```
+
+
+---
+
+
+## Poisson distribution {#slide-9}
+
+The Poisson gives the distribution of the number of “things” (individuals, events, counts) in a given sampling interval/effort if each event is **independent**.
+
+Has a single parameter $\lambda$ the average density or arrival rate
+
+
+---
+
+
+## Poisson distribution {#slide-10}
+
+```{r poisson-pdf, echo = FALSE}
+#| fig-align: center
+s <- seq(0, 20, by = 1)
+poisson.pmf <- data.frame(x = rep(s, 3),
+                          lambda = rep(c(1,4,10), each = length(s)))
+poisson.pmf <- transform(poisson.pmf,
+                         pmf = dpois(x, lambda = lambda),
+                         params = paste("lambda=", lambda, sep = ""))
+
+plt.poisson <- ggplot(poisson.pmf, aes(x = x, y = pmf, colour = params)) +
+    geom_point() + labs(y = "Probability Mass", x = "Count")
+plt.poisson
+```
+
+
+---
+
+
+## The structure of a GLM {#slide-11}
+
+A GLM consists of three components, chosen/specified by the user
+
+
+:::::::::::: {.small}
+
+1. A **Random component**, specifying the conditional distribution of of the response $y_i$ given the values of the explanatory data
+2. A **Linear Predictor** $\eta$ &mdash; the linear function of regressors
+    $$\eta_i = \alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik}$$
+	The $x_{ij}$ are prescribed functions of the explanatory variables and can be transformed variables, dummy variables, polynomial terms, interactions etc.
+3. A smooth and invertible **Link Function** $g(\cdot)$, which transforms the expectation of the response $\mu_i \equiv \mathbb{E}(y_i)$ to the linear predictor
+    $$g(\mu_i) = \eta_i = \alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik}$$
+    As $g(\cdot)$ is invertible, we can write
+    $$\mu_i = g^{-1}(\eta_i) = g^{-1}(\alpha + \beta_1 x_{i1} + \beta_2 x_{i2} + \cdots + \beta_k x_{ik})$$
+
+::::::::::::
+
+
+
+---
+
+
+## Conditional distribution of $y_i$ {#slide-12 .smaller}
+
+Originally GLMs were specified for error distribution functions belonging to the *exponential family* of probability distributions
+
+- Continuous probability distributions
+    - Gaussian (or normal distribution; used in linear regression)
+	- Gamma (data with constant coefficient of variation)
+	- Exponential (time to death, survival analysis)
+	- Chi-square
+	- Inverse-Gaussian
+- Discrete probability distributions
+    - Poisson (count data)
+	- Binomial (0/1 data, counts from a total)
+	- Multinomial
+
+Choice depends on range of $y_i$ and on the relationship between the variance and the expectation of $y_i$ &mdash; *mean-variance relationship*
+
+
+---
+
+
+## Conditional distribution of $y_i$ {#slide-13}
+
+Characteristics of common GLM probability distributions
+
+
+|                  | Canonical Link | Range of $Y_i$               | Variance function              |
+|------------------|----------------|------------------------------|--------------------------------|
+| Gaussian         | Identity       | $(-\infty, +\infty)$         | $\phi$                         |
+| Poisson          | Log            | $0,1,2,\ldots,\infty$        | $\mu_i$                        |
+| Binomial         | Logit          | $\frac{0,1,\ldots,n_i}{n_i}$ | $\frac{\mu_i(1 - \mu_i)}{n_i}$ |
+| Gamma            | Inverse        | $(0, \infty)$                | $\phi \mu_i^2$                 |
+| Inverse-Gaussian | Inverse-square | $(0, \infty)$                | $\phi \mu_i^3$                 |
+
+
+$\phi$ is the dispersion parameter; $\mu_i$ is the expectation of $y_i$. In the binomial family, $n_i$ is the number of trials
+
+
+---
+
+
+## Common probability distributions {#slide-14}
+
+Gaussian distribution is rarely adequate in ecology; GLMs offer ecologically meaningful alternatives
+
+
+:::::::::::: {.small}
+
+- **Poisson** &mdash; counts; integers, non-negative, variance increases with mean
+
+- **Binomial** &mdash; observed proportions from a total; integers, non-negative, bounded at 0 and 1, variance largest at $\pi = 0.5$
+
+- **Binomial** &mdash; presence absence data; discrete values, 0 and 1, models probability of success
+
+- **Gamma** &mdash; concentrations; non-negative (strictly positive with log link) real values, variance increases with mean, many zero values and some high values
+
+::::::::::::
+
+
+
+---
+
+
+## Old notation {#slide-15}
+
+Wrote linear model as
+
+$$y_i = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij} + \varepsilon_i$$
+
+And assumed
+
+$$ \varepsilon_i \sim \text{Normal}(0, \sigma^2) $$
+
+This doesn't work out the same for GLMs &mdash; we don't have residuals in the linear predictor
+
+Sampling variation comes from the response distribution
+
+
+---
+
+
+## New notation {#slide-16}
+
+Rewrite linear model as
+
+\begin{align*}
+y_i & \sim \text{Normal}(\mu_i, \sigma^2) \\
+\mu_i = \eta_i & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
+\end{align*}
+
+This now matches the general form for the GLM
+
+\begin{align*}
+y_i & \sim \text{EF}(\mu_i, \boldsymbol{\theta}) \\
+g(\mu_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
+\end{align*}
+
+
+---
+
+
+## New notation {#slide-17}
+
+```{r dist-fig-1, out.width = "80%", echo = FALSE}
+#| fig-align: center
+knitr::include_graphics("resources/fig-gaussian-lm-descriptive-figure-1.png")
+```
+
+
+---
+
+
+## New notation {#slide-18}
+
+Binomial GLM
+
+\begin{align*}
+y_i & \sim \text{Binomial}(n, p_i) \\
+\text{logit}(p_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
+\end{align*}
+
+Poisson GLM
+
+\begin{align*}
+y_i & \sim \text{Poisson}(\lambda_i) \\
+\log(\lambda_i) & = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \cdots + \beta_j x_{ij}
+\end{align*}
+
+
+---
+
+
+## New notation {#slide-19}
+
+```{r dist-fig-2, out.width = "80%", echo = FALSE}
+#| fig-align: center
+knitr::include_graphics("resources/fig-poisson-lm-descriptive-figure-1.png")
+```
+
+
+---
+
+
+## New notation {#slide-20}
+
+```{r dist-fig-3, out.width = "80%", echo = FALSE}
+#| fig-align: center
+knitr::include_graphics("resources/fig-other-dist-descr-1.png")
+```
+
+
+---
+
+
+## Examples {#slide-21 .inverse .center .subsection background-color="#025196"}
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-22}
+
+Timed censuses at 42 randomly-chosen leaves of the cobra lily
+
+
+:::::::::::: {.small}
+
+* Recorded number of wasp visits at 10 of the 42 leaves
+* Test hypothesis that the probability of visitation is related to leaf height
+* Response is dichotomous variable (0/1)
+* A suitable model is the logistic model
+    $$\pi = \frac{e^{\beta_0 + \beta_i X}}{1 + e^{\beta_0 + \beta_1 X_i}}$$
+* The logit transformation produces
+    $$\log_e \left( \frac{\pi}{1-\pi} \right) = \beta_0 + \beta_1 X_i$$
+* This is the logistic regression and it is a special case of the GLM, with a binomial random component and the logit link function
+
+::::::::::::
+
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-23}
+
+$$\log_e \left( \frac{\pi}{1-\pi} \right) = \beta_0 + \beta_1 X_i$$
+
+
+:::::::::::: {.small}
+
+* $\beta_0$ is a type of intercept; determines the probability of success ( $y_i = 1$ ) $\pi$ where X = 0
+* If $\beta_0 = 0$ then $\pi = 0.5$
+*  $\beta_1$ is similar to the slope and determines how steeply the fitted logistic curve rises to the maximum value of $\pi = 1$
+* Together, $\beta_0$ and $\beta_1$ specify the range of the $X$ variable over which most of the rise occurs and determine how quickly the probability rises from 0 to 1
+* Estimate the model parameters using **Maximum Likelihood**; find parameter values that make the observed data most probable
+
+::::::::::::
+
+
+
+---
+
+
+## Link function {#slide-24}
+
+```{r logit-transformation, echo = FALSE}
+#| fig-align: center
+wasp <- read_csv(here("data", "darlingtonia.csv"), comment = "#",
+                 col_types = "dl")
+# plot
+p1 <- ggplot(wasp,
+  aes(x = leafHeight, y = as.numeric(visited))
+) +
+  geom_point() +
+  labs(
+    x = "Leaf Height [cm]",
+    y = "Probability of visitation"
+  )
+df <- data.frame(p = (1:999) / 1000)
+df <- transform(df, logitp = qlogis(p))
+p2 <- p1 + geom_smooth(method = "lm", se = FALSE)
+p3 <- ggplot(df, aes(x = p, y = logitp)) + geom_line() +
+  ylab(expression("Log Odds" ~~~ log * bgroup("(", frac(p, 1 - p),")"))) +
+  xlab("Probability of visitation") + coord_flip() # ? flip this
+p2 + p3
+```
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-25}
+
+```{r load-darl-data, echo = TRUE}
+wasp <- read_csv(here("data", "darlingtonia.csv"), comment = "#",
+                 col_types = "dl")
+```
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-26}
+
+```{r fit-darlingtonia, echo = TRUE}
+m <- glm(visited ~ leafHeight, data = wasp, family = binomial)
+m
+```
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-27}
+
+
+:::::::::::: {.smaller}
+
+```{r summary-darlingtonia, echo = TRUE}
+summary(m)
+```
+
+::::::::::::
+
+
+
+---
+
+
+## Logistic regression &mdash; *Darlingtonia* {#slide-28}
+
+
+:::::::::::: {.columns}
+
+
+::::::::::: {.column width="50%"}
+
+
+:::::::::: {.smaller}
+
+```{r predict-darlingtonia, echo = TRUE, eval = FALSE}
+# data to predict at
+pdat <- with(wasp,
+             tibble(leafHeight = seq(min(leafHeight),
+                                     max(leafHeight),
+                                     length = 100)))
+# predict
+pred <- predict(m, pdat, type = "link", se.fit = TRUE)
+ilink <- family(m)$linkinv # g-1()
+pdat <- pdat %>%
+  bind_cols(data.frame(pred)) %>%
+  mutate(fitted = ilink(fit),
+         upper = ilink(fit + (2 * se.fit)),
+         lower = ilink(fit - (2 * se.fit)))
+# plot
+ggplot(wasp, aes(x = leafHeight,
+                 y = as.numeric(visited))) +
+    geom_point() +
+    geom_ribbon(aes(ymin = lower, ymax = upper,
+                    x = leafHeight), data = pdat,
+                inherit.aes = FALSE, alpha = 0.2) +
+    geom_line(data = pdat, aes(y = fitted)) +
+    labs(x = "Leaf Height [cm]",
+         y = "Probability of visitation")
+```
+
+::::::::::
+
+
+:::::::::::
+
+
+
+::::::::::: {.column width="50%"}
+
+```{r predict-darlingtonia-reuse-2, eval = TRUE, echo = FALSE, fig.height = 6, fig.width = 6, ref.label="predict-darlingtonia", purl=TRUE}
+#| fig-align: center
+```
+
+:::::::::::
+
+
+
+::::::::::::
+
+
+
+::: {.notes}
+For the binomial model, the Wald statistic is the estimated coefficient divided by its standard error. Under the null hypothesis that the coefficient is zero it has an approximately standard normal distribution. Look at the row for `leafHeight` in `summary(m)`.
+
+Deviance measures lack of fit relative to a saturated model. For nested binomial models fitted to the same observations, the reduction in deviance is twice the increase in log likelihood. Compare it with a chi-squared distribution using the difference in model degrees of freedom.
+
+```r
+m0 <- update(m, . ~ 1)
+anova(m0, m, test = "LRT")
+```
+
+[Darlingtonia worked example](wasp.R)
+:::
+
+---
+
+## Peat depth and radiocarbon age {#slide-37}
+
+```{r peat-age-data, include = FALSE}
+maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd") |>
+  mutate(midDepth = (upperDepth + lowerDepth) / 2,
+         calMid = (calUpper + calLower) / 2)
+```
+
+```{r peat-age-comparison, echo = FALSE, fig.width = 10, fig.height = 3.2, out.width = "85%"}
+#| fig-align: center
+p_peat <- ggplot(maddy, aes(midDepth, calMid)) +
+  geom_point() +
+  coord_cartesian(ylim = c(0, 7000)) +
+  labs(x = "Depth", y = "Calibrated age")
+p_gamma <- p_peat +
+  geom_smooth(method = "glm", formula = y ~ x,
+              method.args = list(family = Gamma(link = "identity"))) +
+  ggtitle("Gamma GLM")
+p_gaussian <- p_peat +
+  geom_smooth(method = "glm", formula = y ~ x,
+              method.args = list(family = gaussian())) +
+  ggtitle("Gaussian GLM")
+p_gamma + p_gaussian
+```
+
+Both models fit a straight line. Which has the wider confidence ribbon at greater depths? What does that tell you about uncertainty in the mean age?
+
+::: {.small}
+Press **S** to open the speaker notes for the optional GLM examples.
+:::
+
+::: {.notes}
+Brew & Maddy (1995, QRA Technical Guide 5) give radiocarbon ages from depths in a peat bog. Each point uses the midpoint of the sampled depth interval and the midpoint of the calibrated age interval. A straight line assumes a constant accumulation rate.
+
+The Gaussian model assumes constant variance. The Gamma model with an identity link uses the same straight-line mean function, with variance proportional to the square of the mean. Older samples therefore have less weight in the Gamma fit. The ribbons are approximate 95% confidence intervals for the mean age. At the deepest sample the Gamma ribbon is about twice as wide as the Gaussian ribbon, even though the fitted ages are close.
+
+```r
+maddy <- read_csv(here("data", "maddy-peat.csv"), col_types = "cdddddd") |>
+  mutate(midDepth = (upperDepth + lowerDepth) / 2,
+         calMid = (calUpper + calLower) / 2)
+m_gamma <- glm(calMid ~ midDepth, data = maddy, family = Gamma(link = "identity"))
+m_gaussian <- glm(calMid ~ midDepth, data = maddy, family = gaussian())
+```
+
+For either identity-link model, predict the mean at evenly spaced depths and use its standard error to draw the confidence band.
+
+```r
+depths <- with(maddy, data.frame(midDepth = seq(min(midDepth), max(midDepth),
+                                                length.out = 100)))
+p <- predict(m_gamma, newdata = depths, type = "response", se.fit = TRUE)
+depths$fit <- p$fit
+depths$lower <- p$fit - 1.96 * p$se.fit
+depths$upper <- p$fit + 1.96 * p$se.fit
+```
+
+A log link models the logarithm of the expected age. Logging the response before fitting models the expected log age. Jensen's inequality explains why these quantities differ when age varies at a given depth.
+:::
+
+---
+
+## What predicts the parasitoid count? {#slide-40}
+
+Uefune et al. (2020) counted diamondback moths and their parasitoid wasps in weekly greenhouse traps. How does the number of wasps caught vary with moth count and treatment?
+
+```{r moth-counts, echo = FALSE, results = "asis"}
+moth <- read_csv(here("data", "uefunex.csv"), col_types = "cdd")
+moth |>
+  group_by(treatment) |>
+  summarise(Traps = n(), Median = median(parasitoid), Maximum = max(parasitoid)) |>
+  knitr::kable(col.names = c("Treatment", "Trap observations", "Median wasps", "Maximum wasps"))
+```
+
+Which family and link would you try for the number of wasps per trap?
+
+::: {.notes}
+The treated greenhouses had dispensers for synthetic plant volatiles and feeders to attract the parasitoid *Cotesia vestalis* to control diamondback moths on mizuna in Japan. The controls had neither. The traps were replaced weekly over six months. These data come from 2008. The file has no greenhouse identifier to account for repeated sampling of the same greenhouse.
+
+Use a violin plot to explore the distribution of counts by treatment. Try the original axis, a square-root axis and a fourth-root axis to see how strongly the few large counts affect what is visible.
+
+```r
+moth <- read_csv(here("data", "uefunex.csv"), col_types = "cdd")
+p <- ggplot(moth, aes(treatment, parasitoid)) + geom_violin(aes(fill = treatment))
+p
+p + scale_y_sqrt()
+p + scale_y_continuous(transform = ggforce::power_trans(1/4))
+```
+:::
+
+---
+
+## A Poisson GLM for parasitoid counts {#slide-47}
+
+```{r moth-poisson-fit}
+moth_glm1 <- glm(parasitoid ~ moth * treatment, data = moth, family = poisson())
+```
+
+```{r moth-poisson-plot, echo = FALSE, fig.width = 9, fig.height = 3, out.width = "80%"}
+#| fig-align: center
+moth_grid <- moth |>
+  group_by(treatment) |>
+  reframe(moth = seq(min(moth), max(moth), length.out = 100))
+moth_grid$expected <- predict(moth_glm1, newdata = moth_grid, type = "response")
+ggplot(moth, aes(moth, parasitoid)) +
+  geom_count(alpha = 0.4, show.legend = FALSE) +
+  geom_line(data = moth_grid, aes(y = expected), colour = "#025196", linewidth = 1) +
+  facet_wrap(~ treatment) +
+  scale_y_sqrt(breaks = c(0, 1, 5, 15, 30, 45)) +
+  labs(x = "Moths per trap", y = "Wasps per trap")
+```
+
+The counts vary more than the fitted Poisson model allows. The estimated dispersion is `r round(sum(residuals(moth_glm1, type = "pearson")^2) / df.residual(moth_glm1), 1)` (Poisson expectation ≈ 1).
+
+::: {.notes}
+The line is the expected wasp count. Larger points represent more traps with the same counts. The interaction allows the effect of moth count on the log mean to differ by treatment. The square-root axis helps show the smaller counts.
+
+Check the model summary, analysis of deviance and Pearson dispersion estimate. Overdispersion can make the Poisson standard errors too small. The quasi-Poisson model estimates a dispersion parameter. A negative binomial model allows the variance to increase quadratically with the mean.
+
+```r
+summary(moth_glm1)
+anova(moth_glm1, test = "LRT")
+sum(residuals(moth_glm1, type = "pearson")^2) / df.residual(moth_glm1)
+
+moth_quasi <- update(moth_glm1, family = quasipoisson())
+summary(moth_quasi)
+
+library("mgcv")
+moth_nb <- gam(parasitoid ~ moth * treatment, family = nb(),
+               method = "ML", data = moth)
+summary(moth_nb)
+
+library("glmmTMB")
+moth_nb_tmb <- glmmTMB(parasitoid ~ moth * treatment, family = nbinom2("log"),
+                        data = moth)
+summary(moth_nb_tmb)
+
+library("marginaleffects")
+plot_predictions(moth_nb_tmb, condition = c("moth", "treatment"), type = "response")
+```
+:::
+
+---
+
+## Fit your first GAM {#slide-57 .inverse .center .subsection background-color="#025196"}
+
+25-minute practical
+
+Open [day-1/global-temperature.R](global-temperature.R){download="global-temperature.R"} in the course project. Run one section at a time.
+
+---
+
+## Where does a straight line miss the trend? {#slide-59}
+
+**5 minutes.** Run section 1. Each point is one year's Northern Hemisphere temperature anomaly relative to 1961–1990. Find a run of years where the points sit mostly above or below the line.
+
+```{r temperature-practical-setup, include = FALSE, cache = FALSE}
+source(here::here("day-1", "global-temperature.R"), local = TRUE)
+```
+
+```{r temperature-straight-line, echo = FALSE, cache = FALSE, fig.width = 10, fig.height = 3.8, out.width = "78%"}
+#| fig-align: center
+straight_plot
+```
+
+---
+
+## Fit a smooth of year {#slide-68}
+
+**10 minutes.** In section 2, complete the formula and fit the model yourself. Use `s()` for the effect of year and REML to select its smoothness.
+
+```r
+m_gtemp <- gam(Temperature ~ ______, data = gtemp, method = "______")
+```
+
+Run `summary(m_gtemp)`. Find the row for the smooth and its estimated degrees of freedom (`edf`). A straight-line effect would use one degree of freedom. What does your estimate suggest about the trend?
+
+::: {.notes}
+Give students time to write the call in the Console before revealing the worked fit in the script.
+
+```r
+m_gtemp <- gam(Temperature ~ s(Year), data = gtemp, method = "REML")
+summary(m_gtemp)
+```
+
+The Gaussian family and identity link carry over from the straight-line model. The mean is now an intercept plus a smooth function of year. Higher EDF permits a more curved fit. Ask students to point out a bend after they draw it.
+:::
+
+---
+
+## Read the fitted temperature trend {#slide-69}
+
+**10 minutes.** Run section 3. How does the fitted trend change from **1940 to 1970**, and from **1970 to 2020**? Compare your description with a neighbour's. What would the straight line lead you to say?
+
+```{r temperature-gam-overlay, echo = FALSE, cache = FALSE, fig.width = 10, fig.height = 3.8, out.width = "78%"}
+#| fig-align: center
+trend_plot
+```
+
+::: {.notes}
+The blue curve is the fitted mean anomaly for each year, in degrees Celsius. The mid-century trend is comparatively flat, with some cooling. After about 1970 it rises more steeply. The straight line gives the same rate of warming in both periods. Ask students to describe the broad trend in their own words.
+:::
+
+---
+
+## How did `gam()` choose how much to bend? {#slide-73}
+
+We gave the model a smooth of year. Its fitted trend flattens in the middle of the record and rises more steeply towards the end.
+
+On Tuesday we'll look at how a spline represents those changes. How does a smoothness penalty keep the fitted curve from following every bump in the record?

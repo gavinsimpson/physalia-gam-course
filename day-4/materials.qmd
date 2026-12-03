@@ -1,0 +1,21 @@
+---
+title: "Day 4 · Thursday"
+subtitle: "Hierarchical GAMs and posterior simulation"
+toc: false
+---
+
+[Open slides](index.qmd) · [Download slide code (.R)](index.R){download="index.R"}
+
+We'll fit hierarchical GAMs with group and individual smooths and use posterior simulation to answer questions with fitted models.
+
+## Exercises
+
+- [Chick weights, with solutions](chick-weights.qmd) · [Download .qmd](chick-weights.qmd){data-noresolveinput="true" download="chick-weights.qmd"}
+- [Maximum abundance exercise (.R)](maximum-abundance-example.R){download="maximum-abundance-example.R"} · [Solutions (.R)](maximum-abundance-example-solutions.R){download="maximum-abundance-example-solutions.R"}
+
+## R examples
+
+- [Arthropod abundance](arthropod-example.R){download="arthropod-example.R"}
+- [Rat hormone data](rat-hormone-example.R){download="rat-hormone-example.R"}
+- [Hierarchical GAMs for rat hormone data](rat-hormone-hgam-example.R){download="rat-hormone-hgam-example.R"}
+- [Shrimp biomass](shrimp-biomass-example.R){download="shrimp-biomass-example.R"}

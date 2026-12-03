@@ -4,13 +4,10 @@ format:
   html:
     toc: true
     html-math-method: katex
-    embed-resources: true
-    monobackgroundcolor: white
 knitr:
   opts_chunk: 
     echo: true
     fig.align: center
-highlight-style: github-dark
 ---
 
 The data in this example are from Henderson and McCulloch (1990)

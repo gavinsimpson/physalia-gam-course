@@ -1,0 +1,69 @@
+project:
+  type: website
+  output-dir: _site
+  execute-dir: file
+  render:
+    - index.qmd
+    - preparation.qmd
+    - day-1/materials.qmd
+    - day-2/materials.qmd
+    - day-3/materials.qmd
+    - day-4/materials.qmd
+    - day-1/index.qmd
+    - day-2/index.qmd
+    - day-3/index.qmd
+    - day-4/index.qmd
+    - day-5/index.qmd
+    - day-1/belgium.qmd
+    - day-1/belgium-solutions.qmd
+    - day-1/heart-attack.qmd
+    - day-1/heart-attack-solutions.qmd
+    - day-2/global-temperature.qmd
+    - tutorials/global-temperature-live.qmd
+    - day-2/milk-yield.qmd
+    - day-4/chick-weights.qmd
+  resources:
+    - styles/fonts/
+    - data/
+    - day-*/resources/
+    - day-[1-4]/*.R
+    - day-1/belgium.qmd
+    - day-1/belgium-solutions.qmd
+    - day-1/heart-attack.qmd
+    - day-1/heart-attack-solutions.qmd
+    - day-2/global-temperature.qmd
+    - day-2/milk-yield.qmd
+    - day-4/chick-weights.qmd
+    - downloads/
+website:
+  title: "GAMs with R"
+  site-url: https://gavinsimpson.github.io/physalia-gam-course/
+  repo-url: https://github.com/gavinsimpson/physalia-gam-course
+  navbar:
+    left:
+      - href: index.qmd
+        text: Course
+      - href: preparation.qmd
+        text: Setup
+      - href: day-1/materials.qmd
+        text: Day 1
+      - href: day-2/materials.qmd
+        text: Day 2
+      - href: day-3/materials.qmd
+        text: Day 3
+      - href: day-4/materials.qmd
+        text: Day 4
+  page-footer: "Gavin Simpson · Physalia Courses · CC BY 4.0"
+  search: true
+format:
+  html:
+    theme: [cosmo, styles/website.scss, styles/_tokens.scss]
+    css: styles/fonts.css
+    toc: true
+    code-copy: true
+execute:
+  message: false
+  freeze: auto
+  cache: true
+  error: false
+lang: en-GB
