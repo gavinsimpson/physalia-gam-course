@@ -12,6 +12,7 @@ $code-block-font-size: .65em;
 /*-- scss:rules --*/
 .reveal .slides { text-align: left; }
 .reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
+.reveal .slides :is(h1, h2, h3, h4, h5, h6) code { color: #e83e8c; }
 .reveal .inverse { color: white; }
 .reveal .inverse :is(h1, h2, h3), .reveal .inverse a { color: $course-gold; }
 .reveal #title-slide { text-align: left; }
@@ -28,6 +29,42 @@ $code-block-font-size: .65em;
 .reveal .smallcaps { font-variant: small-caps; }
 .reveal .text-highlight { color: $course-blue; }
 .reveal .footnote, .reveal .references { font-size: .65em; }
+
+// Reveal sections normally shrink to their content. Anchor credits to the full slide.
+.reveal .slide:has(> .image-credit) {
+  height: 100%;
+  box-sizing: border-box;
+}
+.reveal .slide > .image-credit {
+  position: absolute;
+  bottom: .5em;
+  left: 3em;
+  max-width: calc(100% - 7em);
+  font-size: .75em;
+  line-height: 1.2;
+}
+.reveal .image-credit p { margin: 0; }
+.reveal .image-credit a { text-decoration: underline; }
+.reveal .slide > .image-credit.unsplash {
+  // Keep the badge clear of Reveal's fixed menu button when the slide scales down.
+  left: max(.5em, calc(48px / var(--slide-scale, 1)));
+  font-size: .6em;
+}
+.reveal .image-credit.unsplash a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  padding: .3em .5em;
+  border-radius: .25em;
+  background: black;
+  color: white;
+  font-family: system-ui, sans-serif;
+  font-weight: bold;
+  text-decoration: none;
+}
+.reveal .image-credit.unsplash a:is(:hover, :focus-visible) { text-decoration: underline; }
+.reveal .image-credit.unsplash img { width: 1em; height: 1em; margin: 0; }
+
 .reveal .alpha { background: rgba(0, 0, 0, .6); padding: .4em; border-radius: .3em; }
 .reveal .columns { gap: 1.2rem; }
 .reveal .column { min-width: 0; }

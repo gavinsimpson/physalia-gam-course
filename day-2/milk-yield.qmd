@@ -10,6 +10,8 @@ knitr:
     fig.align: center
 ---
 
+To fit the models and check your answers in your browser, open the [interactive milk-yield walkthrough](../tutorials/milk-yield-live.qmd).
+
 The data in this example are from Henderson and McCulloch (1990)
 [*Transform or Link?*](https://ecommons.cornell.edu/server/api/core/bitstreams/285223da-0e1d-44c9-bb60-2122e3135b55/content)
 
@@ -38,9 +40,9 @@ lactation <- tibble(
 )
 ```
 
-In this exercise you will fit a Tweedie GLM and a Tweedie GAM to model the average daily fat content of the milk in each week of lactation.
+Table 1 reports daily milk fat yield (kg/day) for a single cow, averaged within each of 35 weeks of lactation. In this exercise you will fit a Tweedie GLM and a Tweedie GAM to these weekly averages.
 
-We will fit a classica lactation model to these data, which conveniently is also a special case of a Gamma GLM (we'll fit a Tweedie in place of the Gamma distribution but the point remains). This model is know as Wood's model and has the form
+We will fit a classical lactation model to these data, which conveniently is also a special case of a Gamma GLM (we'll fit a Tweedie in place of the Gamma distribution but the point remains). This model is known as Wood's model and has the form
 
 \begin{align*}
 \mathtt{fat}_i &\sim \mathcal{T}(\mu_i, \phi) \\

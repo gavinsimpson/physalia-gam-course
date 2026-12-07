@@ -1,0 +1,306 @@
+---
+title: "AIDS cases in Belgium"
+subtitle: "Does the same annual growth rate fit the whole record?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  resources: [../data/belgium-aids.csv]
+  repos: [https://jinghuazhao.r-universe.dev]
+  packages: [readr, dplyr, ggplot2, performance, see, DHARMa, qqplotr]
+  cell-options:
+    envir: belgium
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: walkthrough-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+Belgium recorded 12 AIDS cases in 1981 and 240 in 1993. Did the number of reported cases grow at a constant percentage each year? You'll fit a Poisson generalised linear model (GLM), check where its predictions miss the observations, and use that evidence to choose a model for these years.
+
+Work down the page. Replace each `______` with R code and select **Run Code**. Each exercise has a hint. Use **Submit Answer** to check your interpretation and **Try Again** to revise it. If you reload the page, run the completed code cells in order to recreate your R objects.
+
+## Plot the annual counts
+
+The course CSV has one row per year and two columns, `year` and `cases`. Create `t`, the number of years since 1980. Print the last three rows, then plot the whole series with calendar year on the horizontal axis.
+
+```{webr}
+#| exercise: belgium-counts
+#| id: belgium-counts-ggplot
+library("readr")
+library("dplyr")
+library("ggplot2")
+
+belgium <- read_csv("data/belgium-aids.csv", show_col_types = FALSE) |>
+  mutate(t = year - ______)
+
+belgium |> slice_tail(n = 3)
+
+ggplot(belgium, aes(x = ______, y = cases)) +
+  geom_point() +
+  labs(x = "Year", y = "Reported AIDS cases")
+```
+
+::: {.callout-note collapse="true" title="How to read and transform the case counts"}
+`read_csv()` reads the file into a table. The pipe (`|>`) passes that table to `mutate()`, which adds a column called `t` and keeps the original columns. `slice_tail(n = 3)` returns the last three rows in their current order. Here the file is already ordered by year.
+:::
+
+::: {.callout-note collapse="true" title="How a ggplot is put together"}
+`ggplot(belgium, ...)` chooses the table, and `aes()` maps columns to plot features such as the x and y positions. The `+` adds layers. `geom_point()` draws one point per row, and `labs()` sets the axis labels.
+:::
+
+::: {.hint exercise="belgium-counts"}
+For 1981 to be time point 1, subtract `1980`. Pick the column containing 1981 to 1993 for the `x` mapping.
+:::
+
+```{r}
+#| label: belgium-counts-question
+#| echo: false
+learnr2::question(
+  "What happened to the reported counts in the last three years?",
+  learnr2::answer("They continued to rise, with a larger increase each year."),
+  learnr2::answer("They peaked in 1991 and then fell slightly in each of the next two years.", correct = TRUE),
+  learnr2::answer("They peaked in 1992 and fell back to the 1981 level in 1993."),
+  correct = "The last three counts are 253, 246 and 240. Keep that change of pace in mind when you examine the fitted trend.",
+  incorrect = "Read the rows for 1991, 1992 and 1993. Which has the largest count?",
+  allow_retry = TRUE
+)
+```
+
+## Fit a Poisson GLM
+
+Start with a straight line for the **log of the expected count**, $\log(\mu_t) = \beta_0 + \beta_1 t$. Use `cases` as the response, `t` as the predictor, and a Poisson family with a log link. Save the fit as `m1`, read its summary, and convert the slope to a multiplier for one year.
+
+```{webr}
+#| exercise: belgium-linear
+#| id: belgium-linear
+m1 <- glm(______ ~ ______, data = belgium, family = ______(link = "log"))
+summary(m1)
+exp(coef(m1)["t"])
+```
+
+::: {.hint exercise="belgium-linear"}
+Use the formula `cases ~ t`. R's family function for a Poisson count is `poisson()`.
+:::
+
+```{r}
+#| label: belgium-slope-question
+#| echo: false
+learnr2::question(
+  "The slope is about 0.202. What does the model assume about the expected count from one year to the next?",
+  learnr2::answer("It increases by about 0.202 cases each year."),
+  learnr2::answer("It increases by about 1.22 cases each year."),
+  learnr2::answer("It is multiplied by about 1.22 each year, an increase of about 22%.", correct = TRUE),
+  correct = "A one-year step adds 0.202 on the log scale. Exponentiating gives the same multiplier of about 1.22 at every point in the record.",
+  incorrect = "Use the last line of output. A difference on the log scale becomes a ratio on the count scale.",
+  allow_retry = TRUE
+)
+```
+
+## Draw the fitted mean and its uncertainty
+
+Predict at closely spaced years between 1981 and 1993. Build the pointwise 95% confidence limits on the **link** scale, where the normal approximation is used. Then apply the inverse of the log link to the fit and to each limit. Compare the fitted mean for 1993 with the observed count.
+
+```{webr}
+#| exercise: belgium-interval
+#| id: belgium-interval-ribbon
+grid <- belgium |>
+  reframe(year = seq(min(year), max(year), length.out = 100)) |>
+  mutate(t = year - 1980)
+
+pred1 <- predict(m1, newdata = grid, type = "______", se.fit = TRUE)
+linear <- grid |>
+  mutate(
+    fit = ______(pred1$fit),
+    lower = exp(pred1$fit - 1.96 * pred1$se.fit),
+    upper = exp(pred1$fit + 1.96 * pred1$se.fit)
+  )
+
+linear |> slice_tail(n = 1)
+
+ggplot(linear, aes(x = year)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), fill = "steelblue", alpha = 0.2) +
+  geom_line(aes(y = fit), colour = "steelblue4") +
+  geom_point(data = belgium, aes(y = cases)) +
+  labs(x = "Year", y = "Reported AIDS cases")
+```
+
+::: {.callout-note collapse="true" title="How to make a prediction grid"}
+`seq()` generates 100 evenly spaced years between the first and last observations. `reframe()` puts those values in a new table with one row per prediction, so the grid can have more rows than the observations.
+:::
+
+::: {.callout-note collapse="true" title="How the ribbon, line and points share an axis"}
+All three layers inherit `x = year`. `geom_ribbon()` shades the area between `ymin` and `ymax`, and `alpha` controls its opacity. `geom_line()` joins the fitted means in year order. The ribbon and line use the predictions in `linear`. The point layer supplies its own table, `data = belgium`, to show the observed counts at their original years.
+:::
+
+::: {.hint exercise="belgium-interval"}
+Ask `predict()` for `type = "link"`. The same function that converts each confidence limit to a count also converts the central estimate.
+:::
+
+```{r}
+#| label: belgium-interval-question
+#| echo: false
+learnr2::question(
+  "The model fits about 320 cases in 1993, while 240 were recorded. What does the shaded ribbon show?",
+  learnr2::answer("A pointwise 95% confidence interval for the expected number of cases under the fitted model.", correct = TRUE),
+  learnr2::answer("A 95% prediction interval for the number of cases Belgium would record in any one year."),
+  learnr2::answer("The middle 95% of the 13 observed annual counts."),
+  correct = "The limits use the standard error of the fitted log mean. Predicting an individual annual count would also require the variation of counts around that mean.",
+  incorrect = "Look at what predict() supplies to the interval calculation. Its standard error measures uncertainty in the estimated trend.",
+  allow_retry = TRUE
+)
+```
+
+## Diagnose the linear time effect
+
+Could this GLM generate counts like the ones Belgium recorded? Use `check_model()` to compare the observed counts with counts simulated from the fitted Poisson model. Complete the name of the predictive check. The other two panels show a uniform Q–Q plot of DHARMa's randomized probability integral transform (PIT) residuals and an influence plot for the 13 observations.
+
+```{webr}
+#| exercise: belgium-diagnostics
+#| id: belgium-linear-pit
+#| fig-width: 9
+#| fig-height: 7
+library("performance")
+
+checks <- c("______", "qq", "outliers")
+set.seed(42)
+check_model(m1, check = checks, residual_type = "simulated")
+```
+
+::: {.callout-note collapse="true" title="How to read the three diagnostic panels"}
+**Posterior Predictive Check.** For this GLM, each simulation draws a Poisson count for each of the 13 years using that year's fitted mean. The panel compares how often each count occurs in the observed and simulated records. Use the earlier plot against year to locate any mismatch in time.
+
+**Distribution of Quantile Residuals.** DHARMa compares each observed count with counts simulated for that same year and randomizes ties. A PIT residual near 0 means the observed count is unusually low for that year. A value near 1 means it is unusually high. If the model fits, the residuals should be approximately uniform between 0 and 1. Compare their ordered values on the vertical axis with the expected uniform quantiles on the horizontal axis.
+
+**Influential Observations.** The labels are row numbers. A point far to the right has high leverage. A point beyond a dashed Cook's distance contour warrants a closer look. Row 13 is 1993.
+:::
+
+::: {.hint exercise="belgium-diagnostics"}
+Use `"pp_check"` for the predictive check. `set.seed(42)` lets you reproduce the simulated counts when you rerun the exercise.
+:::
+
+```{r}
+#| label: belgium-predictive-misfit-question
+#| echo: false
+learnr2::question(
+  "In the predictive check, compare the observed and model-predicted frequencies above 300 cases. Then look back at the fitted curve. Which description fits both plots?",
+  learnr2::answer("The model fits the first twelve years closely. A single high count in 1993 accounts for the large deviance."),
+  learnr2::answer("The model predicts too many cases early and at the end, and too few in much of the middle.", correct = TRUE),
+  learnr2::answer("The model predicts too few cases throughout the record. Increasing only the intercept should fix the trend."),
+  correct = "The linear GLM generates counts above 300, while the observed maximum is 253. Its fitted curve overshoots the early counts and the 1993 count. The observations from 1987 to 1991 all sit above the line.",
+  incorrect = "Compare the points with the fitted line in the early 1980s, then in 1987–1991, and finally in 1993. Which points sit above the line?",
+  allow_retry = TRUE
+)
+```
+
+## Let the growth rate change
+
+Keep the response, family and link from `m1`. Replace its linear time effect with a polynomial that includes both a linear and a quadratic component. Choose the degree in `poly()`, save the model as `m2`, and predict on the same grid as before. Overlay both models and their confidence ribbons. Which curve comes closer to the counts in the last three years?
+
+```{webr}
+#| exercise: belgium-quadratic
+#| id: belgium-quadratic-ribbon
+m2 <- glm(cases ~ poly(t, degree = ______), data = belgium, family = poisson(link = "log"))
+summary(m2)
+
+pred2 <- predict(______, newdata = grid, type = "link", se.fit = TRUE)
+quadratic <- grid |>
+  mutate(
+    fit = exp(pred2$fit),
+    lower = exp(pred2$fit - 1.96 * pred2$se.fit),
+    upper = exp(pred2$fit + 1.96 * pred2$se.fit)
+  )
+
+bind_rows(Linear = linear, Quadratic = quadratic, .id = "model") |>
+  ggplot(aes(x = year)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper, fill = model), alpha = 0.18) +
+  geom_line(aes(y = fit, colour = model, linetype = model)) +
+  geom_point(data = belgium, aes(y = cases)) +
+  labs(x = "Year", y = "Reported AIDS cases",
+       colour = "Time effect", fill = "Time effect", linetype = "Time effect")
+```
+
+::: {.callout-note collapse="true" title="How to draw both models on one plot"}
+`bind_rows()` stacks the two prediction tables. With `.id = "model"`, each row gets its input name, `Linear` or `Quadratic`. Inside `aes()`, mapping `fill` to `model` gives each ribbon its own colour. Mapping `colour` and `linetype` to the same column gives each curve a matching colour and a distinct line pattern.
+:::
+
+::: {.hint exercise="belgium-quadratic"}
+A quadratic is a degree-two polynomial. Pass the new model object to `predict()`. By default, `poly(t, 2)` uses two orthogonal polynomial terms, so read the shape and the annual changes from the fitted curve.
+:::
+
+Run the same three checks on the quadratic fit. In the linear model's Q–Q plot, several residuals cluster near 0 and several near 1. Are the quadratic model's residuals more evenly spread between 0 and 1? Find row 13 on each influence plot to see what changed for the last year.
+
+```{webr}
+#| exercise: belgium-recheck
+#| id: belgium-quadratic-pit
+#| fig-width: 9
+#| fig-height: 7
+set.seed(42)
+check_model(______, check = checks, residual_type = "simulated")
+```
+
+::: {.hint exercise="belgium-recheck"}
+Pass the model whose summary has two `poly()` coefficients. The `checks` vector uses the same panels you selected for `m1`.
+:::
+
+```{r}
+#| label: belgium-quadratic-pit-question
+#| echo: false
+learnr2::question(
+  "What changed when you allowed the growth rate to vary?",
+  learnr2::answer("The PIT residuals are more evenly spread between 0 and 1. The final year still has high leverage, but its count is much closer to the quadratic fit.", correct = TRUE),
+  learnr2::answer("The final year now has low leverage because its count is closer to the fitted mean."),
+  learnr2::answer("The predictive panel shows that the quadratic predicts the exact count in every year."),
+  correct = "The quadratic has fewer residuals crowded at the extremes of the uniform Q–Q plot. Row 13 still sits far to the right on the influence plot. The quadratic predicts about 250 cases in 1993, close to the 240 observed.",
+  incorrect = "Look for residuals crowded near 0 and 1 on each Q–Q plot. Then find row 13 in both influence plots and read its leverage from the horizontal axis.",
+  allow_retry = TRUE
+)
+```
+
+## Choose between the two GLMs
+
+Compare AIC for the two fits, then use a likelihood ratio test to ask whether adding the quadratic component improves the fit. Supply the smaller model first in `anova()`. The models are nested because setting the quadratic component to zero recovers the linear time effect.
+
+```{webr}
+#| exercise: belgium-compare
+#| id: belgium-compare
+AIC(m1, ______)
+anova(______, ______, test = "LRT")
+```
+
+::: {.hint exercise="belgium-compare"}
+Use `m1` and `m2` in that order. Smaller AIC is better. In the analysis of deviance table, read the change in deviance and the degrees of freedom on the second row.
+:::
+
+```{r}
+#| label: belgium-choice-question
+#| echo: false
+learnr2::question(
+  "Which model would you use to describe the trend over 1981–1993, and why?",
+  learnr2::answer("The linear model. Its larger AIC indicates better predictive performance."),
+  learnr2::answer("The quadratic model. AIC falls from about 166 to 97, and the added component reduces deviance by about 71.45 on 1 df.", correct = TRUE),
+  learnr2::answer("Either model. Using the same Poisson family means their fitted trends are equally well supported."),
+  correct = "Both comparisons favour the quadratic. It captures the slowing growth that the linear time effect missed, even after allowing for the extra coefficient.",
+  incorrect = "Compare the AIC values, then read the deviance change and its p-value in the second row of anova().",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: belgium-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "belgium-aids")
+```

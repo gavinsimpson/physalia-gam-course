@@ -2,6 +2,7 @@ author: Gavin Simpson
 institute: "Department of Animal & Veterinary Sciences · Aarhus University"
 format:
   revealjs:
+    html-math-method: katex
     theme: [default, ../styles/slides.scss, ../styles/_tokens.scss]
     css: ../styles/fonts.css
     width: 1600

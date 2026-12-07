@@ -276,11 +276,9 @@ ggplot(gtemp, aes(x = Year, y = Temperature)) +
 ![](resources/tradeoff-slider.png)
 
 
-:::::::::::: {.references}
-
+::: {.image-credit}
 Source: [GAMs in R by Noam Ross](https://noamross.github.io/gams-in-r-course/)
-
-::::::::::::
+:::
 
 
 
@@ -328,11 +326,9 @@ $$\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}$$
 ## What magic is this? {#slide-21 .inverse background-image="./resources/rob-potter-398564.jpg" background-size="contain" background-color="#025196"}
 
 
-:::::::::::: {.footnote}
-
-<a style="background-color:black;color:white;text-decoration:none;padding:4px 6px;font-family:-apple-system, BlinkMacSystemFont, &quot;San Francisco&quot;, &quot;Helvetica Neue&quot;, Helvetica, Ubuntu, Roboto, Noto, &quot;Segoe UI&quot;, Arial, sans-serif;font-size:12px;font-weight:bold;line-height:1.2;display:inline-block;border-radius:3px;" href="https://unsplash.com/@robpotter?utm_medium=referral&amp;utm_campaign=photographer-credit&amp;utm_content=creditBadge" target="_blank" rel="noopener noreferrer" title="Download free do whatever you want high-resolution photos from Rob Potter"><span style="display:inline-block;padding:2px 3px;"><svg xmlns="http://www.w3.org/2000/svg" style="height:12px;width:auto;position:relative;vertical-align:middle;top:-1px;fill:white;" viewBox="0 0 32 32"><title></title><path d="M20.8 18.1c0 2.7-2.2 4.8-4.8 4.8s-4.8-2.1-4.8-4.8c0-2.7 2.2-4.8 4.8-4.8 2.7.1 4.8 2.2 4.8 4.8zm11.2-7.4v14.9c0 2.3-1.9 4.3-4.3 4.3h-23.4c-2.4 0-4.3-1.9-4.3-4.3v-15c0-2.3 1.9-4.3 4.3-4.3h3.7l.8-2.3c.4-1.1 1.7-2 2.9-2h8.6c1.2 0 2.5.9 2.9 2l.8 2.4h3.7c2.4 0 4.3 1.9 4.3 4.3zm-8.6 7.5c0-4.1-3.3-7.5-7.5-7.5-4.1 0-7.5 3.4-7.5 7.5s3.3 7.5 7.5 7.5c4.2-.1 7.5-3.4 7.5-7.5z"></path></svg></span><span style="display:inline-block;padding:2px 3px;">Rob Potter</span></a>
-
-::::::::::::
+::: {.image-credit .unsplash}
+[![](../styles/credit-camera.svg){aria-hidden="true"} Rob Potter on Unsplash](https://unsplash.com/@robpotter?utm_medium=referral&utm_campaign=photographer-credit&utm_content=creditBadge){target="_blank" rel="noopener noreferrer"}
+:::
 
 
 
@@ -368,22 +364,6 @@ gam(Temperature ~ s(Year, k = 10), data = gtemp, method = "REML")
 
 ---
 
-
-
-## Your turn {#slide-24 .center .inverse .subsection background-color="#025196"}
-
-
----
-
-
-## Exercise {#slide-25}
-
-Open the [interactive temperature walkthrough](../tutorials/global-temperature-live.qmd) to fit the model in your browser and check your answers.
-
-For RStudio, use the [worked exercise](global-temperature.qmd) and its [Quarto source](global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}.
-
-
----
 
 
 ```{r smooth-fun-animation, results = FALSE, echo = FALSE}
@@ -851,11 +831,9 @@ In **mgcv**, default $k$ values are arbitrary &mdash; after choosing the model t
 
 ## Exercise {#slide-44}
 
-Complete the exercise at
+Open the [milk-yield walkthrough](../tutorials/milk-yield-live.qmd) and compare Wood's lactation curve with a GAM fitted to the same observations.
 
-<https://gavinsimpson.github.io/physalia-gam-course/day-2/milk-yield.html>
-
-You can also download the [`milk-yield.qmd`](https://github.com/gavinsimpson/physalia-gam-course/raw/refs/heads/main/day-2/milk-yield.qmd) and open it in RStudio
+For RStudio, use the [worked exercise](milk-yield.qmd) or [download its Quarto source](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}.
 
 
 ---

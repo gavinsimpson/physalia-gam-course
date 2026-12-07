@@ -13,29 +13,29 @@ knitr::opts_chunk$set(cache = TRUE, dev = "svglite", echo = TRUE, message = FALS
   warning = FALSE, fig.height = 6, fig.width = 1.777777 * 6)
 
 library("gridGraphics")
-library('here')
-library('mgcv')
-library('gratia')
-library('ggplot2')
-library('purrr')
-library('mvnfast')
+library("here")
+library("mgcv")
+library("gratia")
+library("ggplot2")
+library("purrr")
+library("mvnfast")
 library("tibble")
-library('patchwork')
-library('tidyr')
+library("patchwork")
+library("tidyr")
 library("knitr")
 library("viridis")
-library('readr')
-library('dplyr')
-library('gganimate')
+library("readr")
+library("dplyr")
+library("gganimate")
 library("marginaleffects")
 
 ## plot defaults
-theme_set(theme_bw(base_size = 16, base_family = 'Fira Sans'))
+theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 
 ## constants
 anim_width <- 1000
 anim_height <- anim_width / 1.77777777
-anim_dev <- 'png'
+anim_dev <- "png"
 anim_res <- 200
 ```
 
@@ -478,7 +478,7 @@ m |> plot_slopes(
 Two ways to fit smooth interactions
 
 1. Bivariate (or higher order) thin plate splines
-    * `s(x, z, bs = 'tp')`
+    * `s(x, z, bs = "tp")`
     * Isotropic; single smoothness parameter for the smooth
 	* Sensitive to scales of `x` and `z`
 2. Tensor product smooths
@@ -668,12 +668,12 @@ Multiple options for factor smooth interactions
 	* each has it's own smoothness parameter
 	* centred (no group means) so include factor as a fixed effect
 	* `y ~ f + s(x, by = f)`
-2. `bs = 'fs'` basis
+2. `bs = "fs"` basis
     * smooth function for each level of the function
 	* share a common smoothness parameter
 	* fully penalized; include group means
 	* closer to random effects
-	* `y ~ s(x, f, bs = 'fs')`
+	* `y ~ s(x, f, bs = "fs")`
 -->
 
 
@@ -971,7 +971,7 @@ m_gam  <- gam(travel ~ s(Rail, bs = "re"), data = Rail, method = "REML")
 
 ## Random effects {#slide-47}
 
-The random effect basis `bs = 're'` is not as computationally efficient as *nlme* or *lme4* for fitting
+The random effect basis `bs = "re"` is not as computationally efficient as *nlme* or *lme4* for fitting
 
 * complex random effects terms, or
 * random effects with many levels
@@ -1108,7 +1108,7 @@ p6 <- ggplot(data.frame(x = x2, y = y_binom),
              aes(x = x, y = y)) +
     geom_point() + labs(x = "x2", title = "Binomial")
 
-#plot_grid(p1, p3, p5, p2, p4, p6, ncol = 3, align = 'hv', axis = 'lrtb')
+#plot_grid(p1, p3, p5, p2, p4, p6, ncol = 3, align = "hv", axis = "lrtb")
 wrap_plots(p1, p3, p5, p2, p4, p6, ncol = 3)
 ```
 
@@ -1151,7 +1151,7 @@ wrap_plots(p1, p3, p5, p2, p4, p6, ncol = 3)
 ## Checking basis size {#slide-57}
 
 ```{r gam_check_norm1, fig.keep="none", include=TRUE,echo=TRUE, fig.width=11, fig.height = 5.5, fig.align="center"}
-norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = 'REML')
+norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = "REML")
 gam.check(norm_model_1)
 ```
 
@@ -1162,7 +1162,7 @@ gam.check(norm_model_1)
 ## Checking basis size {#slide-58}
 
 ```{r gam_check_norm2, fig.keep="none", include=TRUE, echo=TRUE, fig.width=15, fig.height = 5.5,fig.align="center"}
-norm_model_2 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 4), method = 'REML')
+norm_model_2 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 4), method = "REML")
 gam.check(norm_model_2)
 ```
 
@@ -1173,7 +1173,7 @@ gam.check(norm_model_2)
 ## Checking basis size {#slide-59}
 
 ```{r gam_check_norm3, fig.keep="none", include=TRUE, echo=TRUE}
-norm_model_3 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12),method = 'REML')
+norm_model_3 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12),method = "REML")
 gam.check(norm_model_3)
 ```
 
@@ -1189,7 +1189,7 @@ p1 <- draw(norm_model_1)
 p2 <- draw(norm_model_2)
 p3 <- draw(norm_model_3)
 
-## plot_grid(p1, p2, p3, nrow = 3, align = 'hv', axis = 'lrtb')
+## plot_grid(p1, p2, p3, nrow = 3, align = "hv", axis = "lrtb")
 wrap_plots(p1, p2, p3, nrow = 3)
 ```
 
@@ -1755,9 +1755,9 @@ But, cannot remove a term entirely from the model because the penalties used act
 
 - *shrinkage approach* via special bases for
     
-	- thin plate spline (default, `s(..., bs = 'ts')`),
+	- thin plate spline (default, `s(..., bs = "ts")`),
     
-	- cubic splines  (`s(..., bs = 'cs')`)
+	- cubic splines  (`s(..., bs = "cs")`)
 
 **double penalty** tends to works best, but applies to all smooths *and* doubles the number of smoothness parameters to estimate
 
@@ -1811,7 +1811,7 @@ dat <- dat %>% mutate(x4 = runif(n, 0, 1), x5 = runif(n, 0, 1),
 ```{r shrinkage-example-model-fit, echo = TRUE}
 b <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) +
              s(x4) + s(x5),
-         data = dat, family = poisson, method = 'REML',
+         data = dat, family = poisson, method = "REML",
          select = TRUE)
 ```
 
@@ -1829,7 +1829,7 @@ p3 <- ggplot(dat, aes(x = x2, y = f2)) + geom_line()
 p4 <- ggplot(dat, aes(x = x3, y = f3)) + geom_line()
 p5 <- ggplot(dat, aes(x = x4, y = f4)) + geom_line()
 p6 <- ggplot(dat, aes(x = x5, y = f5)) + geom_line()
-#plot_grid(p1, p2, p3, p4, p5, p6, ncol = 3, align = 'vh', labels = paste0('x', 1:6))
+#plot_grid(p1, p2, p3, p4, p5, p6, ncol = 3, align = "vh", labels = paste0("x", 1:6))
 p1 + p2 + p3 + p4 + p5 + p6 +
   plot_layout(ncol = 3) +
   plot_annotation(tag_levels = "1", tag_prefix = "x")
@@ -1859,7 +1859,7 @@ summary(b)
 
 ```{r shrinkage-example-plot, out.width = "95%", dependson=-1}
 #| fig-align: center
-draw(b, scales = 'fixed')
+draw(b, scales = "fixed")
 ```
 
 
@@ -1925,11 +1925,11 @@ knitr::include_graphics("resources/cross-validated.png")
 ```{r load-galveston}
 galveston <- read_csv(here::here("data", "galveston.csv")) |>
     mutate(datetime = as.POSIXct(paste(DATE, TIME),
-                                 format = '%m/%d/%y %H:%M', tz = "CST6CDT"),
+                                 format = "%m/%d/%y %H:%M", tz = "CST6CDT"),
            STATION_ID = factor(STATION_ID),
-           DoY = as.numeric(format(datetime, format = '%j')),
-           ToD = as.numeric(format(datetime, format = '%H')) +
-               (as.numeric(format(datetime, format = '%M')) / 60))
+           DoY = as.numeric(format(datetime, format = "%j")),
+           ToD = as.numeric(format(datetime, format = "%H")) +
+               (as.numeric(format(datetime, format = "%M")) / 60))
 galveston
 ```
 
@@ -2155,7 +2155,7 @@ fv <- fv |>
 
 ## Galveston Bay &mdash; plot {#slide-114}
 
-```{r galveston-full-predict-plot, fig.show = 'hide', fig.height = 10, fig.width = 1.777777*10}
+```{r galveston-full-predict-plot, fig.show = "hide", fig.height = 10, fig.width = 1.777777*10}
 plt <- ggplot(fv, aes(x = LONGITUDE, y = LATITUDE)) +
     geom_raster(aes(fill = .fitted)) + facet_wrap(~ YEAR, ncol = 12) +
     scale_fill_viridis_c(name = expression(degree*C), option = "plasma",
@@ -2183,7 +2183,7 @@ plt
 
 ## Galveston Bay &mdash; {#slide-116}
 
-```{r galveston-animation, echo = FALSE, results = 'hide'}
+```{r galveston-animation, echo = FALSE, results = "hide"}
 p <- ggplot(fv, aes(x = LONGITUDE, y = LATITUDE, frame = YEAR)) +
     geom_raster(aes(fill = .fitted)) +
     scale_fill_viridis_c(name = expression(degree*C), option = "plasma",
@@ -2199,7 +2199,7 @@ anim <- animate(anim,
                 nframes = 200, height = anim_height, width = anim_width,
                 res = 100, dev = anim_dev, units = "px")
 
-anim_save('./resources/galveston-animation.gif', anim)
+anim_save("./resources/galveston-animation.gif", anim)
 ```
 
 

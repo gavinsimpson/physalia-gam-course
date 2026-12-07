@@ -14,24 +14,24 @@ knitr::opts_chunk$set(cache = TRUE, dev = "svglite", echo = TRUE, message = FALS
                       fig.height = 6, fig.width = 1.777777 * 6)
 
 library("gridGraphics")
-library('here')
-library('mgcv')
-library('gratia')
-library('ggplot2')
-library('forcats')
-library('purrr')
-library('mvnfast')
+library("here")
+library("mgcv")
+library("gratia")
+library("ggplot2")
+library("forcats")
+library("purrr")
+library("mvnfast")
 library("tibble")
-library('patchwork')
-library('tidyr')
+library("patchwork")
+library("tidyr")
 library("knitr")
 library("viridis")
-library('readr')
-library('dplyr')
-library('sf')
+library("readr")
+library("dplyr")
+library("sf")
 
 ## plot defaults
-theme_set(theme_bw(base_size = 16, base_family = 'Fira Sans'))
+theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 
 ```
 
@@ -171,7 +171,7 @@ Use
 
 ```{r setup-confint-example, fig = TRUE, fig.width = 11, fig.height = 5.5, results = "hide", echo = FALSE}
 #| fig-align: center
-library(mgcv)
+library("mgcv")
 set.seed(0)
 ## fake some data...
 f1 <- function(x) {exp(2 * x)}
@@ -630,7 +630,7 @@ Just like shrinkage in mixed effects model
 
 ## Random effects {#slide-30}
 
-The random effect basis `bs = 're'` is not as computationally efficient as *nlme* or *lme4* for fitting
+The random effect basis `bs = "re"` is not as computationally efficient as *nlme* or *lme4* for fitting
 
 * complex random effects terms, or
 * random effects with many levels
@@ -973,7 +973,7 @@ draw(m_rich)
 
 ```{r biom-space-time-plot, fig.height=8, fig.width=15, echo=FALSE, dev="png", dpi = 300}
 #| fig-align: center
-library('sf')
+library("sf")
 coast <- read_sf(here("data", "nl_coast.shp"))
 ggplot(shrimp) +
   geom_point(aes(x = long, y = lat, size = shrimp), alpha = 0.5) +
@@ -988,7 +988,7 @@ ggplot(shrimp) +
 
 ```{r fit-shrimp-space-time}
 m_spt <- gam(shrimp ~ te(x, y, year, d = c(2,1),
-                         bs = c('tp', 'cr'), k = c(20, 5)),
+                         bs = c("tp", "cr"), k = c(20, 5)),
              data = shrimp,
              family = tw(),
              method = "REML")
@@ -1016,7 +1016,7 @@ Provide `newdata` with a data frame of values of covariates
 
 ```{r predict-newdata}
 new_year <- with(shrimp, tibble(year = seq(min(year), max(year), length.out = 100)))
-pred <- predict(m_rich, newdata = new_year, se.fit = TRUE, type = 'link')
+pred <- predict(m_rich, newdata = new_year, se.fit = TRUE, type = "link")
 pred <- bind_cols(new_year, as_tibble(as.data.frame(pred)))
 pred
 ```
@@ -1370,7 +1370,7 @@ We get $\boldsymbol{X}_p$ using the `predict()` method with `type = "lpmatrix"`
 
 ```{r richness-xp-matrix, dependson=-1}
 new_year <- with(shrimp, tibble(year = evenly(year, n = 100)))
-Xp <- predict(m_rich, newdata = new_year, type = 'lpmatrix')
+Xp <- predict(m_rich, newdata = new_year, type = "lpmatrix")
 dim(Xp)
 ```
 
@@ -1419,10 +1419,10 @@ Result is a matrix where each row is a set of new model parameters, each consist
 
 Form $\boldsymbol{\hat{\eta}}_p$, the posterior draws for the smooth
 
-```{r richness-posterior-draws, fig.height = 5, fig.show = 'hide', dependson=-1}
+```{r richness-posterior-draws, fig.height = 5, fig.show = "hide", dependson=-1}
 sm_draws <- Xp %*% t(beta_sim)
 dim(sm_draws)
-matplot(sm_draws, type = 'l')
+matplot(sm_draws, type = "l")
 ```
 
 A bit of rearranging is needed to plot with `ggplot()`
@@ -1433,7 +1433,7 @@ A bit of rearranging is needed to plot with `ggplot()`
 
 ::::::::::: {.column width="50%"}
 
-```{r richness-posterior-draws-reuse-2, fig.height = 5, fig.width = 5, echo = FALSE, results = 'hide', ref.label="richness-posterior-draws", purl=FALSE}
+```{r richness-posterior-draws-reuse-2, fig.height = 5, fig.width = 5, echo = FALSE, results = "hide", ref.label="richness-posterior-draws", purl=FALSE}
 #| fig-align: center
 ```
 

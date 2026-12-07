@@ -16,11 +16,13 @@ project:
     - day-5/index.qmd
     - day-1/belgium.qmd
     - day-1/belgium-solutions.qmd
+    - tutorials/belgium-aids-live.qmd
     - day-1/heart-attack.qmd
     - day-1/heart-attack-solutions.qmd
     - day-2/global-temperature.qmd
     - tutorials/global-temperature-live.qmd
     - day-2/milk-yield.qmd
+    - tutorials/milk-yield-live.qmd
     - day-4/chick-weights.qmd
   resources:
     - styles/fonts/

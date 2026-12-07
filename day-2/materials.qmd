@@ -10,10 +10,9 @@ We'll look at how splines work, how GAMs select smoothness to avoid overfitting,
 
 ## Exercises
 
-- [Interactive global temperature walkthrough](../tutorials/global-temperature-live.qmd) — fit the model in your browser and check your answers.
+Open the [milk-yield walkthrough](../tutorials/milk-yield-live.qmd) to compare Wood's lactation curve with a smooth of week. Fit both models in your browser and see how well each describes one cow's daily milk fat yield (kg/day) over 35 weeks.
 
-- [Global temperature](global-temperature.qmd) · [Download .qmd](global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}
-- [Milk yield](milk-yield.qmd) · [Download .qmd](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}
+For RStudio, see the [worked exercise](milk-yield.qmd) or [download its Quarto source](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}.
 
 ## R examples
 

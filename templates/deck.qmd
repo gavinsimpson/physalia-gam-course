@@ -9,7 +9,7 @@ format: revealjs
 ```{r setup, include=FALSE}
 source(here::here("scripts", "plot-setup.R"))
 knitr::opts_chunk$set(dev = "svglite", echo = TRUE)
-library(mgcv)
+library("mgcv")
 ```
 
 ## A stable slide title {#example}

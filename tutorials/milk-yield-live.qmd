@@ -1,0 +1,264 @@
+---
+title: "Modelling a lactation curve"
+subtitle: "When does milk fat yield peak?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  packages: [mgcv, gratia, dplyr, ggplot2]
+  cell-options:
+    envir: lactation
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: milk-walkthrough-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+For 35 weeks, researchers recorded one cow's milk fat yield. Each observation is the average weight of fat she produced per day that week, in kg/day. When did production peak, and how quickly did it fall towards the end of lactation? You'll compare Wood's lactation curve with a GAM that learns the shape from the observations. The data come from Table 1 of [Henderson & McCulloch (1990), *Transform or Link?*](https://ecommons.cornell.edu/server/api/core/bitstreams/285223da-0e1d-44c9-bb60-2122e3135b55/content#page=4).
+
+Work down the page. Replace each `______` with R code and select **Run Code**. Each exercise has a hint. Use the output to choose an answer, then select **Submit Answer** for feedback or **Try Again** to revise it. If you reload the page, run the completed cells in order to recreate your R objects.
+
+## Find the observed peak
+
+The 35 observations are already in the code. Put week on the horizontal axis and milk fat yield on the vertical axis. Then use `slice_max()` to print the row with the largest yield.
+
+```{webr}
+#| exercise: milk-observed
+#| id: milk-observed
+library("mgcv")
+library("gratia")
+library("dplyr")
+library("ggplot2")
+
+lactation <- tibble(
+  week = 1:35,
+  fat = c(
+    0.31, 0.39, 0.50, 0.58, 0.59, 0.64, 0.68, 0.66, 0.67, 0.70,
+    0.72, 0.68, 0.65, 0.64, 0.57, 0.48, 0.46, 0.45, 0.31, 0.33,
+    0.36, 0.30, 0.26, 0.34, 0.29, 0.31, 0.29, 0.20, 0.15, 0.18,
+    0.11, 0.07, 0.06, 0.01, 0.01
+  )
+)
+
+ggplot(lactation, aes(x = week, y = ______)) +
+  geom_point() +
+  labs(x = "Week of lactation", y = "Milk fat yield (kg/day)")
+
+lactation |>
+  slice_max(order_by = ______, n = 1)
+```
+
+::: {.callout-note collapse="true" title="How to read the plot and its peak row"}
+Each point represents one week. In `aes()`, the column mapped to `x` sets its horizontal position and the column mapped to `y` sets its height. The pipe (`|>`) passes the same table to `slice_max()`, which keeps the whole row for the highest point so you can read off its week.
+:::
+
+::: {.hint exercise="milk-observed"}
+The column `fat` contains the measurements. Use it both for the height of each point and to rank the observations.
+:::
+
+```{r}
+#| label: milk-observed-question
+#| echo: false
+learnr2::question(
+  "What did the cow produce during the week with the highest recorded yield?",
+  learnr2::answer("An average of 0.68 kg of milk fat per day in week 7."),
+  learnr2::answer("An average of 0.72 kg of milk fat per day in week 11.", correct = TRUE),
+  learnr2::answer("A total of 0.72 kg of milk fat over all of week 11."),
+  correct = "The highest point is at week 11. Its height, 0.72 kg/day, is the daily average for that week.",
+  incorrect = "Read week and fat from the same row of the printed table. Check the units on the vertical axis.",
+  allow_retry = TRUE
+)
+```
+
+## Fit Wood's lactation curve
+
+Wood's model describes the log of mean daily yield as a function of two terms, $\log(\mathrm{week})$ and $\mathrm{week}$. Those terms allow the curve to rise and then fall. Fit this GLM with `mgcv::gam()`, a Tweedie family with a log link, and maximum likelihood (`"ML"`). Keep the measured yield, `fat`, on the left of the formula.
+
+Use **gratia** to estimate mean yield at the 35 observed weeks. Choose the scale that gives the result in kg/day and compare the first fitted value with the first observation.
+
+```{webr}
+#| exercise: milk-wood
+#| id: milk-wood
+m_glm <- gam(
+  fat ~ ______(week) + week,
+  data = lactation,
+  family = tw(link = "log"),
+  method = "ML"
+)
+
+weeks <- lactation |> select(week)
+wood_fit <- fitted_values(m_glm, data = weeks, scale = "______")
+
+wood_fit |> select(week, .fitted) |> slice_head(n = 1)
+lactation |> slice_head(n = 1)
+```
+
+::: {.hint exercise="milk-wood"}
+Use `log(week)` alongside `week`. In `fitted_values()`, choose `"response"` to undo the link and return mean yields in the original units.
+:::
+
+```{r}
+#| label: milk-wood-question
+#| echo: false
+learnr2::question(
+  "How does Wood's curve fit the first week?",
+  learnr2::answer("It fits the observation exactly because the curve includes an intercept."),
+  learnr2::answer("It overestimates yield, fitting about 0.31 kg/day when 0.22 was observed."),
+  learnr2::answer("It underestimates yield, fitting about 0.22 kg/day when 0.31 was observed.", correct = TRUE),
+  correct = "The first table gives the fitted mean and the second gives the observation. The point for week 1 sits about 0.09 kg/day above Wood's curve.",
+  incorrect = "Compare .fitted from wood_fit with fat from lactation. Both quantities are in kg/day.",
+  allow_retry = TRUE
+)
+```
+
+## Let the shape vary with week
+
+Replace both of Wood's terms with one smooth of week. Keep the same response, family, link and fitting method. Use `edf()` to extract the effective degrees of freedom for the smooth and `draw()` to see its shape.
+
+```{webr}
+#| exercise: milk-smooth
+#| id: milk-smooth
+m_gam <- gam(
+  fat ~ ______(week),
+  data = lactation,
+  family = tw(link = "log"),
+  method = "ML"
+)
+
+m_gam |> edf()
+m_gam |> draw()
+```
+
+::: {.hint exercise="milk-smooth"}
+In an **mgcv** formula, `s(week)` estimates a smooth function of week. In the **gratia** plot, zero marks the centred smooth's reference level on the log scale.
+:::
+
+```{r}
+#| label: milk-smooth-question
+#| echo: false
+learnr2::question(
+  "What do the EDF and the smooth plot tell you?",
+  learnr2::answer("The EDF is about 8. The effect bends over the course of lactation, and its height is a contribution to log mean yield.", correct = TRUE),
+  learnr2::answer("The EDF is about 8. The smooth estimates that yield peaked in week 8."),
+  learnr2::answer("The curve falls below zero in late lactation, so the model predicts negative milk fat yields."),
+  correct = "The EDF describes the flexibility used by the smooth. To read yields in kg/day, include the intercept and apply the inverse link. The next exercise does this with fitted_values().",
+  incorrect = "Read .edf as a measure of flexibility. Then check the vertical axis of draw(), which shows the smooth after centring.",
+  allow_retry = TRUE
+)
+```
+
+## Locate the two fitted peaks
+
+The plot from `draw()` showed the centred effect of week. Use **gratia**'s `fitted_values()` to turn the full GAM, including its intercept, into estimates of mean daily yield.
+
+Complete the call using the same 35 weeks you supplied to Wood's model in Section 2. Which table should you pass to `data`? Which `scale` gives you kg/day? Use the fitted mean to rank the weeks within each model. When you run the code, the first table shows three rows of GAM predictions and the second shows the two peaks.
+
+```{webr}
+#| exercise: milk-peaks
+#| id: milk-fitted-values
+gam_fit <- fitted_values(
+  m_gam,
+  data = ______,
+  scale = "______"
+)
+
+gam_fit |> slice_head(n = 3)
+
+fits <- bind_rows(Wood = wood_fit, GAM = gam_fit, .id = "model")
+
+fits |>
+  group_by(model) |>
+  slice_max(order_by = ______, n = 1) |>
+  ungroup() |>
+  select(model, week, .fitted)
+```
+
+::: {.callout-note collapse="true" title="What does fitted_values() return?"}
+Each row of `data` specifies a week at which to predict. For this GAM, `scale = "link"` gives the intercept plus the smooth, or log mean yield. With `scale = "response"`, **gratia** exponentiates that sum to give mean yield in kg/day. The result is in `.fitted`. The columns `.lower_ci` and `.upper_ci` give the confidence limits you'll plot next.
+:::
+
+::: {.hint exercise="milk-peaks"}
+Reuse `data = weeks` and `scale = "response"` from the call that created `wood_fit`. After `group_by(model)`, use `slice_max()` to find the largest `.fitted` value in each group.
+:::
+
+```{r}
+#| label: milk-fitted-peaks-question
+#| echo: false
+learnr2::question(
+  "Among the 35 observed weeks, when does each model peak and what mean daily yield does it estimate then?",
+  learnr2::answer("Wood peaks in week 11 at 0.69 kg/day and the GAM in week 8 at 0.72 kg/day."),
+  learnr2::answer("Wood peaks in week 8 at 0.72 kg/day and the GAM in week 11 at 0.69 kg/day.", correct = TRUE),
+  learnr2::answer("Wood peaks in week 8 at 0.72 kg/day and the GAM in week 11 at −0.37 kg/day."),
+  correct = "The GAM peaks three weeks later than Wood's curve. Its peak week matches the observed peak, although its estimated mean of 0.69 kg/day is a little lower than the recorded 0.72 kg/day.",
+  incorrect = "Read week and .fitted together in each model's row. If the GAM estimate is negative, check the scale you passed to fitted_values().",
+  allow_retry = TRUE
+)
+```
+
+## Compare the end of lactation
+
+Overlay the fitted curves, their pointwise 95% confidence intervals for mean yield, and the 35 observations. Use the interval columns from `fitted_values()` for the edges of the ribbons. Follow the curves from week 30 to week 35, then use the table below the plot to check your reading of the final week.
+
+```{webr}
+#| exercise: milk-late
+#| id: milk-late
+ggplot(fits, aes(x = week)) +
+  geom_ribbon(
+    aes(ymin = ______, ymax = ______, fill = model),
+    alpha = 0.18, colour = NA
+  ) +
+  geom_line(aes(y = .fitted, colour = model, linetype = model)) +
+  geom_point(data = lactation, aes(y = fat)) +
+  labs(
+    x = "Week of lactation", y = "Milk fat yield (kg/day)",
+    colour = "Model", linetype = "Model", fill = "Model"
+  )
+
+fits |>
+  filter(week == 35) |>
+  left_join(lactation, by = "week") |>
+  select(model, week, fat, .fitted)
+```
+
+::: {.callout-note collapse="true" title="How to read the ribbons"}
+Each ribbon shows uncertainty about one fitted curve. At a given week, its edges are the lower and upper confidence limits for **mean** daily yield under that model. An observed weekly average can fall outside those limits. To see which curve comes closer to an observation, compare the point with each line.
+:::
+
+::: {.hint exercise="milk-late"}
+Map `.lower_ci` to `ymin` and `.upper_ci` to `ymax`. The point layer uses the measurements in `lactation`. In the table, `left_join()` puts the observed yield beside each model's fitted mean for the same week.
+:::
+
+```{r}
+#| label: milk-late-question
+#| echo: false
+learnr2::question(
+  "Which curve better describes the final decline for this cow?",
+  learnr2::answer("Wood's curve. It is closer to the points in weeks 34 and 35 because it peaked earlier."),
+  learnr2::answer("They describe it equally well. They give almost the same fitted mean in week 30."),
+  learnr2::answer("The GAM. The curves are close in week 30, then the GAM falls more steeply and finishes closer to the observed yield.", correct = TRUE),
+  correct = "In week 35 the cow averaged 0.010 kg/day. The GAM estimates about 0.016 kg/day and Wood's curve about 0.085 kg/day. Their similar estimates in week 30 conceal a real difference in the shapes they can fit over the final weeks.",
+  incorrect = "Locate the last two points and follow each line towards them. In the table, compare the distance between fat and .fitted for each model.",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: milk-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "milk-yield")
+```
+
+The [worked RStudio exercise](../day-2/milk-yield.qmd) includes both model formulas and a comparison plot.

@@ -87,7 +87,7 @@ The `rug = FALSE` turns off the rug plot on the x axis.
 
 It is often useful to plot predictions from the model on the response scale. This is less important for Gaussian models, but even there, the plot we just produced shows the smooth centred about the overall model constant (the intercept).
 
-To plot the fitted function we can follow the recipe from yesterday
+To plot the fitted function on the response scale, we can follow these steps.
 
 1. generate data to predict at,
 2. predict from the model,

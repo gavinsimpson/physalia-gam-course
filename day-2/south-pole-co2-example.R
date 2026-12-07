@@ -80,5 +80,5 @@ fv2 <- fitted_values(m2_co2, data = new_df, scale = "response")
 fv2 |>
 ggplot(aes(x = c.month, y = .fitted)) +
   geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), alpha = 0.2) +
-  geom_line(data = south, aes(c.month, co2), col = 'red') +
+  geom_line(data = south, aes(c.month, co2), col = "red") +
   geom_line(alpha = 0.4)

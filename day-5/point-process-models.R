@@ -164,9 +164,9 @@ m_sm <- gam(pt / wt ~ s(elevation) + s(waterdist) + s(slopeangle) + heat +
   slopetype + vegetation + s(x, y, bs = "gp", k = 400, m = c(3, opt_min)),
 data = dat, family = poisson(), weights = wt, method = "REML")
 
-info_crit <- function(x){c(‘GAM criterion‘=ifelse(is.null(x$gcv.ubre),NA,x$gcv.ubre),
+info_crit <- function(x){c("GAM criterion"=ifelse(is.null(x$gcv.ubre),NA,x$gcv.ubre),
 logLik = logLik(x), AIC = AIC(x), BIC = AIC(x, k = log(sum(dat$pt))))}
 
-data.frame(‘IPP Linear‘=info_crit(m_ipp), ‘IPP Poly‘=info_crit(m_ipp_poly),
-‘IPP Smoooth‘=info_crit(m_ipp_sm), ‘LGCP Linear‘ = info_crit(m),
-‘LGCP Poly‘ = info_crit(m_poly), ‘LGCP Smoooth‘ = info_crit(m_sm))
+data.frame("IPP Linear"=info_crit(m_ipp), "IPP Poly"=info_crit(m_ipp_poly),
+"IPP Smoooth"=info_crit(m_ipp_sm), "LGCP Linear" = info_crit(m),
+"LGCP Poly" = info_crit(m_poly), "LGCP Smoooth" = info_crit(m_sm))
