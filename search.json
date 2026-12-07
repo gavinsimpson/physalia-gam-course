@@ -203,11 +203,18 @@
     "text": "Open slides · Download slide code (.R)\nWe’ll recap generalised linear models and fit our first GAM in R."
   },
   {
-    "objectID": "day-1/materials.html#exercises",
-    "href": "day-1/materials.html#exercises",
+    "objectID": "day-1/materials.html#walkthroughs",
+    "href": "day-1/materials.html#walkthroughs",
     "title": "Day 1 · Monday",
-    "section": "Exercises",
-    "text": "Exercises\n\nFit your first GAM (25 minutes)\nOpen the Global temperature record walkthrough. Fit a GAM in your browser, estimate how much the Northern Hemisphere warmed over the record, and interpret the uncertainty in the trend. Each section gives feedback on your answer.\nFor RStudio, see the worked example or download its Quarto source.\n\n\nGLM practice\nOpen the AIDS cases in Belgium walkthrough to fit a Poisson GLM in your browser. Start with a linear effect of time, then add a quadratic term and compare the two fitted trends with the annual counts.\n\n\n\nExercise\nQuarto source\nSolutions\n\n\n\n\nAIDS cases in Belgium\nExercise .qmd\nView solutions · Solutions .qmd\n\n\nHeart attack patients\nExercise .qmd\nView solutions · Solutions .qmd"
+    "section": "Walkthroughs",
+    "text": "Walkthroughs\n\nFit a Poisson GLM\nOpen the AIDS cases in Belgium walkthrough to fit a Poisson GLM in your browser. Start with a linear effect of time, then add a quadratic term and compare the two fitted trends with the annual counts.\nFor RStudio, see the exercise and solutions, or download the Quarto source for the exercise and solutions.\n\n\nFit your first GAM (25 minutes)\nOpen the Global temperature record walkthrough. Fit a GAM in your browser, estimate how much the Northern Hemisphere warmed over the record, and interpret the uncertainty in the trend. Each section gives feedback on your answer.\nFor RStudio, see the worked example or download its Quarto source."
+  },
+  {
+    "objectID": "day-1/materials.html#further-glm-practice",
+    "href": "day-1/materials.html#further-glm-practice",
+    "title": "Day 1 · Monday",
+    "section": "Further GLM practice",
+    "text": "Further GLM practice\n\n\n\nExercise\nQuarto source\nSolutions\n\n\n\n\nHeart attack patients\nExercise .qmd\nView solutions · Solutions .qmd"
   },
   {
     "objectID": "day-1/materials.html#r-examples",
