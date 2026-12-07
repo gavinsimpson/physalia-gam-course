@@ -12,7 +12,7 @@ $code-block-font-size: .65em;
 /*-- scss:rules --*/
 .reveal .slides { text-align: left; }
 .reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
-.reveal .slides :is(h1, h2, h3, h4, h5, h6) code { color: #e83e8c; }
+.reveal .slides code:not(pre code) { color: #e83e8c; }
 .reveal .inverse { color: white; }
 .reveal .inverse :is(h1, h2, h3), .reveal .inverse a { color: $course-gold; }
 .reveal #title-slide { text-align: left; }
