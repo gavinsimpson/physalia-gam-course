@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-html/tabby.min.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-bfab7a599fae98b034a63943fa64fa68.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
+
+  <meta name="author" content="Gavin Simpson">
+  <title>GAMs with R – Generalized Additive Models</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/reveal.css">
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+      }
+    pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+    div.sourceCode
+      { color: #f8f8f2; background-color: #282a36; }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span { color: #f8f8f2; } /* Normal */
+    code span.al { color: #ff5555; font-weight: bold; } /* Alert */
+    code span.an { color: #ff79c6; } /* Annotation */
+    code span.at { color: #ff79c6; } /* Attribute */
+    code span.bn { color: #bd93f9; } /* BaseN */
+    code span.bu { color: #8be9fd; } /* BuiltIn */
+    code span.cf { color: #ff79c6; } /* ControlFlow */
+    code span.ch { color: #f1fa8c; } /* Char */
+    code span.cn { color: #bd93f9; font-weight: bold; } /* Constant */
+    code span.co { color: #6272a4; } /* Comment */
+    code span.cv { color: #8be9fd; } /* CommentVar */
+    code span.do { color: #ffb86c; } /* Documentation */
+    code span.dt { color: #8be9fd; font-style: italic; } /* DataType */
+    code span.dv { color: #bd93f9; } /* DecVal */
+    code span.er { color: #ff5555; text-decoration: underline; } /* Error */
+    code span.ex { color: #8be9fd; } /* Extension */
+    code span.fl { color: #bd93f9; } /* Float */
+    code span.fu { color: #50fa7b; } /* Function */
+    code span.im { color: #ff79c6; } /* Import */
+    code span.in { color: #f1fa8c; } /* Information */
+    code span.kw { color: #ff79c6; } /* Keyword */
+    code span.op { color: #f8f8f2; } /* Operator */
+    code span.ot { color: #50fa7b; } /* Other */
+    code span.pp { color: #ff79c6; } /* Preprocessor */
+    code span.re { color: #8be9fd; } /* RegionMarker */
+    code span.sc { color: #ff79c6; } /* SpecialChar */
+    code span.ss { color: #f1fa8c; } /* SpecialString */
+    code span.st { color: #f1fa8c; } /* String */
+    code span.va { color: #8be9fd; } /* Variable */
+    code span.vs { color: #f1fa8c; } /* VerbatimString */
+    code span.wa { color: #ff5555; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/theme/quarto-cc8baa810588df8eb8b00fe528f81d09.css">
+  <link rel="stylesheet" href="../styles/fonts.css">
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+  <link href="../site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode {
+      margin: 0;
+      overflow: auto;
+    }
+    .reveal div.hanging-indent {
+      margin-left: 1em;
+      text-indent: -1em;
+    }
+    .reveal .slide:not(.center) {
+      height: 100%;
+    }
+    .reveal .slide.scrollable {
+      overflow-y: auto;
+    }
+    .reveal .footnotes {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .reveal .slide .absolute {
+      position: absolute;
+      display: block;
+    }
+    .reveal .footnotes ol {
+      counter-reset: ol;
+      list-style-type: none; 
+      margin-left: 0;
+    }
+    .reveal .footnotes ol li:before {
+      counter-increment: ol;
+      content: counter(ol) ". "; 
+    }
+    .reveal .footnotes ol li > p:first-child {
+      display: inline-block;
+    }
+    .reveal .slide ul,
+    .reveal .slide ol {
+      margin-bottom: 0.5em;
+    }
+    .reveal .slide ul li,
+    .reveal .slide ol li {
+      margin-top: 0.4em;
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide ul[role="tablist"] li {
+      margin-bottom: 0;
+    }
+    .reveal .slide ul li > *:first-child,
+    .reveal .slide ol li > *:first-child {
+      margin-block-start: 0;
+    }
+    .reveal .slide ul li > *:last-child,
+    .reveal .slide ol li > *:last-child {
+      margin-block-end: 0;
+    }
+    .reveal .slide .columns:nth-child(3) {
+      margin-block-start: 0.8em;
+    }
+    .reveal blockquote {
+      box-shadow: none;
+    }
+    .reveal .tippy-content>* {
+      margin-top: 0.2em;
+      margin-bottom: 0.7em;
+    }
+    .reveal .tippy-content>*:last-child {
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide > img.stretch.quarto-figure-center,
+    .reveal .slide > img.r-stretch.quarto-figure-center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-left,
+    .reveal .slide > img.r-stretch.quarto-figure-left  {
+      display: block;
+      margin-left: 0;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-right,
+    .reveal .slide > img.r-stretch.quarto-figure-right  {
+      display: block;
+      margin-left: auto;
+      margin-right: 0; 
+    }
+  </style>
+</head>
+<body class="quarto-light">
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide" class="inverse center" data-background-color="#025196">
+  <h1 class="title">Generalized Additive Models</h1>
+  <p class="subtitle">Session 2 · a data-driven approach to estimating regression models</p>
+
+<div class="quarto-title-authors">
+<div class="quarto-title-author">
+<div class="quarto-title-author-name">
+Gavin Simpson
+</div>
+        <p class="quarto-title-affiliation">
+            Department of Animal &amp; Veterinary Sciences · Aarhus University
+          </p>
+    </div>
+</div>
+
+</section>
+<section id="slide-1" class="slide level2 inverse center big-subsection" data-background-color="#025196">
+<h2>Welcome</h2>
+</section>
+<section id="slide-2" class="slide level2">
+<h2>Logistics</h2>
+<h3 id="slides">Slides</h3>
+<p>Slidedeck: <a href="https://bit.ly/physalia-gam-2">bit.ly/physalia-gam-2</a></p>
+<p>Sources: <a href="https://bit.ly/physalia-gam">bit.ly/physalia-gam</a></p>
+</section>
+<section id="slide-3" class="slide level2">
+<h2>Today’s topics</h2>
+<ul>
+<li><p>How do GAMs work?</p></li>
+<li><p>What are splines?</p></li>
+<li><p>How do GAMs learn from data without overfitting?</p></li>
+</ul>
+</section>
+<section id="slide-4" class="slide level2 inverse center huge-subsection" data-background-color="#025196">
+<h2>GAMs</h2>
+</section>
+<section id="slide-5" class="slide level2 inverse center subsection" data-background-color="#025196">
+<h2>Motivating example</h2>
+</section>
+<section id="slide-6" class="slide level2">
+<h2>HadCRUT4 time series</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrut-temp-example-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Hadley Centre NH temperature record ensemble</p>
+<p>How would you model the trend in these data?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-7" class="slide level2">
+<h2>(Generalized) Linear Models</h2>
+<p><span class="math display">y_i \sim \mathcal{N}(\mu_i, \sigma^2)</span></p>
+<p><span class="math display">\mu_i = \beta_0 + \beta_1 \mathtt{year}_{i} + \beta_2 \mathtt{year}^2_{i} + \cdots + \beta_j \mathtt{year}^j_{i}</span></p>
+<p>Assumptions</p>
+<ol type="1">
+<li>linear effects of covariates are good approximation of the true effects</li>
+<li>conditional on the values of covariates, <span class="math inline">y_i | \mathbf{X} \sim \mathcal{N}(\mu_i, \sigma^2)</span></li>
+<li>this implies all observations have the same <em>variance</em></li>
+<li><span class="math inline">y_i | \mathbf{X} = \mathbf{x}</span> are <em>independent</em></li>
+</ol>
+<p>An <strong>additive</strong> model addresses the first of these</p>
+</section>
+<section id="slide-8" class="slide level2 inverse center subsection" data-background-color="#025196">
+<h2>Why bother with anything more complex?</h2>
+</section>
+<section id="slide-9" class="slide level2">
+<h2>Is this linear?</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrut-temp-example-reuse-2-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-10" class="slide level2">
+<h2>Polynomials perhaps…</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrut-temp-polynomial-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-11" class="slide level2">
+<h2>Polynomials perhaps…</h2>
+<p>We can keep on adding ever more powers of <span class="math inline">\boldsymbol{x}</span> to the model — model selection problem</p>
+<p><strong>Runge phenomenon</strong> — oscillations at the edges of an interval — means simply moving to higher-order polynomials doesn’t always improve accuracy</p>
+</section>
+<section id="slide-12" class="slide level2 inverse center subsection" data-background-color="#025196">
+<h2>GAMs offer a solution</h2>
+</section>
+<section id="slide-13" class="slide level2">
+<h2>HadCRUT data set</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"readr"</span>)</span>
+<span id="cb1-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"dplyr"</span>)</span>
+<span id="cb1-3"><a aria-hidden="true" tabindex="-1"></a>URL <span class="ot">&lt;-</span>  here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"hadcrut4-annual.txt"</span>)</span>
+<span id="cb1-4"><a aria-hidden="true" tabindex="-1"></a>gtemp <span class="ot">&lt;-</span> <span class="fu">read_table</span>(</span>
+<span id="cb1-5"><a aria-hidden="true" tabindex="-1"></a>  URL, <span class="at">col_types =</span> <span class="st">"nnnnnnnnnnnn"</span>, <span class="at">col_names =</span> <span class="cn">FALSE</span></span>
+<span id="cb1-6"><a aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb1-7"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(<span class="fu">num_range</span>(<span class="st">"X"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb1-8"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">setNames</span>(<span class="at">nm =</span> <span class="fu">c</span>(<span class="st">"Year"</span>, <span class="st">"Temperature"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><a href="https://www.metoffice.gov.uk/hadobs/hadcrut4/data/current/series_format.html">File format</a></p>
+</section>
+<section id="slide-14" class="slide level2">
+<h2>HadCRUT data set</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a aria-hidden="true" tabindex="-1"></a>gtemp</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 172 × 2
+    Year Temperature
+   &lt;dbl&gt;       &lt;dbl&gt;
+ 1  1850      -0.336
+ 2  1851      -0.159
+ 3  1852      -0.107
+ 4  1853      -0.177
+ 5  1854      -0.071
+ 6  1855      -0.19 
+ 7  1856      -0.378
+ 8  1857      -0.405
+ 9  1858      -0.4  
+10  1859      -0.215
+# ℹ 162 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-15" class="slide level2">
+<h2>Fitting a GAM</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"mgcv"</span>)</span>
+<span id="cb4-2"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">gam</span>(Temperature <span class="sc">~</span> <span class="fu">s</span>(Year), <span class="at">data =</span> gtemp, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb4-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="smaller">
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Family: gaussian 
+Link function: identity 
+
+Formula:
+Temperature ~ s(Year)
+
+Parametric coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)  
+(Intercept) -0.020477   0.009731  -2.104   0.0369 *
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+          edf Ref.df     F p-value    
+s(Year) 7.837   8.65 145.1  &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =   0.88   Deviance explained = 88.6%
+-REML = -91.237  Scale est. = 0.016287  n = 172</code></pre>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-16" class="slide level2">
+<h2>Fitted GAM</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrtemp-plot-gam-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-17" class="slide level2 inverse center big-subsection" data-background-color="#025196">
+<h2>GAMs</h2>
+</section>
+<section id="slide-18" class="slide level2">
+<h2>Generalized Additive Models</h2>
+<p><br></p>
+<p><img data-src="resources/tradeoff-slider.png"></p>
+<div class="image-credit">
+<p>Source: <a href="https://noamross.github.io/gams-in-r-course/">GAMs in R by Noam Ross</a></p>
+</div>
+<aside class="notes">
+<p>GAMs are an intermediate-complexity model</p>
+<ul>
+<li>can learn from data without needing to be informed by the user</li>
+<li>remain interpretable because we can visualize the fitted features</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-19" class="slide level2">
+<h2>How is a GAM different?</h2>
+<p><span class="math display">\begin{align*}
+y_i &amp;\sim \mathcal{D}(\mu_i, \theta) \\
+\mathbb{E}(y_i) &amp;= \mu_i = g(\eta_i)^{-1}
+\end{align*}</span></p>
+<p>We model the mean of data as a sum of linear terms:</p>
+<p><span class="math display">\eta_i = \beta_0 +\sum_j \color{red}{ \beta_j x_{ji}}</span></p>
+<p>A GAM is a sum of <em>smooth functions</em> or <em>smooths</em></p>
+<p><span class="math display">\eta_i = \beta_0 + \sum_j \color{red}{f_j(x_{ji})}</span></p>
+</section>
+<section id="slide-20" class="slide level2">
+<h2>How did <code>gam()</code> <em>know</em>?</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrtemp-plot-gam-reuse-2-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-21" class="slide level2 inverse" data-background-image="./resources/rob-potter-398564.jpg" data-background-size="contain" data-background-color="#025196">
+<h2>What magic is this?</h2>
+<div class="image-credit unsplash">
+<p><a href="https://unsplash.com/@robpotter?utm_medium=referral&amp;utm_campaign=photographer-credit&amp;utm_content=creditBadge" target="_blank" rel="noopener noreferrer"><img data-src="../styles/credit-camera.svg" aria-hidden="true"> Rob Potter on Unsplash</a></p>
+</div>
+</section>
+<section id="slide-22" class="slide level2 inverse" data-background-image="resources/wiggly-things.png" data-background-size="contain" data-background-color="#025196">
+<h2></h2>
+</section>
+<section id="slide-23" class="slide level2">
+<h2>Fitting a GAM in R</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">gam</span>(</span>
+<span id="cb6-2"><a aria-hidden="true" tabindex="-1"></a>  y <span class="sc">~</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">te</span>(x3, x4), <span class="co"># formula describing model</span></span>
+<span id="cb6-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> my_data_frame,           <span class="co"># your data</span></span>
+<span id="cb6-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"REML"</span>,                <span class="co"># or "ML"</span></span>
+<span id="cb6-5"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> gaussian               <span class="co"># or something more exotic</span></span>
+<span id="cb6-6"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>s()</code> terms are smooths of one or more variables</p>
+<p><code>te()</code> terms are the smooth equivalent of <em>main effects + interactions</em></p>
+<p><span class="math display">\eta_i = \beta_0 + f(\mathtt{Year}_i)</span></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"mgcv"</span>)</span>
+<span id="cb7-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(Temperature <span class="sc">~</span> <span class="fu">s</span>(Year, <span class="at">k =</span> <span class="dv">10</span>), <span class="at">data =</span> gtemp, <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="slide-26" class="slide level2">
+<h2>Wiggly things</h2>
+<div class="center">
+<p><img data-src="resources/spline-anim.gif"></p>
+</div>
+<aside class="notes">
+<p>GAMs use splines to represent the non-linear relationships between covariates, here <code>x</code>, and the response variable on the <code>y</code> axis.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-27" class="slide level2">
+<h2>Basis expansions</h2>
+<p>In the polynomial models we used a polynomial basis expansion of <span class="math inline">\boldsymbol{x}</span></p>
+<ul>
+<li><span class="math inline">\boldsymbol{x}^0 = \boldsymbol{1}</span> — the model constant term</li>
+<li><span class="math inline">\boldsymbol{x}^1 = \boldsymbol{x}</span> — linear term</li>
+<li><span class="math inline">\boldsymbol{x}^2</span></li>
+<li><span class="math inline">\boldsymbol{x}^3</span></li>
+<li>…</li>
+</ul>
+</section>
+<section id="slide-28" class="slide level2">
+<h2>Splines</h2>
+<p>Splines are <em>functions</em> composed of simpler functions</p>
+<p>Simpler functions are <em>basis functions</em> &amp; the set of basis functions is a <em>basis</em></p>
+<p>When we model using splines, each basis function <span class="math inline">b_k</span> has a coefficient <span class="math inline">\beta_k</span></p>
+<p>Resultant spline is a the sum of these weighted basis functions, evaluated at the values of <span class="math inline">x</span></p>
+<p><span class="math display">s(x) = \sum_{k = 1}^K \beta_k b_k(x)</span></p>
+</section>
+<section id="slide-29" class="slide level2">
+<h2>Splines formed from basis functions</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/basis-functions-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Splines are built up from basis functions</p>
+<p>Here I’m showing a cubic regression spline basis with 10 knots/functions</p>
+<p>We weight each basis function to get a spline. Here all the basisi functions have the same weight so they would fit a horizontal line</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-30" class="slide level2">
+<h2>Weight basis functions ⇨ spline</h2>
+<div class="center">
+<p><img data-src="resources/basis-fun-anim.gif"></p>
+</div>
+<aside class="notes">
+<p>But if we choose different weights we get more wiggly spline</p>
+<p>Each of the splines I showed you earlier are all generated from the same basis functions but using different weights</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-31" class="slide level2">
+<h2>How do GAMs learn from data?</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/example-data-figure-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>How does this help us learn from data?</p>
+<p>Here I’m showing a simulated data set, where the data are drawn from the orange functions, with noise. We want to learn the orange function from the data</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-32" class="slide level2">
+<h2>Maximise penalised log-likelihood ⇨ β</h2>
+<div class="center">
+<p><img data-src="resources/gam-crs-animation.gif"></p>
+</div>
+<aside class="notes">
+<p>Fitting a GAM involves finding the weights for the basis functions that produce a spline that fits the data best, subject to some constraints</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="slide-33" class="slide level2 inverse center subsection" data-background-color="#025196">
+<h2>Avoid overfitting our sample</h2>
+</section>
+<section id="slide-34" class="slide level2 inverse center large-subsection" data-background-color="#025196">
+<h2>How wiggly?</h2>
+<p><span class="math display">
+\int_{\mathbb{R}} [f^{\prime\prime}]^2 dx = \boldsymbol{\beta}^{\mathsf{T}}\mathbf{S}\boldsymbol{\beta}
+</span></p>
+</section>
+<section id="slide-35" class="slide level2 inverse center large-subsection" data-background-color="#025196">
+<h2>Penalised fit</h2>
+<p><span class="math display">
+\mathcal{L}_p(\boldsymbol{\beta}) = \mathcal{L}(\boldsymbol{\beta}) - \frac{1}{2} \lambda\boldsymbol{\beta}^{\mathsf{T}}\mathbf{S}\boldsymbol{\beta}
+</span></p>
+</section>
+<section id="slide-36" class="slide level2">
+<h2>Wiggliness</h2>
+<p><span class="math display">\int_{\mathbb{R}} [f^{\prime\prime}]^2 dx = \boldsymbol{\beta}^{\mathsf{T}}\mathbf{S}\boldsymbol{\beta} = \large{W}</span></p>
+<p>(Wiggliness is 100% the right mathy word)</p>
+<p>We penalize wiggliness to avoid overfitting</p>
+</section>
+<section id="slide-37" class="slide level2">
+<h2>Making wiggliness matter</h2>
+<p><span class="math inline">W</span> measures <strong>wiggliness</strong></p>
+<p>(log) likelihood measures closeness to the data</p>
+<p>We use a <strong>smoothing parameter</strong> <span class="math inline">\lambda</span> to define the trade-off, to find the spline coefficients <span class="math inline">B_k</span> that maximize the <strong>penalized</strong> log-likelihood</p>
+<p><span class="math display">\mathcal{L}_p = \log(\text{Likelihood})  - \lambda W</span></p>
+</section>
+<section id="slide-38" class="slide level2">
+<h2>HadCRUT4 time series</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/hadcrut-temp-penalty-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-39" class="slide level2">
+<h2>Picking the right wiggliness</h2>
+<div class="column" style="width:50%;">
+<p>Two ways to think about how to optimize <span class="math inline">\lambda</span>:</p>
+<ul>
+<li>Predictive: Minimize out-of-sample error</li>
+<li>Bayesian: Put priors on our basis coefficients</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<p>Many methods: AIC, Mallow’s <span class="math inline">C_p</span>, GCV, ML, REML</p>
+<ul>
+<li><strong>Practically</strong>, use <strong>REML</strong>, because of numerical stability</li>
+<li>Hence <code>gam(..., method="REML")</code></li>
+</ul>
+</div><div class="center">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="./resources/remlgcv.png"></p>
+<figcaption>Animation of derivatives</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="slide-40" class="slide level2">
+<h2>Maximum allowed wiggliness</h2>
+<p>We set <strong>basis complexity</strong> or “size” <span class="math inline">k</span></p>
+<p>This is <em>maximum wigglyness</em>, can be thought of as number of small functions that make up a curve</p>
+<p>Once smoothing is applied, curves have fewer <strong>effective degrees of freedom (EDF)</strong></p>
+<p>EDF &lt; <span class="math inline">k</span></p>
+</section>
+<section id="slide-41" class="slide level2">
+<h2>Maximum allowed wiggliness</h2>
+<p><span class="math inline">k</span> must be <em>large enough</em>, the <span class="math inline">\lambda</span> penalty does the rest</p>
+<p><em>Large enough</em> — space of functions representable by the basis includes the true function or a close approximation to the true function</p>
+<p>Bigger <span class="math inline">k</span> increases computational cost</p>
+<p>In <strong>mgcv</strong>, default <span class="math inline">k</span> values are arbitrary — after choosing the model terms, this is the key user choice</p>
+<p><strong>Must be checked!</strong> — <code>k.check()</code></p>
+</section>
+<section id="slide-42" class="slide level2">
+<h2>GAM summary so far</h2>
+<ol type="1">
+<li><p>GAMs give us a framework to model flexible nonlinear relationships</p></li>
+<li><p>Use little functions (<strong>basis functions</strong>) to make big functions (<strong>smooths</strong>)</p></li>
+<li><p>Use a <strong>penalty</strong> to trade off wiggliness/generality</p></li>
+<li><p>Need to make sure your smooths are <strong>wiggly enough</strong></p></li>
+</ol>
+</section>
+<section id="slide-43" class="slide level2 center inverse subsection" data-background-color="#025196">
+<h2>Your turn</h2>
+</section>
+<section id="slide-44" class="slide level2">
+<h2>Exercise</h2>
+<p>Open the <a href="../tutorials/milk-yield-live.html">milk-yield walkthrough</a> and compare Wood’s lactation curve with a GAM fitted to the same observations.</p>
+<p>For RStudio, use the <a href="../day-2/milk-yield.html">worked exercise</a> or <a href="../day-2/milk-yield.qmd" download="milk-yield.qmd">download its Quarto source</a>.</p>
+</section>
+<section id="slide-45" class="slide level2 center inverse subsection" data-background-color="#025196">
+<h2>Example</h2>
+</section>
+<section id="slide-46" class="slide level2">
+<h2>Portugese larks</h2>
+<div class="columns">
+<div class="column" style="width:58.3333%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"here"</span>); <span class="fu">library</span>(<span class="st">"readr"</span>); <span class="fu">library</span>(<span class="st">"dplyr"</span>)</span>
+<span id="cb8-2"><a aria-hidden="true" tabindex="-1"></a>larks <span class="ot">&lt;-</span>  <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"larks.csv"</span>),</span>
+<span id="cb8-3"><a aria-hidden="true" tabindex="-1"></a>                   <span class="at">col_types =</span> <span class="st">"ccdddd"</span>)</span>
+<span id="cb8-4"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a aria-hidden="true" tabindex="-1"></a>larks <span class="ot">&lt;-</span> larks <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">crestlark =</span> <span class="fu">factor</span>(crestlark),</span>
+<span id="cb8-7"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">linnet =</span> <span class="fu">factor</span>(linnet),</span>
+<span id="cb8-8"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">e =</span> x <span class="sc">/</span> <span class="dv">1000</span>,</span>
+<span id="cb8-9"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">n =</span> y <span class="sc">/</span> <span class="dv">1000</span>)</span>
+<span id="cb8-10"><a aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(larks)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 8
+  QUADRICULA TET   crestlark linnet      x       y     e     n
+  &lt;chr&gt;      &lt;chr&gt; &lt;fct&gt;     &lt;fct&gt;   &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 NG56       E     &lt;NA&gt;      &lt;NA&gt;   551000 4669000   551  4669
+2 NG56       J     &lt;NA&gt;      &lt;NA&gt;   553000 4669000   553  4669
+3 NG56       P     &lt;NA&gt;      &lt;NA&gt;   555000 4669000   555  4669
+4 NG56       U     &lt;NA&gt;      &lt;NA&gt;   557000 4669000   557  4669
+5 NG56       Z     &lt;NA&gt;      &lt;NA&gt;   559000 4669000   559  4669
+6 NG66       E     &lt;NA&gt;      &lt;NA&gt;   561000 4669000   561  4669</code></pre>
+</div>
+</div>
+</div><div class="column" style="width:41.6667%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/birds-2-1.svg" class="quarto-figure quarto-figure-center" width="480"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+<section id="slide-47" class="slide level2">
+<h2>Portugese larks — binomial GAM</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a aria-hidden="true" tabindex="-1"></a>crest <span class="ot">&lt;-</span> <span class="fu">gam</span>(crestlark <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
+<span id="cb10-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> larks,</span>
+<span id="cb10-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">family =</span> binomial,</span>
+<span id="cb10-4"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><span class="math inline">f(e, n)</span> indicated by <code>s(e, n)</code> in the formula</p>
+<p>Isotropic thin plate spline</p>
+<p><code>k</code> sets size of basis dimension; upper limit on EDF</p>
+<p>Smoothness parameters estimated via REML</p>
+</div><div class="column" style="width:50%;">
+<div class="smaller">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(crest)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Family: binomial 
+Link function: logit 
+
+Formula:
+crestlark ~ s(e, n, k = 100)
+
+Parametric coefficients:
+            Estimate Std. Error z value Pr(&gt;|z|)    
+(Intercept) -2.24184    0.07785   -28.8   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+         edf Ref.df Chi.sq p-value    
+s(e,n) 74.04  86.46  857.3  &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =  0.234   Deviance explained = 25.9%
+-REML = 2499.8  Scale est. = 1         n = 6457</code></pre>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+<section id="slide-48" class="slide level2">
+<h2>Portugese larks — binomial GAM</h2>
+<p>Model checking with binary data is a pain — usual residuals look weird</p>
+<p>Alternatively, for some families, we can use Probability Integral Transform or Quantile residuals</p>
+<div class="column" style="width:50%;">
+<div class="smaller">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">residuals_linpred_plot</span>(crest, <span class="at">type =</span> <span class="st">"deviance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/model-check-larks-1-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:50%;">
+<div class="smaller">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">residuals_linpred_plot</span>(crest, <span class="at">type =</span> <span class="st">"quantile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/model-check-larks-2-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div><p>Also: DHARMa 📦</p>
+</section>
+<section id="slide-49" class="slide level2">
+<h2>Portugese larks — binomial GAM</h2>
+<p>Alternatively we can aggregate data at the <code>QUADRICULA</code> level &amp; fit a binomial count model</p>
+<div class="smaller">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a aria-hidden="true" tabindex="-1"></a>larks2 <span class="ot">&lt;-</span> larks <span class="sc">|&gt;</span></span>
+<span id="cb15-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">crestlark =</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(crestlark)),  <span class="co"># to numeric</span></span>
+<span id="cb15-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">linnet =</span> <span class="fu">as.numeric</span>(<span class="fu">as.character</span>(linnet)),</span>
+<span id="cb15-4"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">tet_n =</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(larks)),                      <span class="co"># counter for how many grid cells (tetrads) we sum</span></span>
+<span id="cb15-5"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">N =</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(larks)),                          <span class="co"># number of observations, 1 per row currently</span></span>
+<span id="cb15-6"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">N =</span> <span class="fu">if_else</span>(<span class="fu">is.na</span>(crestlark), <span class="cn">NA_real_</span>, N)) <span class="sc">|&gt;</span>   <span class="co"># set N to NA if observation taken</span></span>
+<span id="cb15-7"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(QUADRICULA) <span class="sc">|&gt;</span>                                 <span class="co"># group by the larger grid square</span></span>
+<span id="cb15-8"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(N, crestlark, linnet, tet_n, e, n),</span>
+<span id="cb15-9"><a aria-hidden="true" tabindex="-1"></a>                   <span class="sc">~</span> <span class="fu">sum</span>(., <span class="at">na.rm =</span> <span class="cn">TRUE</span>))) <span class="sc">|&gt;</span>            <span class="co"># sum all needed variables</span></span>
+<span id="cb15-10"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">e =</span> e <span class="sc">/</span> tet_n, <span class="at">n =</span> n <span class="sc">/</span> tet_n)                     <span class="co"># rescale to get avg E,N coords for QUADRICULA</span></span>
+<span id="cb15-11"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-12"><a aria-hidden="true" tabindex="-1"></a><span class="do">## fit binomial GAM</span></span>
+<span id="cb15-13"><a aria-hidden="true" tabindex="-1"></a>crest2 <span class="ot">&lt;-</span> <span class="fu">gam</span>(<span class="fu">cbind</span>(crestlark, N <span class="sc">-</span> crestlark) <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
+<span id="cb15-14"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">data =</span> larks2, <span class="at">family =</span> binomial, <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div>
+</section>
+<section id="slide-50" class="slide level2">
+<h2>Model checking</h2>
+<div class="column" style="width:50%;">
+<div class="smaller">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a aria-hidden="true" tabindex="-1"></a>crest3 <span class="ot">&lt;-</span> <span class="fu">gam</span>(<span class="fu">cbind</span>(crestlark, N <span class="sc">-</span> crestlark) <span class="sc">~</span></span>
+<span id="cb16-2"><a aria-hidden="true" tabindex="-1"></a>                <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
+<span id="cb16-3"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">data =</span> larks2, <span class="at">family =</span> quasibinomial,</span>
+<span id="cb16-4"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb16-5"><a aria-hidden="true" tabindex="-1"></a>crest3<span class="sc">$</span>scale <span class="co"># should be == 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1.729431</code></pre>
+</div>
+</div>
+</div>
+<p>Model residuals don’t look too bad</p>
+<p>Bands of points due to integers</p>
+<p>Some overdispersion — φ = 1.73</p>
+</div><div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">tibble</span>(<span class="at">Fitted =</span> <span class="fu">fitted</span>(crest2),</span>
+<span id="cb18-2"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">Resid =</span> <span class="fu">resid</span>(crest2)),</span>
+<span id="cb18-3"><a aria-hidden="true" tabindex="-1"></a>       <span class="fu">aes</span>(Fitted, Resid)) <span class="sc">+</span> <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/gam-check-aggregated-lark-1.svg" class="quarto-figure quarto-figure-center" width="432"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></section>
+<section id="slide-51" class="slide level2 inverse center subsection" data-background-color="#025196">
+<h2>South Pole CO<sub>2</sub></h2>
+<p>Can a GAM forecast the next three seasonal cycles? <a href="../tutorials/south-pole-co2-live.html">Try the South Pole CO₂ walkthrough</a>.</p>
+</section>
+<section id="slide-52" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub></h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"gratia"</span>); <span class="fu">library</span>(<span class="st">"readr"</span>); <span class="fu">library</span>(<span class="st">"here"</span>)</span>
+<span id="cb19-2"><a aria-hidden="true" tabindex="-1"></a>south <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"south_pole.csv"</span>), <span class="at">col_types =</span> <span class="st">"ddd"</span>)</span>
+<span id="cb19-3"><a aria-hidden="true" tabindex="-1"></a>south</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 507 × 3
+     co2 c.month month
+   &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;
+ 1   NA        1     1
+ 2   NA        2     2
+ 3   NA        3     3
+ 4   NA        4     4
+ 5   NA        5     5
+ 6  313.       6     6
+ 7   NA        7     7
+ 8   NA        8     8
+ 9  314.       9     9
+10   NA       10    10
+# ℹ 497 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-53" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub></h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(south, <span class="fu">aes</span>(<span class="at">x =</span> c.month, <span class="at">y =</span> co2)) <span class="sc">+</span> <span class="fu">geom_line</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/co2-example-2-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-54" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — fit naive GAM</h2>
+<div class="smaller">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a aria-hidden="true" tabindex="-1"></a>m_co2 <span class="ot">&lt;-</span> <span class="fu">gam</span>(co2 <span class="sc">~</span> <span class="fu">s</span>(c.month, <span class="at">k =</span> <span class="dv">300</span>, <span class="at">bs =</span> <span class="st">"cr"</span>), <span class="at">data =</span> south, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb22-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m_co2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Family: gaussian 
+Link function: identity 
+
+Formula:
+co2 ~ s(c.month, k = 300, bs = "cr")
+
+Parametric coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept) 3.382e+02  4.444e-03   76111   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+             edf Ref.df     F p-value    
+s(c.month) 205.3  241.4 44646  &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =      1   Deviance explained =  100%
+-REML = 36.492  Scale est. = 0.0084334  n = 427</code></pre>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-55" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — predict</h2>
+<p>Predict the next 36 months</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a aria-hidden="true" tabindex="-1"></a>new_df <span class="ot">&lt;-</span> <span class="fu">with</span>(south, <span class="fu">tibble</span>(<span class="at">c.month =</span> <span class="dv">1</span><span class="sc">:</span>(<span class="fu">nrow</span>(south) <span class="sc">+</span> <span class="dv">36</span>)))</span>
+<span id="cb24-2"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m_co2, <span class="at">data =</span> new_df, <span class="at">scale =</span> <span class="st">"response"</span>)</span>
+<span id="cb24-3"><a aria-hidden="true" tabindex="-1"></a>fv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 543 × 7
+    .row c.month .parameter .fitted    .se .lower_ci .upper_ci
+   &lt;int&gt;   &lt;int&gt; &lt;chr&gt;        &lt;dbl&gt;  &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+ 1     1       1 mean          312. 0.290       311.      313.
+ 2     2       2 mean          312. 0.247       312.      313.
+ 3     3       3 mean          312. 0.205       312.      313.
+ 4     4       4 mean          313. 0.164       312.      313.
+ 5     5       5 mean          313. 0.125       313.      313.
+ 6     6       6 mean          313. 0.0901      313.      313.
+ 7     7       7 mean          313. 0.0677      313.      314.
+ 8     8       8 mean          314. 0.0662      314.      314.
+ 9     9       9 mean          314. 0.0759      314.      314.
+10    10      10 mean          314. 0.0807      314.      314.
+# ℹ 533 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-56" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — predict</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(fv, <span class="fu">aes</span>(<span class="at">x =</span> c.month, <span class="at">y =</span> .fitted)) <span class="sc">+</span></span>
+<span id="cb26-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> .lower_ci, <span class="at">ymax =</span> .upper_ci), <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
+<span id="cb26-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">data =</span> south, <span class="fu">aes</span>(c.month, co2), <span class="at">col =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb26-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">alpha =</span> <span class="fl">0.4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/co2-example-5-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-57" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — better model</h2>
+<p>Decompose into</p>
+<ol type="1">
+<li>a seasonal smooth</li>
+<li>a long term trend</li>
+</ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a aria-hidden="true" tabindex="-1"></a>m2_co2 <span class="ot">&lt;-</span> <span class="fu">gam</span>(co2 <span class="sc">~</span> <span class="fu">s</span>(month, <span class="at">bs =</span> <span class="st">"cc"</span>) <span class="sc">+</span> <span class="fu">s</span>(c.month, <span class="at">bs =</span> <span class="st">"cr"</span>, <span class="at">k =</span> <span class="dv">300</span>),</span>
+<span id="cb27-2"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">data =</span> south, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
+<span id="cb27-3"><a aria-hidden="true" tabindex="-1"></a>              <span class="at">knots =</span> <span class="fu">list</span>(<span class="at">month =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">12.5</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-58" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — better model</h2>
+<div class="smaller">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m2_co2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Family: gaussian 
+Link function: identity 
+
+Formula:
+co2 ~ s(month, bs = "cc") + s(c.month, bs = "cr", k = 300)
+
+Parametric coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept) 3.382e+02  5.331e-03   63447   &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+               edf Ref.df       F p-value    
+s(month)     7.266    8.0   165.1  &lt;2e-16 ***
+s(c.month) 107.309  131.8 56450.2  &lt;2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =      1   Deviance explained =  100%
+-REML = -103.74  Scale est. = 0.012136  n = 427</code></pre>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-59" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — predict</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a aria-hidden="true" tabindex="-1"></a>nr <span class="ot">&lt;-</span> <span class="fu">nrow</span>(south)</span>
+<span id="cb30-2"><a aria-hidden="true" tabindex="-1"></a>new_df <span class="ot">&lt;-</span> <span class="fu">with</span>(south,</span>
+<span id="cb30-3"><a aria-hidden="true" tabindex="-1"></a>               <span class="fu">tibble</span>(<span class="at">c.month =</span> <span class="dv">1</span><span class="sc">:</span>(nr <span class="sc">+</span> <span class="dv">36</span>),</span>
+<span id="cb30-4"><a aria-hidden="true" tabindex="-1"></a>                      <span class="at">month =</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(<span class="dv">12</span>), <span class="at">length =</span> nr <span class="sc">+</span> <span class="dv">36</span>)))</span>
+<span id="cb30-5"><a aria-hidden="true" tabindex="-1"></a>fv2 <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m2_co2, <span class="at">data =</span> new_df, <span class="at">scale =</span> <span class="st">"response"</span>)</span>
+<span id="cb30-6"><a aria-hidden="true" tabindex="-1"></a>fv2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 543 × 8
+    .row c.month month .parameter .fitted    .se .lower_ci .upper_ci
+   &lt;int&gt;   &lt;int&gt; &lt;int&gt; &lt;chr&gt;        &lt;dbl&gt;  &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+ 1     1       1     1 mean          313. 0.296       312.      314.
+ 2     2       2     2 mean          313. 0.255       312.      313.
+ 3     3       3     3 mean          313. 0.214       312.      313.
+ 4     4       4     4 mean          313. 0.176       312.      313.
+ 5     5       5     5 mean          313. 0.137       313.      313.
+ 6     6       6     6 mean          313. 0.103       313.      313.
+ 7     7       7     7 mean          313. 0.0827      313.      314.
+ 8     8       8     8 mean          314. 0.0747      314.      314.
+ 9     9       9     9 mean          314. 0.0785      314.      314.
+10    10      10    10 mean          314. 0.0845      314.      314.
+# ℹ 533 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-60" class="slide level2">
+<h2>Atmospheric CO<sub>2</sub> — predict</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(fv2, <span class="fu">aes</span>(<span class="at">x =</span> c.month, <span class="at">y =</span> .fitted)) <span class="sc">+</span></span>
+<span id="cb32-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> .lower_ci, <span class="at">ymax =</span> .upper_ci), <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
+<span id="cb32-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">data =</span> south, <span class="fu">aes</span>(c.month, co2), <span class="at">col =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb32-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">alpha =</span> <span class="fl">0.4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/co2-example-9-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-61" class="slide level2">
+<h2>A bestiary of conditional distributions</h2>
+<p>A GAM is just a fancy GLM</p>
+<p>Simon Wood &amp; colleagues (2016) have extended the <em>mgcv</em> methods to some non-exponential family distributions</p>
+<p>As of <em>mgcv</em> 📦 v 1.9.4:</p>
+<div class="small">
+<div class="columns">
+<div class="column" style="width:41.6667%;">
+<ul>
+<li><code>binomial()</code></li>
+<li><code>poisson()</code></li>
+<li><code>Gamma()</code></li>
+<li><code>inverse.gaussian()</code></li>
+<li><code>nb()</code></li>
+<li><code>tw()</code></li>
+<li><code>mvn()</code></li>
+<li><code>multinom()</code></li>
+</ul>
+</div><div class="column" style="width:33.3333%;">
+<ul>
+<li><code>betar()</code></li>
+<li><code>scat()</code></li>
+<li><code>gaulss()</code></li>
+<li><code>ziplss()</code></li>
+<li><code>twlss()</code></li>
+<li><code>cox.ph()</code></li>
+<li><code>gevlss()</code></li>
+<li><code>gamals()</code></li>
+</ul>
+</div><div class="column" style="width:25%;">
+<ul>
+<li><code>ocat()</code></li>
+<li><code>shash()</code></li>
+<li><code>gumbls()</code></li>
+<li><code>cnorm()</code></li>
+<li><code>clog()</code></li>
+<li><code>cpois()</code></li>
+<li><code>ziP()</code></li>
+<li><code>gfam()</code></li>
+<li><code>bcg()</code></li>
+</ul>
+</div></div>
+</div>
+</section>
+<section id="slide-62" class="slide level2">
+<h2>A cornucopia of smooths</h2>
+<p>The type of smoother is controlled by the <code>bs</code> argument (think <em>basis</em>)</p>
+<p>The default is a low-rank thin plate spline <code>bs = "tp"</code></p>
+<p>Many others available</p>
+<div class="small">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ul>
+<li>Cubic splines <code>bs = "cr"</code></li>
+<li>P splines <code>bs = "ps"</code></li>
+<li>Cyclic splines <code>bs = "cc"</code> or <code>bs = "cp"</code></li>
+<li>Adaptive splines <code>bs = "ad"</code></li>
+<li>Random effect <code>bs = "re"</code></li>
+<li>Factor smooths <code>bs = "fs"</code></li>
+</ul>
+</div><div class="column" style="width:50%;">
+<ul>
+<li>Duchon splines <code>bs = "ds"</code></li>
+<li>Spline on the sphere <code>bs = "sos"</code></li>
+<li>MRFs <code>bs = "mrf"</code></li>
+<li>Soap-film smooth <code>bs = "so"</code></li>
+<li>Gaussian process <code>bs = "gp"</code></li>
+<li>Constrained factor smooth <code>bs = "sz"</code></li>
+</ul>
+</div></div>
+</div>
+<p><em>mgcv</em> also provides shape constrained smooths (<code>bs = "sc"</code>), but can only be used in the new <code>scasm()</code> function</p>
+</section>
+<section id="slide-63" class="slide level2">
+<h2>Thin plate splines</h2>
+<p>Default spline in {mgcv} is <code>bs = "tp"</code></p>
+<p>Thin plate splines — knot at every unique data value</p>
+<p>Penalty on wiggliness (default is 2nd derivative)</p>
+<p>As many basis functions as data</p>
+<p>This is wasteful</p>
+</section>
+<section id="slide-64" class="slide level2">
+<h2>Low rank thin plate splines</h2>
+<p>Thin plate regression spline</p>
+<p>Form the full TPS basis</p>
+<p>Take the wiggly basis functions and eigen-decomposition</p>
+<p>Concentrates the <em>information</em> in the TPS basis into as few as possible new basis functions</p>
+<p>Retain the <code>k</code> eigenvectors with the <code>k</code> largest eigenvalues as the new basis</p>
+<p>Fit the GAM with those new basis functions</p>
+</section>
+<section id="slide-65" class="slide level2">
+<h2>Simulated Motorcycle Accident</h2>
+<p>A data frame giving a series of measurements of head acceleration in a simulated motorcycle accident, used to test crash helmets</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(<span class="st">"dplyr"</span>); <span class="fu">library</span>(<span class="st">"ggplot2"</span>)</span>
+<span id="cb33-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(mcycle, <span class="at">package =</span> <span class="st">"MASS"</span>)</span>
+<span id="cb33-3"><a aria-hidden="true" tabindex="-1"></a>mcycle <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(mcycle)</span>
+<span id="cb33-4"><a aria-hidden="true" tabindex="-1"></a>mcycle</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 133 × 2
+   times accel
+   &lt;dbl&gt; &lt;dbl&gt;
+ 1   2.4   0  
+ 2   2.6  -1.3
+ 3   3.2  -2.7
+ 4   3.6   0  
+ 5   4    -2.7
+ 6   6.2  -2.7
+ 7   6.6  -2.7
+ 8   6.8  -1.3
+ 9   7.8  -2.7
+10   8.2  -2.7
+# ℹ 123 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-66" class="slide level2">
+<h2>Simulated Motorcycle Accident</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a aria-hidden="true" tabindex="-1"></a>plt <span class="ot">&lt;-</span> mcycle <span class="sc">|&gt;</span></span>
+<span id="cb35-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> times, <span class="at">y =</span> accel)) <span class="sc">+</span></span>
+<span id="cb35-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb35-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Milliseconds after impact"</span>,</span>
+<span id="cb35-5"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">y =</span> <span class="fu">expression</span>(<span class="fu">italic</span>(g)))</span>
+<span id="cb35-6"><a aria-hidden="true" tabindex="-1"></a>plt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</div><div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/plot-mcycle-reuse-2-1.svg" class="quarto-figure quarto-figure-center" width="576"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+<section id="slide-67" class="slide level2">
+<h2>TPRS basis</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a>new_df <span class="ot">&lt;-</span> <span class="fu">with</span>(mcycle, <span class="fu">tibble</span>(<span class="at">times =</span> <span class="fu">evenly</span>(times, <span class="at">n =</span> <span class="dv">100</span>)))</span>
+<span id="cb36-2"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times), <span class="at">data =</span> new_df)</span>
+<span id="cb36-3"><a aria-hidden="true" tabindex="-1"></a>bfun</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1,000 × 6
+   .smooth  .type .by   .bf   .value times
+   &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt; &lt;fct&gt;  &lt;dbl&gt; &lt;dbl&gt;
+ 1 s(times) TPRS  &lt;NA&gt;  1      -1.60   2.4
+ 2 s(times) TPRS  &lt;NA&gt;  2      -1.66   2.4
+ 3 s(times) TPRS  &lt;NA&gt;  3      -1.84   2.4
+ 4 s(times) TPRS  &lt;NA&gt;  4      -1.95   2.4
+ 5 s(times) TPRS  &lt;NA&gt;  5      -1.98   2.4
+ 6 s(times) TPRS  &lt;NA&gt;  6       2.08   2.4
+ 7 s(times) TPRS  &lt;NA&gt;  7       2.06   2.4
+ 8 s(times) TPRS  &lt;NA&gt;  8      -2.15   2.4
+ 9 s(times) TPRS  &lt;NA&gt;  9       1      2.4
+10 s(times) TPRS  &lt;NA&gt;  10     -1.71   2.4
+# ℹ 990 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-68" class="slide level2">
+<h2>TPRS basis</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-tprs-basis-reuse-2-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-69" class="slide level2">
+<h2>TPRS basis</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-tprs-basis-facetted-reuse-2-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-70" class="slide level2">
+<h2>Cubic regression splines</h2>
+<p>A CRS is composed of piecewise cubic polynomials over intervals of the data</p>
+<p>The intervals are defined by knots</p>
+<p>The individual cubic polynomials join at the knots so that resulting curve is continuous up to the second derivative</p>
+<p>In {mgcv} the knot location are at evenly-spaced <em>quantiles</em> of the covariate — not evenly through the data</p>
+</section>
+<section id="slide-71" class="slide level2">
+<h2>Cubic regression splines</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times, <span class="at">bs =</span> <span class="st">"cr"</span>), <span class="at">data =</span> new_df)</span>
+<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/unnamed-chunk-3-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-72" class="slide level2">
+<h2>Cubic regression splines</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/unnamed-chunk-4-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-73" class="slide level2">
+<h2>Cubic regression splines</h2>
+<p>Use can specify the knot locations using the <code>knots</code> argument to the <code>gam()</code> function</p>
+<p><code>knots</code> takes a named list, with names equal to the covariate(s) you want to set the knot locations for</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## how many basis functions?</span></span>
+<span id="cb41-2"><a aria-hidden="true" tabindex="-1"></a>K <span class="ot">&lt;-</span> <span class="dv">7</span></span>
+<span id="cb41-3"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-4"><a aria-hidden="true" tabindex="-1"></a><span class="do">## create the knots list</span></span>
+<span id="cb41-5"><a aria-hidden="true" tabindex="-1"></a>knots <span class="ot">&lt;-</span> <span class="fu">with</span>(mcycle,</span>
+<span id="cb41-6"><a aria-hidden="true" tabindex="-1"></a>              <span class="fu">list</span>(<span class="at">times =</span> <span class="fu">evenly</span>(times, <span class="at">n =</span> K)))</span>
+<span id="cb41-7"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-8"><a aria-hidden="true" tabindex="-1"></a><span class="do">## provide `knots` to functions</span></span>
+<span id="cb41-9"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times, <span class="at">bs =</span> <span class="st">"cr"</span>, <span class="at">k =</span> K), <span class="at">data =</span> new_df, <span class="at">knots =</span> knots)</span>
+<span id="cb41-10"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-11"><a aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> <span class="fu">gam</span>(accel <span class="sc">~</span> <span class="fu">s</span>(times, <span class="at">bs =</span> <span class="st">"cr"</span>, <span class="at">k =</span> K),</span>
+<span id="cb41-12"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> mcycle, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
+<span id="cb41-13"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">knots =</span> knots) <span class="co"># &lt;- specify knots to the model</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-74" class="slide level2">
+<h2>Cyclic cubic regression splines</h2>
+<p>Cyclic cubic regression splines are CRS but with the additional constraint that curve is continuous to the 2nd derivative <em>at the end points of the data range</em></p>
+<p>Specify the basis with <code>bs = "cc"</code></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a aria-hidden="true" tabindex="-1"></a>month_df <span class="ot">&lt;-</span> <span class="fu">with</span>(south, <span class="fu">tibble</span>(<span class="at">month =</span> <span class="fu">evenly</span>(month, <span class="at">n =</span> <span class="dv">100</span>)))</span>
+<span id="cb42-2"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(month, <span class="at">bs =</span> <span class="st">"cc"</span>), <span class="at">data =</span> month_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-75" class="slide level2">
+<h2>Cyclic cubic regression splines</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-crs-basis-facetted-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-76" class="slide level2">
+<h2>Cyclic cubic regression splines</h2>
+<p>A problem for <code>month</code> as we don’t expect December &amp; January to be <em>exactly</em> the same</p>
+<p>Set the outer knots</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a aria-hidden="true" tabindex="-1"></a>knots <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">month =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">12.5</span>))</span>
+<span id="cb44-2"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(month, <span class="at">bs =</span> <span class="st">"cc"</span>), <span class="at">data =</span> month_df, <span class="at">knots =</span> knots)</span>
+<span id="cb44-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-77" class="slide level2">
+<h2>Cyclic cubic regression splines</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/plot-cc-basis-reuse-2-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-78" class="slide level2">
+<h2>The whole process 1</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/whole-basis-proces-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-79" class="slide level2">
+<h2>The whole process 2</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">seed =</span> <span class="dv">4</span>)</span>
+<span id="cb45-2"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">bs =</span> <span class="st">"bs"</span>) <span class="sc">+</span> <span class="fu">s</span>(x3),</span>
+<span id="cb45-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> dat, <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m, <span class="at">rug =</span> <span class="cn">FALSE</span>) <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">nrow =</span> <span class="dv">1</span>, <span class="at">ncol =</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/whole-basis-proces-2-model-draw-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-80" class="slide level2">
+<h2>The whole process 3</h2>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/whole-basis-proces-2-1.svg" class="quarto-figure quarto-figure-center" width="1023"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-81" class="slide level2">
+<h2>Basis functions for <code>s(x, z)</code></h2>
+<p>Code for this is in <code>day-2/test.R</code></p>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/tprs-2d-basis-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-82" class="slide level2">
+<h2>Basis functions for <code>s(x, z)</code></h2>
+<p>Panels 1–15 are the basis functions</p>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="resources/wood-2ed-fig-5-12-2-d-tprs-basis-funs.png" class="quarto-figure quarto-figure-center" style="width:45.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="small">
+<p>Source: Wood SN (2017)</p>
+</div>
+</section>
+<section id="slide-83" class="slide level2 inverse center big-subsection" data-background-color="#025196">
+<h2>Penalties</h2>
+</section>
+<section id="slide-84" class="slide level2">
+<h2>How wiggly?</h2>
+<p><span class="math display">
+\int_{\mathbb{R}} [f^{\prime\prime}]^2 dx = \boldsymbol{\beta}^{\mathsf{T}}\mathbf{S}\boldsymbol{\beta}
+</span></p>
+<p><span class="math inline">\mathbf{S}</span> is known as the penalty matrix</p>
+<p>Penalty matrix doesn’t have to be derivative based — <em>P-splines</em></p>
+<p>As long as we can write <span class="math inline">\mathbf{S}</span> so that it measures the complexity of smooth as a function of the parameters of the smooth we’re OK</p>
+</section>
+<section id="slide-85" class="slide level2 compact">
+<h2>TPRS basis</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a aria-hidden="true" tabindex="-1"></a>new_df <span class="ot">&lt;-</span> <span class="fu">with</span>(mcycle, <span class="fu">tibble</span>(<span class="at">times =</span> <span class="fu">evenly</span>(times, <span class="at">n =</span> <span class="dv">100</span>)))</span>
+<span id="cb47-2"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times), <span class="at">data =</span> new_df, <span class="at">constraints =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb47-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/unnamed-chunk-6-1.svg" class="quarto-figure quarto-figure-center" style="width:85.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-86" class="slide level2">
+<h2>TPRS basis</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span>  <span class="fu">gam</span>(accel <span class="sc">~</span> <span class="fu">s</span>(times), <span class="at">dat =</span> mcycle, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb48-2"><a aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">penalty</span>(m, <span class="at">select =</span> <span class="st">"s(times)"</span>)</span>
+<span id="cb48-3"><a aria-hidden="true" tabindex="-1"></a>S</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 81 × 6
+   .smooth  .type .penalty .row  .col  .value
+   &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt;  &lt;dbl&gt;
+ 1 s(times) TPRS  s(times) F1    F1    13.1  
+ 2 s(times) TPRS  s(times) F1    F2     2.71 
+ 3 s(times) TPRS  s(times) F1    F3     6.61 
+ 4 s(times) TPRS  s(times) F1    F4     2.05 
+ 5 s(times) TPRS  s(times) F1    F5     6.49 
+ 6 s(times) TPRS  s(times) F1    F6    -2.38 
+ 7 s(times) TPRS  s(times) F1    F7     7.97 
+ 8 s(times) TPRS  s(times) F1    F8     0.450
+ 9 s(times) TPRS  s(times) F1    F9     0    
+10 s(times) TPRS  s(times) F2    F1     2.71 
+# ℹ 71 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="slide-87" class="slide level2">
+<h2>TPRS basis &amp; penalty</h2>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/unnamed-chunk-8-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-88" class="slide level2">
+<h2>CRS basis &amp; penalty</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span>  <span class="fu">gam</span>(accel <span class="sc">~</span> <span class="fu">s</span>(times, <span class="at">bs =</span> <span class="st">"cr"</span>), <span class="at">data =</span> mcycle, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb50-2"><a aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">penalty</span>(m, <span class="at">select =</span> <span class="st">"s(times)"</span>)</span>
+<span id="cb50-3"><a aria-hidden="true" tabindex="-1"></a><span class="co"># draw(S)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-89" class="slide level2">
+<h2>CRS basis &amp; penalty</h2>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/unnamed-chunk-10-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-90" class="slide level2 inverse center big-subsection" data-background-color="#025196">
+<h2>gratia 📦</h2>
+</section>
+<section id="slide-91" class="slide level2">
+<h2>gratia 📦</h2>
+<p>{gratia} is a package for working with GAMs</p>
+<p>Mostly limited to GAMs fitted with {mgcv} &amp; {gamm4}</p>
+<p>Follows (sort of) Tidyverse principles</p>
+<ul>
+<li><p>return tibbles (data frames)</p></li>
+<li><p>suitable for plotting with {ggplot2}</p></li>
+<li><p>graphics use {ggplot2} and {patchwork}</p></li>
+</ul>
+</section>
+<section id="slide-92" class="slide level2">
+<h2><code>draw()</code></h2>
+<p>The main function is <code>draw()</code></p>
+<p>Has methods for many of the function outputs in {gratia} and for models</p>
+</section>
+<section id="slide-93" class="slide level2">
+<h2>Plotting smooths</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">gam</span>(accel <span class="sc">~</span> <span class="fu">s</span>(times), <span class="at">data =</span> mcycle, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb51-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-mcycle-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-94" class="slide level2">
+<h2>Plotting smooths</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">n =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb52-2"><a aria-hidden="true" tabindex="-1"></a>df</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1,000 × 10
+         y    x0     x1    x2    x3     f    f0    f1          f2    f3
+     &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;       &lt;dbl&gt; &lt;dbl&gt;
+ 1  6.49   0.915 0.848  0.990 0.274  5.98 0.529  5.46 0.000000183     0
+ 2  4.32   0.937 0.0627 0.438 0.944  4.88 0.393  1.13 3.35            0
+ 3  6.17   0.286 0.820  0.700 0.446  9.62 1.57   5.15 2.90            0
+ 4  0.0454 0.830 0.539  0.889 0.542  4.06 1.02   2.94 0.102           0
+ 5  2.50   0.642 0.499  0.834 0.162  5.08 1.80   2.71 0.566           0
+ 6  6.13   0.519 0.0222 0.734 0.693  5.40 2.00   1.05 2.36            0
+ 7  7.50   0.737 0.554  0.647 0.797  7.80 1.47   3.03 3.30            0
+ 8  4.03   0.135 0.720  0.843 0.774  5.50 0.821  4.22 0.459           0
+ 9  8.95   0.657 0.236  0.160 0.213 10.5  1.76   1.60 7.15            0
+10 13.2    0.705 0.812  0.364 0.204 12.1  1.60   5.07 5.43            0
+# ℹ 990 more rows</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a aria-hidden="true" tabindex="-1"></a>m_sim <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">s</span>(x3),</span>
+<span id="cb54-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> df, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb54-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_sim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-95" class="slide level2">
+<h2>Plotting smooths</h2>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-four-fun-sim-plot-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="slide-96" class="slide level2">
+<h2>Plotting smooths</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_sim,</span>
+<span id="cb55-2"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">residuals =</span> <span class="cn">TRUE</span>,           <span class="co"># add partial residuals</span></span>
+<span id="cb55-3"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">overall_uncertainty =</span> <span class="cn">TRUE</span>, <span class="co"># include uncertainty due to constant</span></span>
+<span id="cb55-4"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">unconditional =</span> <span class="cn">TRUE</span>,       <span class="co"># correct for smoothness selection</span></span>
+<span id="cb55-5"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">rug =</span> <span class="cn">FALSE</span>)                <span class="co"># turn off rug plot</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="slide-97" class="slide level2">
+<h2>Plotting smooths</h2>
+<div class="center">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-mcycle-options-plot-1.svg" class="quarto-figure quarto-figure-center" style="width:95.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+
+
+</section>
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="../site_libs/revealjs/dist/reveal.js"></script>
+  <!-- reveal.js plugins -->
+  <script src="../site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="../site_libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="../site_libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="../site_libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="../site_libs/revealjs/plugin/quarto-support/support.js"></script>
+  
+
+  <script src="../site_libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="../site_libs/revealjs/plugin/search/search.js"></script>
+  <script src="../site_libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+'controlsAuto': false,
+'previewLinksAuto': false,
+'pdfSeparateFragments': false,
+'autoAnimateEasing': "ease",
+'autoAnimateDuration': 1,
+'autoAnimateUnmatched': true,
+'jumpToSlide': true,
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'smaller': false,
+ 
+        // Display controls in the bottom right corner
+        controls: true,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: false,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'edges',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: 'c/t',
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: true,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: false,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'linear',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: false,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'none',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'default',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'none',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        // The "normal" size of the presentation, aspect ratio will be preserved
+        // when the presentation is scaled to fit different resolutions. Can be
+        // specified using percentage units.
+        width: 1600,
+
+        height: 900,
+
+        // Factor of the display size that should remain empty around the content
+        margin: 6.0e-2,
+
+        // reveal.js plugins
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport,
+
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    
+    <script>
+      // htmlwidgets need to know to resize themselves when slides are shown/hidden.
+      // Fire the "slideenter" event (handled by htmlwidgets.js) when the current
+      // slide changes (different for each slide format).
+      (function () {
+        // dispatch for htmlwidgets
+        function fireSlideEnter() {
+          const event = window.document.createEvent("Event");
+          event.initEvent("slideenter", true, true);
+          window.document.dispatchEvent(event);
+        }
+
+        function fireSlideChanged(previousSlide, currentSlide) {
+          fireSlideEnter();
+
+          // dispatch for shiny
+          if (window.jQuery) {
+            if (previousSlide) {
+              window.jQuery(previousSlide).trigger("hidden");
+            }
+            if (currentSlide) {
+              window.jQuery(currentSlide).trigger("shown");
+            }
+          }
+        }
+
+        // hookup for slidy
+        if (window.w3c_slidy) {
+          window.w3c_slidy.add_observer(function (slide_num) {
+            // slide_num starts at position 1
+            fireSlideChanged(null, w3c_slidy.slides[slide_num - 1]);
+          });
+        }
+
+      })();
+    </script>
+
+    <script id="quarto-html-after-body" type="application/javascript">
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
+          }
+          return false;
+        }
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copied!");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copied!");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
+          }
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
+          for (const childEl of codeEl.children) {
+            if (isCodeAnnotation(childEl)) {
+              childEl.remove();
+            }
+          }
+          return codeEl.innerText;
+        }
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp("https:\/\/gavinsimpson\.github\.io\/physalia-gam-course\/");
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
+              }
+              if (!link.classList.contains('no-external-icon')) {
+              }
+            }
+          }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
+          });
+        }
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
+    
+
+</body></html>
