@@ -1709,6 +1709,8 @@ Look's pretty good to me 🤩
 
 ## Model selection {#slide-88 .inverse .center .subsection background-color="#025196"}
 
+Which weather variables help explain ozone concentrations? [Try the Los Angeles ozone walkthrough](../tutorials/ozone-live.qmd).
+
 
 ---
 

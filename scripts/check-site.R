@@ -10,12 +10,15 @@ bundle_files <- c(yaml::read_yaml("_quarto.yml")$project$render,
                   sprintf("day-%d/index.R", 1:5), "course.Rproj", "data/hadcrut4-annual.txt",
                   "styles/fonts/FiraSans-Regular.ttf", "scripts/plot-setup.R",
                   "data/belgium-aids.csv", "tutorials/resources/hadcrut4-nh-annual.csv",
+                  "data/south_pole.csv", "data/ozone.csv",
                   "tutorials/_extensions/r-wasm/live/_extension.yml",
                   "tutorials/_extensions/r-wasm/live/_knitr.qmd")
 stopifnot(!anyDuplicated(archive), all(bundle_files %in% archive))
 failures <- character()
 tutorial_data <- c("tutorials/belgium-aids-live.html" = "../data/belgium-aids.csv",
-                   "tutorials/global-temperature-live.html" = "resources/hadcrut4-nh-annual.csv")
+                   "tutorials/global-temperature-live.html" = "resources/hadcrut4-nh-annual.csv",
+                   "tutorials/south-pole-co2-live.html" = "../data/south_pole.csv",
+                   "tutorials/ozone-live.html" = "../data/ozone.csv")
 for (f in expected) {
   path <- file.path(root_output, f)
   doc <- xml2::read_html(path)

@@ -4,7 +4,9 @@ The [Day 1 materials page](../day-1/materials.qmd) links to the
 [AIDS cases in Belgium](belgium-aids-live.qmd) and
 [global temperature](global-temperature-live.qmd) walkthroughs. The
 [Day 2 materials page](../day-2/materials.qmd) links to the
-[milk-yield walkthrough](milk-yield-live.qmd). Each uses Quarto Live and learnr2
+[milk-yield](milk-yield-live.qmd) and [South Pole CO₂](south-pole-co2-live.qmd)
+walkthroughs. The [Day 3 materials page](../day-3/materials.qmd) links to the
+[Los Angeles ozone walkthrough](ozone-live.qmd). Each uses Quarto Live and learnr2
 to run R in the browser, give feedback and save answers. The materials pages
 also link to the RStudio exercises.
 
@@ -23,3 +25,5 @@ the page in its `resources` directory. The year and temperature columns match th
 course's Northern Hemisphere snapshot in `data/hadcrut4-annual.txt`.
 The milk-yield walkthrough includes the 35 weekly observations directly in R
 code, as in the [original exercise](../day-2/milk-yield.qmd).
+The South Pole and ozone walkthroughs use `webr.resources` to load
+`../data/south_pole.csv` and `../data/ozone.csv` from the shared course data.

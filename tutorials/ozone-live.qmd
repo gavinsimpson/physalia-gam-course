@@ -1,0 +1,283 @@
+---
+title: "Ozone in Los Angeles"
+subtitle: "How does ozone vary with temperature after accounting for an inversion?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  resources: [../data/ozone.csv]
+  packages: [mgcv, gratia, dplyr, ggplot2, readr]
+  cell-options:
+    envir: ozone
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: ozone-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+On hot days, ozone concentrations in the Los Angeles basin can be high. A temperature inversion, a layer of warmer air above cooler air, can also trap pollutants near the ground. You'll use 330 daily observations to ask how ozone varies with air temperature once you account for the height and temperature of the inversion base.
+
+Work down the page. Replace each `______` with R code and select **Run Code**. Each exercise has a hint. Use the output to choose an answer, then select **Submit Answer** for feedback or **Try Again** to revise it. If you reload the page, run the completed cells in order to recreate your R objects.
+
+## Look at temperature and ozone
+
+The table contains ozone concentration (`O3`), air temperature (`temp`), inversion base height (`ibh`) and inversion base temperature (`ibt`). Put air temperature on the horizontal axis and ozone on the vertical axis. How does the cloud of points change from left to right?
+
+```{webr}
+#| exercise: ozone-plot
+#| id: ozone-plot
+library("mgcv")
+library("gratia")
+library("dplyr")
+library("ggplot2")
+library("readr")
+
+ozone <- read_csv("data/ozone.csv", show_col_types = FALSE) |>
+  select(O3, temp, ibh, ibt)
+
+ggplot(ozone, aes(x = ______, y = ______)) +
+  geom_point(alpha = 0.5) +
+  labs(x = "Air temperature (°F)", y = "Ozone concentration")
+```
+
+::: {.hint exercise="ozone-plot"}
+Use `temp` for air temperature. In `O3`, the first character is a capital letter O.
+:::
+
+```{r}
+#| label: ozone-plot-question
+#| echo: false
+learnr2::question(
+  "What can you tell from the scatterplot alone?",
+  learnr2::answer("At a fixed inversion height and temperature, ozone rises by the same amount for each extra degree."),
+  learnr2::answer("Warmer days tend to have higher ozone concentrations. The plot pools days with different inversion conditions.", correct = TRUE),
+  learnr2::answer("Every day above 80°F has a higher ozone concentration than every day below 50°F."),
+  correct = "Ozone generally rises with temperature, but the ranges overlap. To separate this association from the two inversion measurements, include all three variables in a model.",
+  incorrect = "Compare the heights of the points on cool and hot days. Can you tell which days have the same inversion conditions?",
+  allow_retry = TRUE
+)
+```
+
+## Read three smooths together
+
+Start with a Gaussian GAM fitted by maximum likelihood. Add a smooth of inversion base height and a smooth of inversion base temperature to the smooth of air temperature. Use `draw()` to compare their contributions on a common vertical scale.
+
+```{webr}
+#| exercise: ozone-smooths
+#| id: ozone-smooths
+#| fig-width: 9
+#| fig-height: 6
+m1 <- gam(
+  O3 ~ s(temp) + ______ + ______,
+  data = ozone, family = gaussian(), method = "ML"
+)
+
+m1 |> draw(scales = "fixed")
+```
+
+::: {.callout-note collapse="true" title="How to read a partial effect"}
+Each curve shows one term's contribution to the fitted mean, holding the other predictors fixed. With the Gaussian identity link, the fitted mean is the intercept plus the heights of all three curves at the day's observed values. A negative contribution lowers the fitted mean.
+:::
+
+::: {.hint exercise="ozone-smooths"}
+Follow the pattern of `s(temp)`. Use `s(ibh)` for height and `s(ibt)` for temperature at the inversion base.
+:::
+
+```{r}
+#| label: ozone-smooths-question
+#| echo: false
+learnr2::question(
+  "How would you describe the smooth of air temperature?",
+  learnr2::answer("It rises across the observed range, more steeply around 70°F than around 40°F, with the inversion measurements held fixed.", correct = TRUE),
+  learnr2::answer("It gives the predicted ozone concentration for each temperature, so some cool days have negative fitted ozone."),
+  learnr2::answer("It falls as the inversion base gets higher, holding air temperature fixed."),
+  correct = "In the s(temp) panel, the fitted contribution rises slowly at first and then more rapidly. Adding the intercept and both inversion terms gives the fitted ozone concentration.",
+  incorrect = "Find the panel labelled s(temp). Compare its slope around 40°F and 70°F, then consider what has been held fixed.",
+  allow_retry = TRUE
+)
+```
+
+## Test for curvature
+
+Would a straight line capture the air temperature effect? The usual test for `s(temp)` in `m1` asks whether the entire effect is zero. To test for departures from a straight line, give `temp` its own linear term and remove the linear component from its smooth. Compare the two temperature rows in `overview()`.
+
+```{webr}
+#| exercise: ozone-curve
+#| id: ozone-curve
+m2 <- gam(
+  O3 ~ ______ + s(temp, m = ______) + s(ibh) + s(ibt),
+  data = ozone, family = gaussian(), method = "ML"
+)
+
+m2 |> overview()
+```
+
+::: {.hint exercise="ozone-curve"}
+Use `temp` for the linear term. In the default thin plate regression spline, `m = c(2, 0)` keeps the second-derivative penalty and removes the unpenalised part of the smooth. The intercept and `temp` now supply the constant and straight-line components.
+:::
+
+```{r}
+#| label: ozone-curve-question
+#| echo: false
+learnr2::question(
+  "Which result addresses whether a straight line is adequate under this Gaussian model?",
+  learnr2::answer("The p-value for temp tests whether there is any curvature after fitting the smooth."),
+  learnr2::answer("The degrees of freedom for s(temp) give the number of turning points in the fitted curve."),
+  learnr2::answer("The small p-value for s(temp) gives evidence of a departure from a straight line.", correct = TRUE),
+  correct = "In m2 the straight line already has a place in the model. The approximate test for s(temp) asks whether the remaining nonlinear component is zero. Its p-value is below 0.001.",
+  incorrect = "Locate the row for the component that would disappear if the relationship were exactly linear. Which term would still be present?",
+  allow_retry = TRUE
+)
+```
+
+## Check the Gaussian assumption
+
+The test relies on the model's assumptions. Return to the original three smooths in `m1` and use `appraise()` to check the fit. In the **residuals vs linear predictor** panel, compare the vertical spread of the residuals on the left and right. With the identity link, the horizontal axis gives fitted mean ozone.
+
+```{webr}
+#| exercise: ozone-gaussian
+#| id: ozone-gaussian
+#| fig-width: 9
+#| fig-height: 7
+______ |> appraise(method = "simulate", n_simulate = 500, seed = 42)
+```
+
+::: {.hint exercise="ozone-gaussian"}
+Pass `m1` to `appraise()`. Look for a change in the distance of the points from the horizontal zero line as you move to larger fitted values.
+:::
+
+```{r}
+#| label: ozone-gaussian-question
+#| echo: false
+learnr2::question(
+  "What gives you reason to revisit the Gaussian model?",
+  learnr2::answer("The residuals spread out as fitted ozone rises, which calls the constant variance assumption into question.", correct = TRUE),
+  learnr2::answer("The residuals have about the same spread everywhere, so the variance looks constant."),
+  learnr2::answer("Some residuals are negative, so the fitted ozone concentrations must be negative."),
+  correct = "The fan shape suggests greater variability at higher mean concentrations. That makes the Gaussian model's uncertainty estimates and the previous test worth treating with caution.",
+  incorrect = "Focus on the width of the cloud in the vertical direction. A negative residual simply means the observation lies below the fitted mean.",
+  allow_retry = TRUE
+)
+```
+
+## Allow variance to increase with the mean
+
+Ozone concentration is a non-negative measurement. Try a Tweedie family with a log link. It keeps the fitted means positive and allows the variance to increase as a power of the mean. Use `update()` to keep the three smooths and the fitting method from `m1`, then check the new fit.
+
+```{webr}
+#| exercise: ozone-tweedie
+#| id: ozone-tweedie
+#| fig-width: 9
+#| fig-height: 7
+m3 <- update(m1, family = ______(link = "log"))
+
+______ |> appraise(method = "simulate", n_simulate = 500, seed = 42)
+```
+
+::: {.hint exercise="ozone-tweedie"}
+Use `tw()` from **mgcv** to estimate the Tweedie variance power. Pass `m3` to `appraise()`. The horizontal axis of the residual plot now shows the log of fitted mean ozone. Compare how the spread changes within each plot.
+:::
+
+```{r}
+#| label: ozone-tweedie-question
+#| echo: false
+learnr2::question(
+  "How has the pattern of deviance residuals changed?",
+  learnr2::answer("The fan shape is stronger. Residuals spread out more rapidly as the linear predictor increases."),
+  learnr2::answer("The spread is more even across the linear predictor, although some bands of points are visible.", correct = TRUE),
+  learnr2::answer("The log link forces all the residuals to be positive."),
+  correct = "The pronounced widening has largely gone. The bands reflect ozone readings recorded in whole units. The Tweedie model looks more plausible for the changing variance in these data.",
+  incorrect = "Compare the left and right sides of each residual plot separately. The change of family also changes the residual scale.",
+  allow_retry = TRUE
+)
+```
+
+## Which smooth can shrink away?
+
+An ordinary smooth can become almost straight and still use about one effective degree of freedom (EDF). Allow **mgcv** to penalise that remaining straight-line component too. Compare the EDF for each smooth before and after adding the extra penalty.
+
+```{webr}
+#| exercise: ozone-select
+#| id: ozone-select
+m4 <- update(m3, select = ______)
+
+bind_rows(
+  Original = edf(m3),
+  Selection = edf(______),
+  .id = "fit"
+) |>
+  arrange(.smooth)
+```
+
+::: {.hint exercise="ozone-select"}
+Set `select = TRUE` and pass the new fit, `m4`, to the second `edf()` call. Look for a term with an EDF close to one in the original fit and close to zero in the selection fit.
+:::
+
+```{r}
+#| label: ozone-select-question
+#| echo: false
+learnr2::question(
+  "Which conclusion is supported by the two sets of EDF?",
+  learnr2::answer("The air temperature effect shrinks to zero, so the scatterplot was entirely explained by inversion conditions."),
+  learnr2::answer("The inversion base height effect shrinks to zero because its EDF decreases slightly."),
+  learnr2::answer("Inversion base temperature adds little once air temperature and inversion base height are included.", correct = TRUE),
+  correct = "The EDF for s(ibt) falls from about 1 to almost 0. The other two smooths retain several EDF each. In this model, air temperature and inversion base height account for most of the fitted variation among the three terms.",
+  incorrect = "Compare the two rows for each smooth. The term you want has almost no EDF left. The names ibt and ibh refer to inversion base temperature and height, respectively.",
+  allow_retry = TRUE
+)
+```
+
+## Compare temperatures under the same inversion conditions
+
+The opening scatterplot pooled days with different inversion conditions. How does fitted mean ozone vary across the observed temperature range if we hold those conditions fixed?
+
+Use the model with the extra penalties. Give `conditional_values()` the name of the variable to vary along the horizontal axis. **gratia** holds `ibh` and `ibt` at typical values from the data. Choose the scale that returns ozone in its original units, then use `draw()` to plot the fitted mean and its 95% confidence interval.
+
+```{webr}
+#| exercise: ozone-predictions
+#| id: ozone-predictions
+______ |>
+  conditional_values(condition = "______", scale = "______") |>
+  draw() +
+  scale_x_continuous(breaks = seq(30, 90, by = 10)) +
+  labs(x = "Air temperature (°F)", y = "Fitted mean ozone concentration")
+```
+
+::: {.hint exercise="ozone-predictions"}
+Start with `m4`. Use `condition = "temp"` to vary air temperature and `scale = "response"` to undo the log link. Follow the centre of the ribbon to read the fitted mean.
+:::
+
+```{r}
+#| label: ozone-predictions-question
+#| echo: false
+learnr2::question(
+  "At 70°F the curve is near 15. What does that value represent?",
+  learnr2::answer("The contribution of s(temp) alone to the linear predictor at 70°F."),
+  learnr2::answer("The fitted mean ozone concentration at 70°F with inversion height and temperature held at their reference values.", correct = TRUE),
+  learnr2::answer("The average observed ozone concentration across all days with an air temperature of 70°F."),
+  correct = "The model combines the intercept and all three smooths, then applies the inverse log link. As you follow the curve, only air temperature changes. The fitted mean rises more steeply from 60°F to 70°F than from 40°F to 50°F.",
+  incorrect = "Compare the vertical axis here with the earlier plot of s(temp). Which predictors does the model use to estimate mean ozone, and which one varies along this curve?",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: ozone-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "ozone")
+```
+
+The [Los Angeles ozone R script](../day-3/ozone.R){download="ozone.R"} also explores alternative distributions and a wider set of weather variables.

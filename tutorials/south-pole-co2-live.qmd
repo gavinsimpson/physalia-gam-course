@@ -1,0 +1,308 @@
+---
+title: "South Pole CO~2~"
+subtitle: "Can a GAM predict the next three seasonal cycles?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  resources: [../data/south_pole.csv]
+  packages: [mgcv, gratia, dplyr, ggplot2, readr]
+  cell-options:
+    envir: south_pole
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: south-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+Suppose the South Pole monitoring station had stopped reporting atmospheric CO~2~ after month 471. Could you have predicted the next 36 monthly readings? You'll fit two GAMs to the earlier observations. One smooth has to capture everything in the first model. In the second, you'll give the annual cycle its own smooth. The final three years of measurements will tell you how well each forecast worked.
+
+Work down the page. Replace each `______` with R code and select **Run Code**. Use the output to choose an answer, then select **Submit Answer** for feedback. Each exercise has a hint and you can **Try Again**. After reloading, run the completed cells in order to recreate your R objects.
+
+## Find the two time scales
+
+The data record CO~2~ concentration in parts per million (ppm). The column `c.month` counts months from the start of the record. The column `month` runs from 1 (January) to 12 (December) each year.
+
+Use the full training period for fitting. For the plot, zoom in on its last five years. Choose the time variable that puts all 60 months in chronological order.
+
+```{webr}
+#| exercise: south-time
+#| id: south-time
+library("mgcv")
+library("gratia")
+library("dplyr")
+library("ggplot2")
+library("readr")
+
+south <- read_csv("data/south_pole.csv", col_types = "ddd")
+cutoff <- max(south$c.month) - 36
+train <- south |> filter(c.month <= cutoff)
+test <- south |> filter(c.month > cutoff)
+
+train |>
+  filter(c.month > cutoff - 60) |>
+  ggplot(aes(x = ______, y = ______)) +
+  geom_line() +
+  geom_point(size = 1) +
+  labs(
+    x = "Months since the start of the record",
+    y = expression(CO[2] ~ (ppm))
+  )
+```
+
+::: {.callout-note collapse="true" title="Why keep the original month counter?"}
+`train` keeps all 471 months, including the 80 with missing CO~2~ readings. By default, `gam()` uses the 391 observed concentrations to fit each model. Keeping the original `c.month` values preserves the length of each gap. The last 36 months have complete measurements.
+:::
+
+::: {.hint exercise="south-time"}
+Use `c.month` for the horizontal axis, and `co2` for the vertical axis. With `month`, five January readings would share the same position.
+:::
+
+```{r}
+#| label: south-time-question
+#| echo: false
+learnr2::question(
+  "What would a model need to capture to reproduce this part of the record?",
+  learnr2::answer("A steady decline with a short rise every six months."),
+  learnr2::answer("An upward trend with rises and falls that repeat roughly every 12 months.", correct = TRUE),
+  learnr2::answer("A repeating annual cycle around a constant mean."),
+  correct = "The peaks recur about a year apart, and successive peaks tend to be higher. Look for both features when you inspect the forecasts.",
+  incorrect = "Compare the heights of the first and last peaks, then count how many peaks you see in five years.",
+  allow_retry = TRUE
+)
+```
+
+## Fit one smooth of time
+
+Give a cubic regression spline enough flexibility to follow the seasonal fluctuations as well as the trend. Use the month counter as the predictor and REML smoothness selection. Read the effective degrees of freedom (EDF) using **gratia**.
+
+```{webr}
+#| exercise: south-single
+#| id: south-single
+m_time <- gam(
+  co2 ~ s(______, bs = "cr", k = 150),
+  data = ______,
+  method = "______"
+)
+
+m_time |> edf()
+```
+
+::: {.hint exercise="south-single"}
+Use the same `c.month` you plotted. Supply `"REML"` as the fitting method. The `.edf` column tells you how much flexibility the fitted smooth uses.
+:::
+
+```{r}
+#| label: south-single-question
+#| echo: false
+learnr2::question(
+  "The smooth uses about 135 EDF. What role did k = 150 play?",
+  learnr2::answer("It set the size of the spline basis. The estimated penalty determined how much flexibility the smooth used.", correct = TRUE),
+  learnr2::answer("It fixed the effective degrees of freedom at 150. The missing observations used up the difference."),
+  learnr2::answer("It told the smooth to repeat the same shape every 150 months."),
+  correct = "The centred smooth can use up to 149 EDF here. It has to bend repeatedly to follow the annual cycle. How much of that pattern will continue past the final training month?",
+  incorrect = "Compare the EDF with the basis dimension. Which part of the fitting process controls the penalty on wiggliness?",
+  allow_retry = TRUE
+)
+```
+
+## Follow the curve past the last observation
+
+Use `conditional_values()` to estimate mean CO~2~ at each month in a six-year window. Supply the month counter from `grid` and choose the scale that returns concentrations in ppm. `draw()` plots the fitted mean and its 95% confidence interval. Add the observed concentrations with `geom_point()` for the three years before the dashed line. What happens to the curve over the next three years?
+
+```{webr}
+#| exercise: south-extrapolate
+#| id: south-extrapolate
+grid <- south |>
+  filter(c.month > cutoff - 36) |>
+  select(c.month, month)
+
+recent <- train |> filter(c.month > cutoff - 36)
+
+time_fit <- conditional_values(
+  ______,
+  condition = list(c.month = ______),
+  scale = "______"
+)
+
+time_fit |>
+  draw() +
+  geom_point(data = recent, aes(x = c.month, y = co2)) +
+  geom_vline(xintercept = cutoff + 0.5, linetype = "dashed") +
+  labs(
+    x = "Month counter",
+    y = expression(CO[2] ~ (ppm))
+  )
+```
+
+::: {.hint exercise="south-extrapolate"}
+Use `m_time` with `condition = list(c.month = grid$c.month)` and `scale = "response"`. Specifying the 72 month counters includes the 36 months beyond the training period.
+:::
+
+```{r}
+#| label: south-extrapolate-question
+#| echo: false
+learnr2::question(
+  "What happens to the fitted mean beyond the dashed line?",
+  learnr2::answer("It repeats the last three annual cycles at the same concentrations."),
+  learnr2::answer("It settles at the mean concentration of the training period."),
+  learnr2::answer("It continues downwards in a straight line and loses the seasonal cycle.", correct = TRUE),
+  correct = "A cubic regression spline with natural boundary conditions extends linearly beyond its boundary knots. Here the slope at the right boundary is negative. A flexible fit inside the record gives the model no rule for repeating a year.",
+  incorrect = "Follow the centre of the ribbon to the right of the dashed line. Count the peaks and compare the two ends of that line.",
+  allow_retry = TRUE
+)
+```
+
+## Give seasonality its own smooth
+
+Keep the smooth of elapsed time and add a cyclic cubic regression spline of calendar month. The seasonal effect should join smoothly across New Year. Place the boundary knots half a month before January and half a month after December, so they span a full 12 months.
+
+The first plot shows the two centred smooths. To see the trend in ppm, use `conditional_values()` again with `exclude = "s(month)"`. This leaves the intercept and the smooth of elapsed time. Compare the trend with the observations. What pattern do the points trace above and below the line?
+
+```{webr}
+#| exercise: south-cycle
+#| id: south-cycle
+#| fig-width: 9
+#| fig-height: 4
+m_season <- gam(
+  co2 ~ s(month, bs = "______") + s(c.month, bs = "cr", k = 150),
+  data = train,
+  method = "REML",
+  knots = list(month = c(0.5, ______))
+)
+
+m_season |> draw(rug = FALSE)
+
+m_season |>
+  conditional_values(
+    condition = list(c.month = grid$c.month),
+    exclude = "s(month)",
+    scale = "response"
+  ) |>
+  draw() +
+  geom_point(data = recent, aes(x = c.month, y = co2)) +
+  geom_vline(xintercept = cutoff + 0.5, linetype = "dashed") +
+  labs(
+    x = "Month counter",
+    y = expression(CO[2] ~ (ppm))
+  )
+
+m_season |> edf()
+model_edf(m_time, m_season)
+```
+
+::: {.hint exercise="south-cycle"}
+Use `bs = "cc"` for a cyclic cubic spline. The upper boundary is `12.5`. Read the EDF for each smooth first, then compare the two model totals, which include the intercept.
+:::
+
+```{r}
+#| label: south-cycle-question
+#| echo: false
+learnr2::question(
+  "How did adding a second smooth change the model's total EDF?",
+  learnr2::answer("The total increased by about 7 because the time smooth kept all its flexibility."),
+  learnr2::answer("The total fell from about 136 to 84 because the time smooth now uses far fewer EDF.", correct = TRUE),
+  learnr2::answer("The total fell to about 7 because the cyclic term replaced the long-term trend."),
+  correct = "The seasonal smooth uses about 7 EDF to describe a pattern shared across years. The time smooth now uses about 76 EDF. It can follow the longer-term changes without reproducing each annual cycle separately.",
+  incorrect = "Look at the two rows of model_edf(). Then compare the EDF for s(c.month) with its value in the first model.",
+  allow_retry = TRUE
+)
+```
+
+## Measure the seasonal effect
+
+How much does the annual cycle contribute in March and September? `data_slice()` builds two rows with the same reference value for elapsed time. Use `smooth_estimates()` to evaluate just the calendar-month smooth at those two months. Add pointwise confidence intervals with `add_confint()`.
+
+```{webr}
+#| exercise: south-seasonal-effect
+#| id: south-seasonal-effect
+months <- data_slice(m_season, month = c(3, 9), data = train)
+
+m_season |>
+  smooth_estimates(select = "______", data = months) |>
+  add_confint() |>
+  select(month, .estimate, .lower_ci, .upper_ci)
+```
+
+::: {.hint exercise="south-seasonal-effect"}
+In the trend plot you used `exclude = "s(month)"` to leave out the annual cycle. Here you want that smooth on its own. Type `s(month)` between the quotes in `smooth_estimates()`. Its `select` argument chooses the smooth to evaluate. The final `select()` chooses which columns to display.
+:::
+
+```{r}
+#| label: south-seasonal-effect-question
+#| echo: false
+learnr2::question(
+  "According to the seasonal component alone, how does September compare with March?",
+  learnr2::answer("September is about 1.04 ppm higher.", correct = TRUE),
+  learnr2::answer("September is about 0.01 ppm higher."),
+  learnr2::answer("September is about 1.04 ppm lower."),
+  correct = "March contributes about −0.51 ppm and September about +0.53 ppm. The identity link makes their difference directly interpretable in ppm. The full fitted mean also includes the intercept and the time smooth.",
+  incorrect = "Look in the .estimate column. Subtract the March value (month 3) from the September value (month 9). Remember that the March value is negative.",
+  allow_retry = TRUE
+)
+```
+
+## Check both forecasts
+
+Use `fitted_values()` with both columns of `grid` so that each month gets its own seasonal contribution as well as the trend. Now reveal the 36 observations you set aside. Compare the lines to the points and calculate the root mean squared error (RMSE) for each forecast. A smaller RMSE means the predictions were closer to the measurements overall.
+
+```{webr}
+#| exercise: south-compare
+#| id: south-compare
+season_fit <- fitted_values(______, data = grid, scale = "response")
+
+forecasts <- bind_rows(
+  Time = time_fit, Seasonal = season_fit, .id = "model"
+) |>
+  filter(c.month > cutoff) |>
+  left_join(test |> select(c.month, co2), by = "c.month")
+
+ggplot(forecasts, aes(x = c.month)) +
+  geom_line(aes(y = .fitted, colour = model, linetype = model)) +
+  geom_point(data = test, aes(y = co2)) +
+  labs(x = "Month counter", y = "CO~2~ (ppm)",
+       colour = "GAM", linetype = "GAM")
+
+forecasts |>
+  group_by(model) |>
+  summarise(rmse = sqrt(mean((co2 - ______)^2)))
+```
+
+::: {.hint exercise="south-compare"}
+Supply `m_season` to `fitted_values()`. The join pairs each observation, `co2`, with its predicted mean, `.fitted`, using the month counter.
+:::
+
+```{r}
+#| label: south-compare-question
+#| echo: false
+learnr2::question(
+  "What do the final three years tell you about the two forecasts?",
+  learnr2::answer("The time-only GAM forecasts better because it used more EDF."),
+  learnr2::answer("The seasonal GAM captures the cycles and predicts every monthly concentration exactly."),
+  learnr2::answer("The seasonal GAM captures the cycles and has the smaller RMSE, though it ends above the observations.", correct = TRUE),
+  correct = "The RMSE falls from about 4.94 to 1.41 ppm. The cyclic smooth repeats each year, while the time smooth still extrapolates linearly. At month 507 the seasonal GAM predicts about 366.4 ppm and the measured concentration is 364.85 ppm.",
+  incorrect = "Compare the two RMSE values. Then follow the line with the annual cycle to the final point and check which is higher.",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: south-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "south-pole-co2")
+```
+
+The [RStudio example](../day-2/south-pole-co2-example.R){download="south-pole-co2-example.R"} fits both models to the full record with `k = 300` and projects 36 months beyond it. Here we used `k = 150` for faster browser fits and kept the final 36 measurements for checking predictions.

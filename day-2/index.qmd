@@ -1066,6 +1066,8 @@ ggplot(tibble(Fitted = fitted(crest2),
 
 ## South Pole CO<sub>2</sub> {#slide-51 .inverse .center .subsection background-color="#025196"}
 
+Can a GAM forecast the next three seasonal cycles? [Try the South Pole CO₂ walkthrough](../tutorials/south-pole-co2-live.qmd).
+
 
 ---
 

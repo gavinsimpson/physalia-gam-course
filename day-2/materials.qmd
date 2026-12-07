@@ -14,6 +14,8 @@ Open the [milk-yield walkthrough](../tutorials/milk-yield-live.qmd) to compare W
 
 For RStudio, see the [worked exercise](milk-yield.qmd) or [download its Quarto source](milk-yield.qmd){data-noresolveinput="true" download="milk-yield.qmd"}.
 
+In the [South Pole CO₂ walkthrough](../tutorials/south-pole-co2-live.qmd), use a cyclic smooth to separate the seasonal cycle in atmospheric CO₂ from the long-term trend.
+
 ## R examples
 
 - [Global temperature](global-temperature.R){download="global-temperature.R"}
