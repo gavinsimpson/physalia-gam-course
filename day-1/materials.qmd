@@ -8,7 +8,13 @@ toc: false
 
 We'll recap generalised linear models and fit our first GAM in R.
 
-## Exercises
+## Walkthroughs
+
+### Fit a Poisson GLM
+
+Open the [AIDS cases in Belgium walkthrough](../tutorials/belgium-aids-live.qmd) to fit a Poisson GLM in your browser. Start with a linear effect of time, then add a quadratic term and compare the two fitted trends with the annual counts.
+
+For RStudio, see the [exercise](belgium.qmd) and [solutions](belgium-solutions.qmd), or download the Quarto source for the [exercise](belgium.qmd){data-noresolveinput="true" download="belgium.qmd"} and [solutions](belgium-solutions.qmd){data-noresolveinput="true" download="belgium-solutions.qmd"}.
 
 ### Fit your first GAM (25 minutes)
 
@@ -16,13 +22,10 @@ Open the [Global temperature record walkthrough](../tutorials/global-temperature
 
 For RStudio, see the [worked example](../day-2/global-temperature.qmd) or [download its Quarto source](../day-2/global-temperature.qmd){data-noresolveinput="true" download="global-temperature.qmd"}.
 
-### GLM practice
-
-Open the [AIDS cases in Belgium walkthrough](../tutorials/belgium-aids-live.qmd) to fit a Poisson GLM in your browser. Start with a linear effect of time, then add a quadratic term and compare the two fitted trends with the annual counts.
+## Further GLM practice
 
 | Exercise | Quarto source | Solutions |
 |---|---|---|
-| [AIDS cases in Belgium](belgium.qmd) | [Exercise .qmd](belgium.qmd){data-noresolveinput="true" download="belgium.qmd"} | [View solutions](belgium-solutions.qmd) · [Solutions .qmd](belgium-solutions.qmd){data-noresolveinput="true" download="belgium-solutions.qmd"} |
 | [Heart attack patients](heart-attack.qmd) | [Exercise .qmd](heart-attack.qmd){data-noresolveinput="true" download="heart-attack.qmd"} | [View solutions](heart-attack-solutions.qmd) · [Solutions .qmd](heart-attack-solutions.qmd){data-noresolveinput="true" download="heart-attack-solutions.qmd"} |
 
 ## R examples
