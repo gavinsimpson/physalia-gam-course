@@ -16,6 +16,32 @@ For RStudio, see the [worked exercise](milk-yield.qmd) or [download its Quarto s
 
 In the [South Pole CO₂ walkthrough](../tutorials/south-pole-co2-live.qmd), use a cyclic smooth to separate the seasonal cycle in atmospheric CO₂ from the long-term trend.
 
+## How a thin plate regression spline is built {#tprs-animation}
+
+This 80-second animation has on-screen captions and no audio. Watch in full screen to see the equations more clearly.
+
+```{=html}
+<video class="w-100 h-auto" width="1920" height="1080" controls playsinline preload="none"
+       poster="resources/tprs-construction.png" src="resources/tprs-construction-captioned.mp4"
+       aria-label="How a thin plate regression spline is built, with English captions">
+</video>
+```
+
+[Download the captioned animation (MP4, 8.2 MB)](resources/tprs-construction-captioned.mp4){download="tprs-construction-captioned.mp4"}
+
+Pause just before 1:12. The basis has six columns. Why does the smooth have only five after centring?
+
+<details>
+<summary>Read the steps and check your answer</summary>
+
+- **0:00** Start with 18 distinct predictor values. Centre a radial function at each one.
+- **0:14** Evaluate each function at all 18 values. Each function supplies one column of the matrix.
+- **0:31** Decompose the matrix and keep the six eigenvectors with the largest absolute eigenvalues. Extend them to smooth functions between the observations.
+- **0:57** Two constraints leave four combinations of these functions. Adding a constant and a linear function gives six basis columns.
+- **1:12** Subtract each column’s mean from its values. The constant column becomes zero, leaving five columns for the smooth. The model intercept accounts for the overall level.
+
+</details>
+
 ## R examples
 
 - [Global temperature](global-temperature.R){download="global-temperature.R"}
