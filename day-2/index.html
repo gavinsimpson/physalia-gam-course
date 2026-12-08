@@ -1504,18 +1504,45 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </section>
 <section id="slide-81" class="slide level2">
 <h2>Basis functions for <code>s(x, z)</code></h2>
-<p>Code for this is in <code>day-2/test.R</code></p>
+<p>Colour shows the value of each basis function. See <code>day-2/index.R</code> for both views.</p>
 <div class="center">
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="index_files/figure-revealjs/tprs-2d-basis-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+<p><img data-src="index_files/figure-revealjs/tprs-2d-basis-1.svg" class="quarto-figure quarto-figure-center" width="1344"></p>
 </figure>
 </div>
 </div>
 </div>
 </div>
+</section>
+<section id="tprs-2d-basis-3d" class="slide level2">
+<h2>TPRS basis functions for <code>s(x, z)</code> in 3D</h2>
+<p>Height shows the value of each basis function. Which surfaces have zero curvature?</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/tprs-2d-basis-3d-1.png" class="quarto-figure quarto-figure-center" alt="Basis functions 1, 2 and 20 curve over x and z. Function 28 is constant, 29 is linear in x and 30 is linear in z." width="2160"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Match the peaks and troughs to the colours in the same numbered panels on the previous slide.</p>
+<p>The bottom row shows a constant (28) and linear functions of <span class="math inline">x</span> (29) and <span class="math inline">z</span> (30). The usual thin plate penalty is zero for all three planes. Centring removes the constant when the model includes an intercept.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="slide-82" class="slide level2">
 <h2>Basis functions for <code>s(x, z)</code></h2>

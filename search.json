@@ -277,7 +277,7 @@
     "href": "preparation.html#update-and-install-r-packages",
     "title": "Course setup",
     "section": "Update and install R packages",
-    "text": "Update and install R packages\nThe course uses gratia 0.12.1 from CRAN. Run the following in R to update and install the course packages.\ncran &lt;- \"https://cloud.r-project.org\"\nupdate.packages(ask = FALSE, checkBuilt = TRUE, repos = cran)\n\npkgs &lt;- c(\"mgcv\", \"gamm4\", \"tidyverse\", \"readxl\", \"mgcViz\", \"DHARMa\",\n  \"gratia\", \"marginaleffects\", \"ggforce\", \"ggokabeito\", \"usethis\")\n\ninstall.packages(pkgs, repos = cran, Ncpus = 4) # adjust to your physical CPU cores\nCheck the installed package versions in R.\nvapply(pkgs, packageDescription, character(1), fields = \"Version\", drop = TRUE)\nFor the course, use gratia 0.12.1, mgcv 1.9-5 or later, and tidyverse 2.0.0."
+    "text": "Update and install R packages\nThe course uses gratia 0.12.1 from CRAN. Run the following in R to update and install the course packages.\ncran &lt;- \"https://cloud.r-project.org\"\nupdate.packages(ask = FALSE, checkBuilt = TRUE, repos = cran)\n\npkgs &lt;- c(\"mgcv\", \"gamm4\", \"tidyverse\", \"readxl\", \"mgcViz\", \"DHARMa\",\n  \"gratia\", \"marginaleffects\", \"ggcube\", \"ggforce\", \"ggokabeito\", \"usethis\")\n\ninstall.packages(pkgs, repos = cran, Ncpus = 4) # adjust to your physical CPU cores\nCheck the installed package versions in R.\nvapply(pkgs, packageDescription, character(1), fields = \"Version\", drop = TRUE)\nFor the course, use gratia 0.12.1, mgcv 1.9-5 or later, and tidyverse 2.0.0."
   },
   {
     "objectID": "preparation.html#get-the-course-materials",
@@ -299,6 +299,13 @@
     "title": "Day 2 · Tuesday",
     "section": "Exercises",
     "text": "Exercises\nOpen the milk-yield walkthrough to compare Wood’s lactation curve with a smooth of week. Fit both models in your browser and see how well each describes one cow’s daily milk fat yield (kg/day) over 35 weeks.\nFor RStudio, see the worked exercise or download its Quarto source.\nIn the South Pole CO₂ walkthrough, use a cyclic smooth to separate the seasonal cycle in atmospheric CO₂ from the long-term trend."
+  },
+  {
+    "objectID": "day-2/materials.html#tprs-animation",
+    "href": "day-2/materials.html#tprs-animation",
+    "title": "Day 2 · Tuesday",
+    "section": "How a thin plate regression spline is built",
+    "text": "How a thin plate regression spline is built\nThis 80-second animation has on-screen captions and no audio. Watch in full screen to see the equations more clearly.\n\n\nDownload the captioned animation (MP4, 8.2 MB)\nPause just before 1:12. The basis has six columns. Why does the smooth have only five after centring?\n\n\nRead the steps and check your answer\n\n\n0:00 Start with 18 distinct predictor values. Centre a radial function at each one.\n0:14 Evaluate each function at all 18 values. Each function supplies one column of the matrix.\n0:31 Decompose the matrix and keep the six eigenvectors with the largest absolute eigenvalues. Extend them to smooth functions between the observations.\n0:57 Two constraints leave four combinations of these functions. Adding a constant and a linear function gives six basis columns.\n1:12 Subtract each column’s mean from its values. The constant column becomes zero, leaving five columns for the smooth. The model intercept accounts for the overall level."
   },
   {
     "objectID": "day-2/materials.html#r-examples",

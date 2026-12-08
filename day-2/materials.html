@@ -163,6 +163,26 @@ ul.task-list li input[type="checkbox"] {
 <p>For RStudio, see the <a href="../day-2/milk-yield.html">worked exercise</a> or <a href="../day-2/milk-yield.qmd" download="milk-yield.qmd">download its Quarto source</a>.</p>
 <p>In the <a href="../tutorials/south-pole-co2-live.html">South Pole CO₂ walkthrough</a>, use a cyclic smooth to separate the seasonal cycle in atmospheric CO₂ from the long-term trend.</p>
 </section>
+<section id="tprs-animation" class="level2">
+<h2 class="anchored" data-anchor-id="tprs-animation">How a thin plate regression spline is built</h2>
+<p>This 80-second animation has on-screen captions and no audio. Watch in full screen to see the equations more clearly.</p>
+<video class="w-100 h-auto" width="1920" height="1080" controls="" playsinline="" preload="none" poster="resources/tprs-construction.png" src="resources/tprs-construction-captioned.mp4" aria-label="How a thin plate regression spline is built, with English captions">
+</video>
+<p><a href="resources/tprs-construction-captioned.mp4" download="tprs-construction-captioned.mp4">Download the captioned animation (MP4, 8.2 MB)</a></p>
+<p>Pause just before 1:12. The basis has six columns. Why does the smooth have only five after centring?</p>
+<details>
+<summary>
+Read the steps and check your answer
+</summary>
+<ul>
+<li><strong>0:00</strong> Start with 18 distinct predictor values. Centre a radial function at each one.</li>
+<li><strong>0:14</strong> Evaluate each function at all 18 values. Each function supplies one column of the matrix.</li>
+<li><strong>0:31</strong> Decompose the matrix and keep the six eigenvectors with the largest absolute eigenvalues. Extend them to smooth functions between the observations.</li>
+<li><strong>0:57</strong> Two constraints leave four combinations of these functions. Adding a constant and a linear function gives six basis columns.</li>
+<li><strong>1:12</strong> Subtract each column’s mean from its values. The constant column becomes zero, leaving five columns for the smooth. The model intercept accounts for the overall level.</li>
+</ul>
+</details>
+</section>
 <section id="r-examples" class="level2">
 <h2 class="anchored" data-anchor-id="r-examples">R examples</h2>
 <ul>

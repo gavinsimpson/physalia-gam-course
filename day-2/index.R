@@ -696,13 +696,37 @@ test_fun2 <- function(
 }
 
 
-## ----tprs-2d-basis, echo = FALSE, out.width = "90%"---------------------------
+## ----tprs-2d-basis, echo = FALSE, fig.width = 14, fig.height = 6--------------
 #| fig-align: center
 test_df2 <- test_fun2(seed = 42)
 bfun <- basis(s(x, z), data = test_df2)
 
 bfun |>
-  draw(contour = FALSE)
+  draw(contour = FALSE) +
+  facet_wrap(~ .bf, ncol = 10) +
+  scale_x_continuous(breaks = c(0, 1)) +
+  scale_y_continuous(breaks = c(0, 1)) +
+  labs(title = NULL) +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 16, colour = "#025196"))
+
+
+## ----tprs-2d-basis-3d, echo = FALSE, dev = "ragg_png", fig.width = 12, fig.height = 6.5, dpi = 180----
+#| fig-align: center
+#| fig-alt: "Basis functions 1, 2 and 20 curve over x and z. Function 28 is constant, 29 is linear in x and 30 is linear in z."
+# Show six of the basis functions from the preceding plot on the same colour scale.
+bfun |>
+  filter(.bf %in% c(1, 2, 20, 28:30)) |>
+  ggplot(aes(x = x, y = z, z = .value, fill = .value, group = .bf)) +
+  ggcube::geom_surface_3d(show.legend = FALSE) +
+  ggcube::coord_3d(persp = FALSE, zoom = 0.82, ratio = c(1, 1, 0.7),
+                   light = ggcube::light(backface_scale = 1)) +
+  facet_wrap(~ .bf, ncol = 3) +
+  scale_fill_distiller(palette = "RdBu", type = "div", limits = range(bfun$.value)) +
+  labs(z = "Basis value") +
+  theme(axis.text = element_blank(), axis.ticks = element_blank(),
+        panel.spacing.x = unit(1.6, "lines"), strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 16, colour = "#025196"))
 
 
 ## ----include-simons-tprs-2d-image, out.width = "45%", echo = FALSE------------
