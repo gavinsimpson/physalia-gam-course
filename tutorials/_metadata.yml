@@ -1,0 +1,4 @@
+format:
+  live-html:
+    theme: [cosmo, ../styles/website.scss, ../styles/_tokens.scss]
+    css: ../styles/fonts.css

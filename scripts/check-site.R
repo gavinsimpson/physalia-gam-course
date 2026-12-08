@@ -11,6 +11,7 @@ bundle_files <- c(yaml::read_yaml("_quarto.yml")$project$render,
                   "styles/fonts/FiraSans-Regular.ttf", "scripts/plot-setup.R",
                   "data/belgium-aids.csv", "tutorials/resources/hadcrut4-nh-annual.csv",
                   "data/south_pole.csv", "data/ozone.csv",
+                  "tutorials/_metadata.yml",
                   "tutorials/_extensions/r-wasm/live/_extension.yml",
                   "tutorials/_extensions/r-wasm/live/_knitr.qmd")
 stopifnot(!anyDuplicated(archive), all(bundle_files %in% archive))

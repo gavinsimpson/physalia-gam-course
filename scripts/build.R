@@ -29,7 +29,7 @@ bundle <- function() {
              list.files("scripts", pattern = "\\.R$", full.names = TRUE),
              list.files("docs", recursive = TRUE, full.names = TRUE),
              list.files("templates", recursive = TRUE, full.names = TRUE),
-             "tutorials/README.md",
+             "tutorials/README.md", "tutorials/_metadata.yml",
              list.files("tutorials/resources", recursive = TRUE, full.names = TRUE),
              list.files("tutorials/_extensions", recursive = TRUE, full.names = TRUE))
   files <- c(files, unlist(lapply(sprintf("day-%d",1:5), function(d) c(
