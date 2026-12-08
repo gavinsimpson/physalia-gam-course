@@ -76,3 +76,33 @@ $code-block-font-size: .65em;
 
 .reveal section.compact { font-size: .88em; }
 .reveal section.compact img { max-height: 540px; }
+
+// Give a standalone plot, image or animation the space left by text and code.
+// Only override Reveal's inline display while it is showing the slide.
+.reveal .slides .slide:is(.present, .overview *, .pdf-page *):has(> .cell .cell-output-display img, > .center img, > p > img:only-child):not(:has(.column)) {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding-bottom: 20px;
+
+  &:has(> .image-credit) { padding-bottom: 65px; }
+
+  // Let the image paragraph participate directly in the slide's flex layout.
+  :is(div.center, .cell, .cell-output-display, div.quarto-figure, figure):has(img) {
+    display: contents;
+  }
+  p:has(> img:only-child) {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+  }
+  p > img:only-child {
+    display: block;
+    margin: 0 auto;
+    width: 100% !important; // Override inline knitr out.width values.
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+}
