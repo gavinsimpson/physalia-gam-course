@@ -38,7 +38,6 @@ project:
     - day-2/global-temperature.qmd
     - day-2/milk-yield.qmd
     - day-4/chick-weights.qmd
-    - downloads/
 website:
   title: "GAMs with R"
   site-url: https://gavinsimpson.github.io/physalia-gam-course/

@@ -6,6 +6,5 @@ Imports: broom, DHARMa, distributional, dplyr, forcats, gamair, gganimate,
         gridGraphics, here, hexbin, janitor, jsonlite, knitr, learnr2, marginaleffects, MASS,
         mgcv (>= 1.9-5), mgcViz, mgcvUtils, multcomp, mvnfast, naboer, nlme, palmerpenguins,
         patchwork, performance, purrr, qgam, qqplotr, quarto, ragg, readr, rmarkdown, scales, see,
-        sf, svglite, systemfonts, tibble, tidyr, viridis, withr, xml2, yaml,
-        zip
+        sf, svglite, systemfonts, tibble, tidyr, viridis, withr, xml2, yaml
 Remotes: dill/mgcvUtils, gavinsimpson/naboer

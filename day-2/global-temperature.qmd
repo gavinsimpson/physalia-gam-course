@@ -30,7 +30,7 @@ library("gratia")
 library("marginaleffects")
 ```
 
-Next, load the verified data snapshot from the course bundle.
+Next, load the verified data snapshot from the project's `data` folder.
 ```{r}
 # load the data
 # load the local snapshot

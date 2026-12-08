@@ -2,20 +2,11 @@
 stopifnot(dir.exists("_site"))
 root_output <- normalizePath("_site")
 expected <- sub("\\.qmd$", ".html", yaml::read_yaml("_quarto.yml")$project$render)
-required <- c(expected, sprintf("day-%d/index.R", 1:5), "downloads/gam-course.zip")
+required <- c(expected, sprintf("day-%d/index.R", 1:5))
 missing <- required[!file.exists(file.path(root_output, required))]
 if (length(missing)) stop("Missing output: ", paste(missing, collapse = ", "))
-archive <- utils::unzip(file.path(root_output, "downloads/gam-course.zip"), list = TRUE)$Name
-bundle_files <- c(yaml::read_yaml("_quarto.yml")$project$render,
-                  sprintf("day-%d/index.R", 1:5), "course.Rproj", "data/hadcrut4-annual.txt",
-                  "styles/fonts/FiraSans-Regular.ttf", "scripts/plot-setup.R",
-                  "data/belgium-aids.csv", "tutorials/resources/hadcrut4-nh-annual.csv",
-                  "data/south_pole.csv", "data/ozone.csv",
-                  "tutorials/_metadata.yml",
-                  "tutorials/_extensions/r-wasm/live/_extension.yml",
-                  "tutorials/_extensions/r-wasm/live/_knitr.qmd")
-stopifnot(!anyDuplicated(archive), all(bundle_files %in% archive))
 failures <- character()
+course_zip <- "https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip"
 tutorial_data <- c("tutorials/belgium-aids-live.html" = "../data/belgium-aids.csv",
                    "tutorials/global-temperature-live.html" = "resources/hadcrut4-nh-annual.csv",
                    "tutorials/south-pole-co2-live.html" = "../data/south_pole.csv",
@@ -23,6 +14,10 @@ tutorial_data <- c("tutorials/belgium-aids-live.html" = "../data/belgium-aids.cs
 for (f in expected) {
   path <- file.path(root_output, f)
   doc <- xml2::read_html(path)
+  if (f %in% c("preparation.html", "day-1/index.html", "day-5/index.html") &&
+      !course_zip %in% xml2::xml_attr(xml2::xml_find_all(doc, "//a[@href]"), "href")) {
+    failures <- c(failures, paste(f, "is missing the GitHub course download"))
+  }
   if (grepl("^tutorials/.*-live\\.html$", f)) {
     cells <- xml2::xml_find_all(doc, "//script[starts-with(@type, \"webr-\") and contains(@type, \"-contents\")]")
     exercises <- lapply(xml2::xml_text(cells), function(cell) {
@@ -59,4 +54,4 @@ for (f in expected) {
     failures <- c(failures, paste(f, "loads a legacy slide runtime"))
 }
 if (length(failures)) stop("Broken site references:\n", paste(unique(failures), collapse = "\n"))
-message("Validated ", length(expected), " HTML pages, five R scripts, and the course bundle.")
+message("Validated ", length(expected), " HTML pages and five R scripts.")

@@ -52,9 +52,9 @@ Slidedeck: [bit.ly/physalia-gam-5](https://bit.ly/physalia-gam-5)
 
 Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
 
-Direct download a ZIP of everything: [Course bundle](../downloads/gam-course.zip)
+[Download the course materials from GitHub (ZIP)](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip)
 
-Unpack the zip & remember where you put it
+Extract the ZIP and open `course.Rproj` in RStudio.
 
 
 ---

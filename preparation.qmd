@@ -89,8 +89,12 @@ cmdstan_version()
 
 ## Get the course materials
 
-After installing the course packages, run this in the RStudio Console. You can
-check your current working directory with `getwd()`.
+[Download the course materials from GitHub (ZIP)](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip),
+extract the ZIP and open `course.Rproj` in RStudio. Keep the folders together
+so the examples can find their data.
+
+You can also get the same project by running this in the RStudio Console.
+Use `getwd()` to check your current working directory.
 
 ```r
 usethis::use_course(

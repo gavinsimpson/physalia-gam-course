@@ -2,6 +2,24 @@
 
 Gavin Simpson's course on fitting, checking, interpreting, and extending GAMs in R.
 
+## Course participants
+
+Follow the [setup instructions](https://gavinsimpson.github.io/physalia-gam-course/preparation.html),
+then [download the course materials from GitHub (ZIP)](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip).
+Extract the ZIP and open `course.Rproj` in RStudio. Keep the folders together
+so the examples can find the data and figures.
+
+The ZIP includes the Quarto slides and exercises. Download the R code extracted
+from each deck separately and save it as `index.R` in the corresponding day folder.
+
+[Day 1](https://gavinsimpson.github.io/physalia-gam-course/day-1/index.R) ·
+[Day 2](https://gavinsimpson.github.io/physalia-gam-course/day-2/index.R) ·
+[Day 3](https://gavinsimpson.github.io/physalia-gam-course/day-3/index.R) ·
+[Day 4](https://gavinsimpson.github.io/physalia-gam-course/day-4/index.R) ·
+[Day 5](https://gavinsimpson.github.io/physalia-gam-course/day-5/index.R)
+
+## Authoring the course
+
 - [Course website](https://gavinsimpson.github.io/physalia-gam-course/)
 - [Authoring and publishing](docs/authoring.md)
 - [Migration notes and validation](docs/migration.md)

@@ -51,8 +51,8 @@ The root Makefile remains the RStudio project build entry point.
 
 R executes with the document's directory as its working directory. Use
 `here::here("data", "filename.csv")` for shared datasets and `resources/image.png`
-for a figure alongside a deck. Keep the downloaded course bundle's directories
-intact, and open its R project before running examples.
+for a figure alongside a deck. Keep the project directories intact and open
+`course.Rproj` before running examples.
 
 ## Editing and adding material
 
@@ -111,8 +111,11 @@ passed a public-link smoke test. To roll back, restore that output on `gh-pages`
 (or restore the former Pages source setting if the first deployment failed).
 The feature branch deliberately cannot publish through the build wrapper.
 
-Check the homepage, all five deck URLs, an exercise, a solution, and the course ZIP
-after deployment. Historical remark numeric slide fragments may differ; new
+Check the homepage, all five deck URLs, an exercise, a solution, and the
+[GitHub ZIP](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip)
+after deployment. GitHub builds the ZIP from the files pushed to `main`.
+The generated slide scripts are separate downloads on the course site.
+Historical remark numeric slide fragments may differ; new
 links should use explicit reveal.js slide IDs. Netlify and custom domains are
 optional later changes, not dependencies of this workflow.
 

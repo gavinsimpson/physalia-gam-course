@@ -29,7 +29,7 @@ extract_deck <- function(input, output = sub("\\.qmd$", ".R", input)) {
   code <- readLines(output)
   writeLines(c("# Generated from", paste0("# ", input),
                paste0("# Run from the course root: source(\"", output, "\", chdir = TRUE)"),
-               "# Keep the complete course bundle together so data and assets resolve.", "", code), output)
+               "# Keep the course folders together so data and assets resolve.", "", code), output)
   parse(output)
   invisible(output)
 }
