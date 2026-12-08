@@ -87,7 +87,7 @@
 <text x='46.23' y='305.34' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='7.14px' lengthAdjust='spacingAndGlyphs'>0</text>
 <text x='46.23' y='237.62' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='12.73px' lengthAdjust='spacingAndGlyphs'>25</text>
 <text x='46.23' y='169.90' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='13.55px' lengthAdjust='spacingAndGlyphs'>50</text>
-<text x='46.23' y='102.18' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='12.09px' lengthAdjust='spacingAndGlyphs'>75</text>
+<text x='46.23' y='102.18' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='11.91px' lengthAdjust='spacingAndGlyphs'>75</text>
 <text x='46.23' y='34.46' text-anchor='end' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='19.83px' lengthAdjust='spacingAndGlyphs'>100</text>
 <polyline points='49.41,300.93 53.40,300.93 ' style='stroke-width: 1.55; stroke: #333333; stroke-linecap: butt;' />
 <polyline points='49.41,233.21 53.40,233.21 ' style='stroke-width: 1.55; stroke: #333333; stroke-linecap: butt;' />
@@ -100,8 +100,8 @@
 <text x='106.23' y='330.87' text-anchor='middle' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='48.06px' lengthAdjust='spacingAndGlyphs'>1400000</text>
 <text x='196.80' y='330.87' text-anchor='middle' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='48.08px' lengthAdjust='spacingAndGlyphs'>1600000</text>
 <text x='287.36' y='330.87' text-anchor='middle' style='font-size: 12.80px;fill: #4D4D4D; font-family: "Fira Sans";' textLength='48.30px' lengthAdjust='spacingAndGlyphs'>1800000</text>
-<text x='202.71' y='348.62' text-anchor='middle' style='font-size: 16.00px; font-family: "Fira Sans";' textLength='100.45px' lengthAdjust='spacingAndGlyphs'>Total biomass</text>
-<text transform='translate(19.00,161.42) rotate(-90)' text-anchor='middle' style='font-size: 16.00px; font-family: "Fira Sans";' textLength='41.30px' lengthAdjust='spacingAndGlyphs'>count</text>
+<text x='202.71' y='348.62' text-anchor='middle' style='font-size: 16.00px; font-family: "Fira Sans";' textLength='100.28px' lengthAdjust='spacingAndGlyphs'>Total biomass</text>
+<text transform='translate(19.00,161.42) rotate(-90)' text-anchor='middle' style='font-size: 16.00px; font-family: "Fira Sans";' textLength='41.14px' lengthAdjust='spacingAndGlyphs'>count</text>
 </g>
 </g>
 </svg>

@@ -216,6 +216,32 @@ rats |>
   count(n, name = "n_rats")
 
 
+## ----rat-diagnostic-fit-------------------------------------------------------
+rat_data <- rats |>
+  filter(!is.na(response)) |>
+  arrange(subject, time)
+
+rat_fit <- nlme::lme(response ~ treatment:transf_time,
+                     random = list(subject = nlme::pdDiag(~ transf_time)),
+                     data = rat_data, method = "REML")
+
+
+## ----rat-conditional, fig.width=12, fig.height=3.7, out.width="81%"-----------
+#| fig-align: center
+residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
+  data = rat_data, type = "response", conditioning = "conditional", smooth = FALSE) +
+  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
+  coord_cartesian(ylim = c(-6.5, 6.5))
+
+
+## ----rat-marginal, fig.width=12, fig.height=3.7, out.width="81%"--------------
+#| fig-align: center
+residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
+  data = rat_data, type = "response", conditioning = "marginal", smooth = FALSE) +
+  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
+  coord_cartesian(ylim = c(-6.5, 6.5))
+
+
 ## ----load-shrimp--------------------------------------------------------------
 shrimp <- read.csv(here("data", "trawl_nl.csv"))
 
@@ -465,8 +491,10 @@ ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
 
 
 ## ----biomass-fitted-samples-example, dependson=-1-----------------------------
-bio_post <- fitted_samples(m_spt, n_draws = 1000, quantity = "expectation",
-                           data = sp_new[!too_far, ], seed = 42) %>%
+bio_post <- fitted_samples(
+    m_spt, n_draws = 1000, quantity = "expectation",
+    data = sp_new[!too_far, ], seed = 42
+) %>%
     group_by(.draw) %>%
     summarise(total = sum(.fitted),
               .groups = "drop_last")
@@ -530,6 +558,15 @@ plt + geom_line(data = fv_reml,
 
 
 
+## ----temporal-model-edf-------------------------------------------------------
+model_edf(m_reml, m_gcv)
+
+
+## ----temporal-residual-lags---------------------------------------------------
+residual_correlation(m_reml, lag_max = 1)
+residual_correlation(m_gcv, lag_max = 1)
+
+
 ## ----fit-correlated-data-gamm, fig.show = "hide"------------------------------
 # standard fit
 m_ar1 <- gamm(y ~ s(time, k = 20), data = df,
@@ -553,28 +590,25 @@ gamm_plt
 
 
 
-## ----fit-correlated-data-bam-0------------------------------------------------
+## ----fit-correlated-data-bam-0, fig.width=10, fig.height=3.4, out.width="72%"----
+#| fig-align: center
 m <- bam(y ~ s(time, k = 10), data = df, method = "fREML")
+residual_correlation_plot(m, lag_max = 10) +
+  scale_x_continuous(breaks = 0:10) + labs(title = NULL)
 
 
-## ----bam-acf------------------------------------------------------------------
+## ----fit-correlated-data-bam-1------------------------------------------------
+b_ar1 <- bam(y ~ s(time, k = 20), data = df,
+             rho = 0.35, method = "fREML")
+
+
+## ----bam-residual-comparison, fig.width=12, fig.height=3.6, out.width="85%"----
 #| fig-align: center
-acf(resid(m))
-
-
-## ----bam-pacf-----------------------------------------------------------------
-#| fig-align: center
-pacf(resid(m))
-
-
-## ----fit-correlated-data-bam-1, fig.show = "hide"-----------------------------
-# standard fit
-b_ar1 <- bam(
-  y ~ s(time, k = 20), data = df,
-  rho = 0.35, #<--
-  method = "fREML"
-)
-
+b_ind <- update(b_ar1, rho = 0)
+p_ind <- residual_correlation_plot(b_ind, lag_max = 10)
+p_ar1 <- residual_correlation_plot(b_ar1, lag_max = 10)
+(p_ind + labs(title = "Independent errors") | p_ar1 + labs(title = "AR(1) errors")) &
+  scale_x_continuous(breaks = 0:10) & coord_cartesian(ylim = c(-0.3, 1))
 
 
 ## ----fit-correlated-data-bam-plot, fig.show = "hide"--------------------------
@@ -607,51 +641,138 @@ model_edf(m_ar1, b_ar1)
 nlme::intervals(m_ar1$lme, which = "var-cov")$corStruct
 
 
-## ----danger-will-robinson, echo = FALSE---------------------------------------
+## ----ncv-package, include=FALSE-----------------------------------------------
+# If needed, install naboer from GitHub with pak::pak("gavinsimpson/naboer")
+
+
+## ----ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE---------------
 #| fig-align: center
-knitr::include_graphics("resources/dangerwillrobinson-1.png")
+library("naboer")
+
+sim_folds <- neighbourhoods(df, index = time, within = "key",
+  temporal = temporal_window(time_span(5, "observations")))
+autoplot(sim_folds, folds = 50) +
+  theme_minimal(base_size = 16) + theme(legend.position = "none")
 
 
-## ----setup-nei----------------------------------------------------------------
-nei <- list()
-start <- pmax(1, (1:100) - 5)
-end <- pmin(100, (0:99) + 5)
-nt <- lapply(1:100, \(x) start[x]:end[x])
-nei$a <- unlist(nt)
-nei$ma <- cumsum(lapply(nt, length))
-nei$d <- nei$a
-nei$md <- nei$ma
+## ----ncv-sim-models-----------------------------------------------------------
+m_loo <- gam(y ~ s(time, k = 20), data = df, method = "NCV")
+m_ncv <- gam(y ~ s(time, k = 20), data = df, method = "NCV",
+  nei = as_nei(sim_folds))
 
 
-## ----ncv-vis-nei--------------------------------------------------------------
+## ----ncv-sim-trends, echo=FALSE, fig.width=13, fig.height=3.7-----------------
 #| fig-align: center
-mgcvUtils::vis_nei(nei)
+sim_plot <- function(model, label) {
+  fv <- fitted_values(model)
+  plt +
+    geom_ribbon(data = fv, aes(y = NULL, ymin = .lower_ci, ymax = .upper_ci),
+      fill = "hotpink", alpha = 0.2) +
+    geom_line(data = fv, aes(y = .fitted), colour = "hotpink", linewidth = 1.4) +
+    coord_cartesian(ylim = c(-1.9, 7)) +
+    labs(title = label, x = "Time", y = "Response")
+}
+ncv_plt <- sim_plot(m_ncv, "NCV")
+sim_plot(m_loo, "Leave one out") | (ncv_plt + labs(title = "Omit five on either side"))
 
 
-## ----ncv-fitted-plot, fig.show = "hide"---------------------------------------
-m_ncv <- gam(y ~ s(time, k = 20),
-  data = df, method = "NCV",
-  nei = nei)
-
-fv_ncv <- fitted_values(m_ncv)
-ncv_plt <- plt +
-  geom_ribbon(data = fv_ncv,
-    aes(ymin = .lower_ci, ymax = .upper_ci,
-      y = NULL),
-    alpha = 0.2, fill = "hotpink") +
-  geom_line(data = fv_ncv,
-    aes(x = time, y = .fitted),
-    col = "hotpink", lwd = 1.5)
-ncv_plt
-
-
-
-
-## ----compare-all-methods, echo = FALSE, fig.height = 4, out.width = "98%"-----
+## ----compare-all-methods, echo=FALSE, fig.width=14, fig.height=4.8------------
 #| fig-align: center
-(gamm_plt + ggtitle("GAMM")) +
-  (bar1_plt + ggtitle("BAM")) +
-  (ncv_plt + ggtitle("NCV")) + plot_layout(ncol = 3, nrow = 1)
+sim_plot(m_ar1$gam, "gamm() with estimated ρ") +
+  sim_plot(b_ar1, "bam() with ρ = 0.35") +
+  (ncv_plt + labs(title = "gam() with NCV")) +
+  plot_layout(ncol = 3)
+
+
+## ----ncv-soil-data------------------------------------------------------------
+data("balruddery_2019", package = "naboer")
+soil <- balruddery_2019
+soil$day <- as.numeric(soil$date - min(soil$date))
+
+
+## ----ncv-soil-plot, echo=FALSE, fig.width=11.7, fig.height=3.8----------------
+#| fig-align: center
+soil_plot <- ggplot(soil, aes(date, vwc)) +
+  geom_line(colour = "grey45", linewidth = 0.6) +
+  scale_x_date(breaks = seq(min(soil$date), max(soil$date), by = "month"),
+    date_labels = "%b", expand = expansion(mult = 0.01)) +
+  labs(x = NULL, y = "Volumetric water content (%)")
+soil_plot
+
+
+## ----ncv-soil-folds-----------------------------------------------------------
+soil_folds <- neighbourhoods(soil, index = date,
+  temporal = temporal_window(time_span(20, "days")))
+july <- match(as.Date("2019-07-02"), soil$date)
+
+
+## ----ncv-soil-window, echo=FALSE, fig.width=11.7, fig.height=3.8--------------
+#| fig-align: center
+omit <- omission_indices(soil_folds, july)[[1]]
+target <- assessment_indices(soil_folds, july)[[1]]
+soil_window <- soil
+soil_window$role <- "Fit"
+soil_window$role[omit] <- "Omit"
+soil_window$role[target] <- "Score"
+ggplot(soil_window, aes(date, vwc)) +
+  geom_line(colour = "grey75") +
+  geom_point(aes(colour = role, shape = role), size = 3) +
+  scale_colour_manual(values = c(Fit = "grey40", Omit = "#D88300", Score = "#0072B2")) +
+  scale_shape_manual(values = c(Fit = 16, Omit = 17, Score = 15)) +
+  scale_x_date(breaks = soil$date[july] + (-3:3) * 10, date_labels = "%d %b") +
+  coord_cartesian(xlim = soil$date[july] + c(-35, 35)) +
+  labs(x = NULL, y = "Volumetric water content (%)", colour = NULL, shape = NULL)
+
+
+## ----ncv-soil-models----------------------------------------------------------
+soil_loo <- gam(vwc ~ s(day, k = 20), data = soil,
+  method = "NCV", na.action = na.fail)
+soil_ncv <- gam(vwc ~ s(day, k = 20), data = soil,
+  method = "NCV", nei = as_nei(soil_folds), na.action = na.fail)
+
+
+## ----ncv-soil-trends, echo=FALSE, fig.width=11.7, fig.height=4.2--------------
+#| fig-align: center
+soil_curves <- bind_rows(
+  "Leave one day out" = add_fitted(soil, soil_loo),
+  "Omit 20 days on either side" = add_fitted(soil, soil_ncv),
+  .id = "scheme"
+)
+soil_plot +
+  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme, linetype = scheme),
+    linewidth = 1.3) +
+  scale_colour_manual(values = c("#B74913", "#006B85")) +
+  scale_linetype_manual(values = c("longdash", "solid")) +
+  labs(colour = NULL, linetype = NULL) +
+  theme(legend.position = "top", legend.key.width = grid::unit(2.5, "lines"))
+
+
+## ----ncv-soil-diagnostics, echo=FALSE-----------------------------------------
+soil_summary <- function(model) {
+  tibble(`Smooth EDF` = edf(model)$.edf,
+    `Residual correlation at lag 1` = residual_correlation(model, lag_max = 1)$correlation[2])
+}
+bind_rows("Leave one day out" = soil_summary(soil_loo),
+          "Omit 20 days on either side" = soil_summary(soil_ncv),
+          .id = "Cross-validation") |>
+  kable(digits = 2)
+
+
+## ----ncv-soil-se, results="hide"----------------------------------------------
+predict(soil_ncv, newdata = soil[july, ], se.fit = TRUE)$se.fit
+
+
+## ----ncv-covariance-options, echo=FALSE---------------------------------------
+soil_jack <- update(soil_ncv, nei = as_nei(soil_folds, jackknife = TRUE))
+soil_ind <- update(soil_ncv, nei = as_nei(soil_folds, jackknife = FALSE))
+july_se <- function(model) {
+  unname(predict(model, newdata = soil[july, ], se.fit = TRUE)$se.fit)
+}
+tibble(
+  `Setting in as_nei()` = c("Default", "jackknife = TRUE", "jackknife = FALSE"),
+  `Coefficient covariance` = c("Adjusted for local dependence", "Raw jackknife", "Standard Bayesian"),
+  `SE on 2 July (percentage points)` = vapply(list(soil_ncv, soil_jack, soil_ind), july_se, numeric(1))
+) |> kable(digits = 2)
 
 
 ## ----echo = FALSE-------------------------------------------------------------
@@ -744,11 +865,19 @@ m_cw |> slopes(variable = "diet")
 
 
 ## -----------------------------------------------------------------------------
-(df_diet1 <- datagrid(model = m_cw, diet = "1", grid_type = "counterfactual"))
+df_diet1 <- datagrid(
+    model = m_cw, diet = "1",
+    grid_type = "counterfactual"
+)
+head(df_diet1)
 
 
 ## -----------------------------------------------------------------------------
-(df_diet2 <- datagrid(model = m_cw, diet = "2", grid_type = "counterfactual"))
+df_diet2 <- datagrid(
+    model = m_cw, diet = "2",
+    grid_type = "counterfactual"
+)
+head(df_diet2)
 
 
 ## ----predict-diets------------------------------------------------------------

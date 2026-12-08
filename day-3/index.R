@@ -311,7 +311,7 @@ m_nlme <- lme(travel ~ 1, data = Rail, ~ 1 | Rail, method = "REML")
 m_gam  <- gam(travel ~ s(Rail, bs = "re"), data = Rail, method = "REML")
 
 
-## ----misspecify, echo = FALSE, out.width = "95%"------------------------------
+## ----misspecify, echo = FALSE, out.width = "69%"------------------------------
 #| fig-align: center
 set.seed(15)
 model_list = c("right model",
@@ -393,16 +393,19 @@ wrap_plots(p1, p3, p5, p2, p4, p6, ncol = 3)
 
 ## ----gam_check_norm1, fig.keep="none", include=TRUE,echo=TRUE, fig.width=11, fig.height = 5.5, fig.align="center"----
 norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = "REML")
+set.seed(42)
 gam.check(norm_model_1)
 
 
 ## ----gam_check_norm2, fig.keep="none", include=TRUE, echo=TRUE, fig.width=15, fig.height = 5.5,fig.align="center"----
 norm_model_2 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 4), method = "REML")
+set.seed(42)
 gam.check(norm_model_2)
 
 
 ## ----gam_check_norm3, fig.keep="none", include=TRUE, echo=TRUE----------------
 norm_model_3 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12),method = "REML")
+set.seed(42)
 gam.check(norm_model_3)
 
 
@@ -438,140 +441,256 @@ edf(res_model)
 draw(res_model)
 
 
-## ----gam_check_plots1, include=TRUE, echo=TRUE, results="hide", out.width = "90%"----
-#| fig-align: center
-norm_model <- gam(y_norm ~ s(x1, k=12) + s(x2, k=12), method="REML")
+## ----gam_check_plots1, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"----
+norm_model <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12), method = "REML")
+set.seed(42)
 gam.check(norm_model, rep = 500)
 
 
-## ----gam_check_plots2, include=T, echo=TRUE, results="hide", out.width = "90%"----
-#| fig-align: center
-pois_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family=poisson, method="REML")
+## ----gam_check_plots2, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"----
+pois_model <- gam(y_negbinom ~ s(x1, k = 12) + s(x2, k = 12),
+                  family = poisson(), method = "REML")
+set.seed(42)
 gam.check(pois_model, rep = 500)
 
 
-## ----gam_check_plots3, include=T,echo=TRUE, results="hide", out.width = "90%"----
-#| fig-align: center
-negbin_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family = nb, method="REML")
+## ----gam_check_plots3, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"----
+negbin_model <- update(pois_model, family = nb())
+set.seed(42)
 gam.check(negbin_model, rep = 500)
 
 
-## ----appraise-gam-check-example, fig.height = 5.5-----------------------------
-#| fig-align: center
-appraise(negbin_model, method = "simulate")
+## ----appraise-gam-check-example, fig.width=12, fig.height=5.4, out.width="78%", fig.align="center"----
+appraise(negbin_model, method = "simulate", n_simulate = 500, seed = 42)
 
 
-## ----pit-gam-check-example-pois, fig.height = 5.5-----------------------------
-#| fig-align: center
-residuals_linpred_plot(
-  pois_model, type = "pit"
-)
+## ----diagnostic-qq, fig.width=7.5, fig.height=5, out.width="100%"-------------
+qq_plot(negbin_model, method = "simulate",
+        n_simulate = 500, seed = 42)
 
 
-## ----quantile-gam-check-example-pois, fig.height = 5.5------------------------
-#| fig-align: center
-residuals_linpred_plot(
-  pois_model, type = "quantile"
-)
+## ----diagnostic-worm, fig.width=13, fig.height=3.8, out.width="90%", fig.align="center", echo=1----
+worm <- function(m) worm_plot(m, method = "simulate", n_simulate = 500, seed = 42)
+(worm(pois_model) + labs(title = "Poisson", subtitle = NULL)) +
+  (worm(negbin_model) + labs(title = "Negative binomial", subtitle = NULL)) &
+  coord_cartesian(ylim = c(-3, 3))
 
 
-## ----pit-gam-check-example-hist-pois, fig.height = 5.5------------------------
-#| fig-align: center
-residuals_hist_plot(
-  pois_model, type = "pit"
-)
+## ----count-rootogram, fig.width=8, fig.height=5, out.width="100%"-------------
+rg <- rootogram(pois_model, max_count = 15)
+draw(rg, type = "hanging", warn_limits = FALSE)
 
 
-## ----quantile-gam-check-example-hist-pois, fig.height = 5.5-------------------
-#| fig-align: center
-residuals_hist_plot(
-  pois_model, type = "quantile"
-)
+## ----predictive-counts, fig.width=13, fig.height=3.4, out.width="93%", fig.align="center", echo=1:2----
+pp_pois <- posterior_predictive_plot(pois_model, n = 500, seed = 42)
+pp_nb <- posterior_predictive_plot(negbin_model, n = 500, seed = 42)
+(pp_pois + labs(title = "Poisson")) + (pp_nb + labs(title = "Negative binomial")) &
+  coord_cartesian(xlim = c(0, 12)) &
+  scale_x_continuous(breaks = seq(0, 12, 2)) &
+  labs(x = "Count", y = "Proportion of observations", subtitle = NULL)
 
 
-## ----pit-gam-check-example, fig.height = 5.5----------------------------------
-#| fig-align: center
-residuals_linpred_plot(
-  negbin_model, type = "pit"
-)
+## ----predictive-tail, fig.width=12, fig.height=3.4, out.width="82%", fig.align="center", echo=1----
+large_counts <- function(model) {
+  posterior_samples(model, n_draws = 500, seed = 42) |>
+    summarise(n_large = sum(.response >= 200), .by = .draw)
+}
+bind_rows(Poisson = large_counts(pois_model),
+          `Negative binomial` = large_counts(negbin_model), .id = "model") |>
+  mutate(model = factor(model, levels = c("Poisson", "Negative binomial"))) |>
+  ggplot(aes(n_large)) +
+  geom_bar(fill = "#025196", width = 0.8) +
+  geom_vline(xintercept = sum(y_negbinom >= 200), colour = "#C54115", linewidth = 1) +
+  facet_wrap(~ model) +
+  scale_x_continuous(breaks = seq(0, 14, 2)) +
+  labs(x = "Number of counts of 200 or more in a dataset", y = "Number of simulations")
 
 
-## ----quantile-gam-check-example, fig.height = 5.5-----------------------------
-#| fig-align: center
-residuals_linpred_plot(
-  negbin_model, type = "quantile"
-)
+## ----pit-step, echo=FALSE, fig.width=7.6, fig.height=5.1, out.width="100%"----
+pit_example <- tibble(count = -1:7, probability = ppois(count, lambda = 2))
+pit_limits <- ppois(1:2, lambda = 2)
+ggplot(pit_example, aes(count, probability)) +
+  geom_step(colour = "#025196", linewidth = 1) +
+  geom_point(colour = "#025196", size = 2) +
+  annotate("segment", x = 2, xend = 2, y = pit_limits[1], yend = pit_limits[2],
+           colour = "#C54115", linewidth = 2.4) +
+  annotate("segment", x = -0.7, xend = 2, y = pit_limits, yend = pit_limits,
+           linetype = 2, colour = "#C54115") +
+  annotate("text", x = 2.25, y = mean(pit_limits), label = "Draw from this interval",
+           hjust = 0, colour = "#A53310", size = 5) +
+  scale_x_continuous(breaks = 0:6) +
+  scale_y_continuous(breaks = c(0, round(pit_limits, 2), 1)) +
+  coord_cartesian(xlim = c(-0.5, 6.5)) +
+  labs(x = "Count", y = "Cumulative probability")
 
 
-## ----pit-gam-check-example-hist, fig.height = 5.5-----------------------------
-#| fig-align: center
-residuals_hist_plot(
-  negbin_model, type = "pit"
-)
+## ----pit-quantile, fig.width=13, fig.height=3.6, out.width="91%", fig.align="center", echo=1:2----
+pit_plot <- residuals_hist_plot(negbin_model, type = "pit", seed = 42)
+normal_plot <- residuals_hist_plot(negbin_model, type = "quantile", seed = 42)
+(pit_plot + labs(title = "PIT residuals", subtitle = NULL)) +
+  (normal_plot + labs(title = "Quantile residuals", subtitle = NULL))
 
 
-## ----quantile-gam-check-example-hist, fig.height = 5.5------------------------
-#| fig-align: center
-residuals_hist_plot(
-  negbin_model, type = "quantile"
-)
+## ----compare-quantile, fig.width=13, fig.height=4, out.width="94%", fig.align="center", echo=1:2----
+q_pois <- residuals_linpred_plot(pois_model, type = "quantile", seed = 42)
+q_nb <- residuals_linpred_plot(negbin_model, type = "quantile", seed = 42)
+(q_pois + labs(title = "Poisson", subtitle = NULL)) +
+  (q_nb + labs(title = "Negative binomial", subtitle = NULL)) &
+  coord_cartesian(ylim = c(-6, 6))
 
 
-## ----dharma-residuals-image, out.width = "50%", echo = FALSE------------------
-#| fig-align: center
-knitr::include_graphics("resources/dharma-randomised-residuals.png")
+## ----dharma-gratia, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2----
+p_sim <- residuals_linpred_plot(pois_model, type = "dharma", seed = 42)
+nb_sim <- residuals_linpred_plot(negbin_model, type = "dharma", seed = 42)
+(p_sim + labs(title = "Poisson", subtitle = NULL)) +
+  (nb_sim + labs(title = "Negative binomial", subtitle = NULL))
 
 
-## ----dharma-1-----------------------------------------------------------------
-library("mgcViz")
-library("DHARMa")
-
-testDispersion(pois_model, plot = FALSE)
-
-
-## ----dharma-2-----------------------------------------------------------------
-testDispersion(negbin_model, plot = FALSE)
+## ----dharma-dispersion--------------------------------------------------------
+sim_pois <- DHARMa::simulateResiduals(pois_model, n = 500, seed = 42)
+sim_nb <- DHARMa::simulateResiduals(negbin_model, n = 500, seed = 42)
+test_pois <- DHARMa::testDispersion(sim_pois, plot = FALSE)
+test_nb <- DHARMa::testDispersion(sim_nb, plot = FALSE)
 
 
-## ----dharma-sim-resids--------------------------------------------------------
-resids <- simulateResiduals(fittedModel = pois_model, plot = FALSE)
+## ----ozone-temperature-models-------------------------------------------------
+ozone_data <- read_csv(here("data", "ozone.csv"))
+
+ozone_line <- gam(O3 ~ temp + s(ibh) + s(ibt),
+                  data = ozone_data, method = "ML")
+
+ozone_smooth <- update(ozone_line, . ~ s(temp) + s(ibh) + s(ibt))
 
 
-## ----dharma-plots-possion, out.width = "90%"----------------------------------
-#| fig-align: center
-plot(resids)
+## ----ozone-pearson, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2----
+ozone_p1 <- residuals_covariate_plot(ozone_line, "temp", type = "pearson")
+ozone_p2 <- residuals_covariate_plot(ozone_smooth, "temp", type = "pearson")
+(ozone_p1 + labs(title = "Linear temperature effect", subtitle = NULL,
+                 x = "Air temperature (°F)")) +
+  (ozone_p2 + labs(title = "Smooth temperature effect", subtitle = NULL,
+                   x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-14, 14))
 
 
-## ----dharma-plots-negbin, out.width = "90%"-----------------------------------
-#| fig-align: center
-resids <- simulateResiduals(fittedModel = negbin_model, plot = FALSE)
-plot(resids)
+## ----ozone-spread, fig.width=13, fig.height=3.6, out.width="93%", fig.align="center", echo=1:3----
+ozone_tw <- update(ozone_smooth, family = tw(link = "log"))
+ozone_q1 <- residuals_covariate_plot(ozone_smooth, "temp", type = "quantile")
+ozone_q2 <- residuals_covariate_plot(ozone_tw, "temp", type = "quantile")
+(ozone_q1 + labs(title = "Gaussian", subtitle = NULL, x = "Air temperature (°F)")) +
+  (ozone_q2 + labs(title = "Tweedie", subtitle = NULL, x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-3.3, 3.3))
 
 
-## ----birds-1, echo = FALSE, cache = FALSE-------------------------------------
-library("here"); library("readr"); library("dplyr"); library("mgcv")
-larks <-  read_csv(here("data", "larks.csv"),
-                   col_types = "ccdddd")
-
-larks <- larks |>
-  mutate(crestlark = factor(crestlark),
-         linnet = factor(linnet),
-         e = x / 1000,
-         n = y / 1000)
-head(larks)
+## ----ozone-weather, fig.width=13, fig.height=3.7, out.width="90%", fig.align="center", echo=1----
+ozone_weather <- residuals_covariate_plot(ozone_tw, c("humidity", "dpg"),
+                                          data = ozone_data, type = "pearson")
+ozone_weather[[1]] <- ozone_weather[[1]] +
+  labs(title = NULL, subtitle = NULL, x = "Relative humidity (%)")
+ozone_weather[[2]] <- ozone_weather[[2]] +
+  labs(title = NULL, subtitle = NULL, x = "Daggett pressure gradient")
+ozone_weather
 
 
-## ----birds-gam-1, echo = TRUE, cache = TRUE-----------------------------------
+## ----interaction-residuals, fig.width=13, fig.height=3.3, out.width="83%", fig.align="center", echo=1:5----
+set.seed(306)
+xz <- data.frame(x = runif(4000, -1, 1), z = runif(4000, -1, 1))
+xz$y <- 4 * xz$x * xz$z + rnorm(4000)
+additive <- gam(y ~ s(x) + s(z), data = xz, method = "REML")
+separate <- residuals_covariate_plot(additive, type = "pearson")
+separate & labs(title = NULL, subtitle = NULL)
+
+
+## ----interaction-map----------------------------------------------------------
+residual_map <- function(model) {
+  scalable_residuals_covariate_plot(
+    model, type = "pearson",
+    covariates = character(),
+    pairs = list(c("x", "z")), bins = 10
+  )
+}
+
+
+## ----interaction-map-plot, fig.width=7.5, fig.height=5.6, out.width="100%", echo=1----
+add_map <- residual_map(additive)
+map_scale <- scale_fill_gradient2("Mean residual", limits = c(-4, 4),
+                                  low = "#2166AC", high = "#B2182B")
+add_map + map_scale + coord_fixed() + labs(title = NULL, subtitle = NULL)
+
+
+## ----interaction-refit, dependson="interaction-map-plot", fig.width=12, fig.height=4.2, out.width="89%", fig.align="center", echo=1:2----
+with_interaction <- update(additive, . ~ . + ti(x, z))
+joint_map <- residual_map(with_interaction)
+(add_map + labs(title = "Separate smooths")) +
+  (joint_map + labs(title = "With the interaction")) +
+  plot_layout(guides = "collect") &
+  map_scale & coord_fixed() & labs(subtitle = NULL)
+
+
+## ----birds-1, echo = FALSE----------------------------------------------------
+larks <- read_csv(here("data", "larks.csv"), col_types = "ccdddd") |>
+  mutate(crestlark = factor(crestlark), e = x / 1000, n = y / 1000)
+
+
+## ----birds-gam-1--------------------------------------------------------------
 crest <- gam(crestlark ~ s(e, n, k = 100),
-             data = larks,
-             family = binomial,
+             data = larks, family = binomial,
              method = "REML")
 
 
-## ----dharma-larks-sim-residuals, out.width = "75%"----------------------------
-#| fig-align: center
-resids <- simulateResiduals(fittedModel = crest, plot = FALSE)
-plot(resids)
+## ----lark-deviance, fig.show = "hide"-----------------------------------------
+lark_dev <- residuals_linpred_plot(
+  crest, type = "deviance"
+)
+
+
+## ----lark-deviance-plot, echo = FALSE, fig.width = 8, fig.height = 4.7, out.width = "100%"----
+lark_dev + labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+
+
+## ----lark-quantile, fig.width = 8.6, fig.height = 4.2, out.width = "100%", echo = 1----
+lark_q <- residuals_linpred_plot(
+  crest, type = "quantile", seed = 42
+)
+lark_q +
+  labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+
+
+## ----lark-density, fig.show = "hide"------------------------------------------
+lark_heat <-
+  scalable_residuals_linpred_plot(
+    crest, type = "quantile", seed = 42
+  )
+
+
+## ----lark-density-plot, echo = FALSE, fig.width = 9, fig.height = 4.4, out.width = "100%"----
+lark_heat + labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+
+
+## ----lark-map-----------------------------------------------------------------
+lark_map <- function(seed) {
+  scalable_residuals_covariate_plot(
+    crest, type = "quantile", seed = seed,
+    covariates = character(),
+    pairs = list(c("e", "n")),
+    bins = c(14, 28), min_n = 12
+  )
+}
+
+
+## ----lark-signs, echo = FALSE-------------------------------------------------
+maps <- lark_map(42) + lark_map(99)
+change <- sign(maps[[1]]$data$value) != sign(maps[[2]]$data$value)
+
+
+## ----lark-map-plot, fig.width = 9, fig.height = 6.8, out.width = "100%", echo = FALSE----
+maps[[1]] <- maps[[1]] + labs(title = "Seed 42")
+maps[[2]] <- maps[[2]] + labs(title = "Seed 99")
+maps + plot_layout(guides = "collect") &
+  coord_fixed() &
+  labs(subtitle = NULL, x = "Easting (km)", y = "Northing (km)") &
+  scale_fill_gradient2(name = "Mean residual", limits = c(-0.6, 0.6),
+    low = "#2166AC", high = "#B2182B", na.value = "transparent") &
+  theme(legend.position = "bottom")
 
 
 ## ----setup-shrinkage-example--------------------------------------------------
@@ -610,6 +729,28 @@ summary(b)
 ## ----shrinkage-example-plot, out.width = "95%", dependson=-1------------------
 #| fig-align: center
 draw(b, scales = "fixed")
+
+
+## ----ozone-selection----------------------------------------------------------
+ozone_select <- update(ozone_tw, select = TRUE)
+ozone_full <- update(ozone_select, . ~ . + s(humidity) + s(dpg))
+
+
+## ----ozone-selection-three----------------------------------------------------
+edf(ozone_select)
+
+
+## ----ozone-selection-five-----------------------------------------------------
+edf(ozone_full)
+
+
+## ----ozone-concurvity---------------------------------------------------------
+ozone_pairs <- model_concurvity(ozone_full, type = "estimate", pairwise = TRUE)
+
+
+## ----ozone-concurvity-plot, fig.width=8.2, fig.height=5.6, out.width="90%", fig.align="center"----
+draw(ozone_pairs, title = NULL) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 
 ## ----cross-validated, echo = FALSE--------------------------------------------
