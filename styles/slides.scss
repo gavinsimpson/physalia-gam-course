@@ -77,6 +77,24 @@ $code-block-font-size: .65em;
 .reveal section.compact { font-size: .88em; }
 .reveal section.compact img { max-height: 540px; }
 
+// The video supplies its own chapter titles. Keep the slide title in the menu.
+.reveal .slides section.video-slide {
+  height: 100%;
+  padding: 0;
+  > h2 { display: none; }
+  > video {
+    display: block;
+    // Leave room for Reveal's slide number below the playback controls.
+    width: 96%;
+    height: 96%;
+    margin: 0 auto;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    &::cue { font-size: 32px; }
+  }
+}
+
 // Give a standalone plot, image or animation the space left by text and code.
 // Only override Reveal's inline display while it is showing the slide.
 .reveal .slides .slide:is(.present, .overview *, .pdf-page *):has(> .cell .cell-output-display img, > .center img, > p > img:only-child):not(:has(.column)) {
