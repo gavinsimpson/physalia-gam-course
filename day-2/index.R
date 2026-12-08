@@ -801,3 +801,66 @@ draw(m_sim,
 #| fig-align: center
 draw(m_sim, residuals = TRUE, overall_uncertainty = TRUE,
      unconditional = TRUE, rug = FALSE)
+
+
+## ----draw-larks-map, fig.width = 7, fig.height = 6, out.width = "100%"--------
+#| fig-align: center
+#| fig-alt: "Map of the crested lark smooth over easting and northing. Red areas show positive contributions to log odds and blue areas show negative contributions."
+draw(crest, rug = FALSE)
+
+
+## ----draw-larks-3d, dev = "ragg_png", fig.width = 7, fig.height = 6, dpi = 180, out.width = "100%"----
+#| fig-align: center
+#| fig-alt: "The same spatial smooth in 3D. Red areas on the map form peaks and blue areas form troughs."
+draw(crest, surface = "3d", rug = FALSE)
+
+
+
+
+## ----draw-larks-view-plot, ref.label="draw-larks-view", echo = FALSE, purl=TRUE, dev = "ragg_png", fig.width = 7, fig.height = 6, dpi = 180, out.width = "100%"----
+draw(crest, surface = "3d",
+     surface_3d = list(yaw = 45,
+                       persp = FALSE),
+     ci_3d = TRUE,
+     contour = FALSE, rug = FALSE)
+#| fig-align: center
+#| fig-alt: "Rotated spatial smooth with translucent grey surfaces above and below the estimate. The gap between them shows the width of the pointwise interval."
+
+
+
+
+## ----draw-co2-polar-plot, ref.label="draw-co2-polar", echo = FALSE, purl=TRUE, fig.width = 7, fig.height = 6, out.width = "100%"----
+draw(m2_co2, select = "s(month)",
+     cyclic = "polar", rug = FALSE,
+     polar_args = list(inner.radius = 0.2)) +
+  scale_x_continuous(breaks = 1:12,
+                     labels = month.abb)
+#| fig-align: center
+#| fig-alt: "Polar plot of the cyclic month smooth. The curve is closest to the centre in March and furthest away between September and October. December and January meet at the top."
+
+
+## ----draw-theme, fig.width = 12, fig.height = 3.8-----------------------------
+#| fig-align: center
+#| fig-alt: "The simulated smooths of x0 and x2 both have thick blue curves and pale blue interval bands."
+blue <- theme(
+  geom.gratia.smooth = element_geom(colour = "#025196", linewidth = 1.2),
+  geom.gratia.interval = element_geom(fill = "#025196"),
+  gratia.alpha.interval = 0.2
+)
+draw(m_sim, select = c("s(x0)", "s(x2)"), rug = FALSE) & blue
+
+
+
+
+## ----draw-theme-defaults-plot, ref.label="draw-theme-defaults", echo = FALSE, purl=TRUE, cache = FALSE, fig.width = 7, fig.height = 5.5, out.width = "100%"----
+old <- gratia_theme_set(blue)
+gratia_theme_update(
+  geom.gratia.partial.residual =
+    element_geom(colour = "grey35")
+)
+
+draw(m, residuals = TRUE, rug = FALSE)
+
+gratia_theme_set(old)
+#| fig-align: center
+#| fig-alt: "Motorcycle acceleration smooth with the same blue curve and interval band, now with grey partial residuals."

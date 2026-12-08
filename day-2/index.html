@@ -1748,6 +1748,160 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </div>
 </div>
 </div>
+</section>
+<section id="draw-surfaces" class="slide level2">
+<h2>A spatial smooth in 2D and 3D</h2>
+<p>Colour and height show the spatial effect on the log odds of finding a crested lark.</p>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(crest, <span class="at">rug =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-larks-map-1.svg" class="quarto-figure quarto-figure-center" style="width:100.0%" alt="Map of the crested lark smooth over easting and northing. Red areas show positive contributions to log odds and blue areas show negative contributions."></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(crest, <span class="at">surface =</span> <span class="st">"3d"</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-larks-3d-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%" alt="The same spatial smooth in 3D. Red areas on the map form peaks and blue areas form troughs."></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+<aside class="notes">
+<p>The blue area in the south of the map appears as a trough in the 3D view.</p>
+<p><code>surface = "3d"</code> uses {ggcube}. The model still has just two spatial covariates, easting and northing.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="draw-surface-intervals" class="slide level2">
+<h2>Rotating the surface and showing uncertainty</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(crest, <span class="at">surface =</span> <span class="st">"3d"</span>,</span>
+<span id="cb58-2"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">surface_3d =</span> <span class="fu">list</span>(<span class="at">yaw =</span> <span class="dv">45</span>,</span>
+<span id="cb58-3"><a aria-hidden="true" tabindex="-1"></a>                       <span class="at">persp =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb58-4"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">ci_3d =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb58-5"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">contour =</span> <span class="cn">FALSE</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>surface_3d</code> passes the viewing angle and projection to <code>ggcube::coord_3d()</code>.</p>
+<p><code>ci_3d = TRUE</code> adds translucent surfaces at the lower and upper limits of the pointwise 95% interval.</p>
+</div><div class="column" style="width:52%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-larks-view-plot-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%" alt="Rotated spatial smooth with translucent grey surfaces above and below the estimate. The gap between them shows the width of the pointwise interval."></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+</section>
+<section id="draw-cyclic-polar" class="slide level2">
+<h2>The South Pole CO₂ cycle in polar coordinates</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m2_co2, <span class="at">select =</span> <span class="st">"s(month)"</span>,</span>
+<span id="cb59-2"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">cyclic =</span> <span class="st">"polar"</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb59-3"><a aria-hidden="true" tabindex="-1"></a>     <span class="at">polar_args =</span> <span class="fu">list</span>(<span class="at">inner.radius =</span> <span class="fl">0.2</span>)) <span class="sc">+</span></span>
+<span id="cb59-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>,</span>
+<span id="cb59-5"><a aria-hidden="true" tabindex="-1"></a>                     <span class="at">labels =</span> month.abb)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Months run clockwise. The radius shows the seasonal effect on CO₂ in ppm.</p>
+<p>The curve joins smoothly between December and January at the top of the plot.</p>
+</div><div class="column" style="width:52%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-co2-polar-plot-1.svg" class="quarto-figure quarto-figure-center" style="width:100.0%" alt="Polar plot of the cyclic month smooth. The curve is closest to the centre in March and furthest away between September and October. December and January meet at the top."></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+<aside class="notes">
+<p>The seasonal effect rises from about −0.50 ppm in March to +0.52 ppm in September, a difference of about 1 ppm.</p>
+<p>The knots at 0.5 and 12.5 put the join halfway between December and January. The ring labelled 0 marks zero contribution. The hole in the middle comes from <code>inner.radius</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="draw-theme" class="slide level2">
+<h2>Styling smooths and intervals</h2>
+<p>Use <code>&amp;</code> to apply a {ggplot2} theme to every panel in the {patchwork} that <code>draw()</code> returns.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a aria-hidden="true" tabindex="-1"></a>blue <span class="ot">&lt;-</span> <span class="fu">theme</span>(</span>
+<span id="cb60-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">geom.gratia.smooth =</span> <span class="fu">element_geom</span>(<span class="at">colour =</span> <span class="st">"#025196"</span>, <span class="at">linewidth =</span> <span class="fl">1.2</span>),</span>
+<span id="cb60-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">geom.gratia.interval =</span> <span class="fu">element_geom</span>(<span class="at">fill =</span> <span class="st">"#025196"</span>),</span>
+<span id="cb60-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">gratia.alpha.interval =</span> <span class="fl">0.2</span></span>
+<span id="cb60-5"><a aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb60-6"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_sim, <span class="at">select =</span> <span class="fu">c</span>(<span class="st">"s(x0)"</span>, <span class="st">"s(x2)"</span>), <span class="at">rug =</span> <span class="cn">FALSE</span>) <span class="sc">&amp;</span> blue</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-theme-1.svg" class="quarto-figure quarto-figure-center" alt="The simulated smooths of x0 and x2 both have thick blue curves and pale blue interval bands." width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="draw-theme-defaults" class="slide level2">
+<h2>Reusing a theme across plots</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a aria-hidden="true" tabindex="-1"></a>old <span class="ot">&lt;-</span> <span class="fu">gratia_theme_set</span>(blue)</span>
+<span id="cb61-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gratia_theme_update</span>(</span>
+<span id="cb61-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">geom.gratia.partial.residual =</span></span>
+<span id="cb61-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">element_geom</span>(<span class="at">colour =</span> <span class="st">"grey35"</span>)</span>
+<span id="cb61-5"><a aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb61-6"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-7"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m, <span class="at">residuals =</span> <span class="cn">TRUE</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb61-8"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb61-9"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gratia_theme_set</span>(old)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>gratia_theme_set()</code> sets the default for new {gratia} plots and returns the previous theme.</p>
+<p>Here <code>gratia_theme_update()</code> turns the partial residuals grey. The last line restores the previous theme.</p>
+</div><div class="column" style="width:52%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-theme-defaults-plot-1.svg" class="quarto-figure quarto-figure-center" style="width:100.0%" alt="Motorcycle acceleration smooth with the same blue curve and interval band, now with grey partial residuals."></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
 
 
 </section>
