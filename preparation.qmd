@@ -45,10 +45,20 @@ pkgs <- c("mgcv", "gamm4", "tidyverse", "readxl", "mgcViz", "DHARMa",
 install.packages(pkgs, repos = cran, Ncpus = 4) # adjust to your physical CPU cores
 ```
 
+On day 4 we'll use **naboer** to set up neighbourhood cross-validation for
+time series. Install it separately from R-universe so you can keep the CRAN
+version of gratia.
+
+```r
+install.packages("naboer",
+  repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
+```
+
 Check the installed package versions in R.
 
 ```r
-vapply(pkgs, packageDescription, character(1), fields = "Version", drop = TRUE)
+vapply(c(pkgs, "naboer"), packageDescription, character(1),
+  fields = "Version", drop = TRUE)
 ```
 
 For the course, use gratia 0.12.1, mgcv 1.9-5 or later, and tidyverse 2.0.0.

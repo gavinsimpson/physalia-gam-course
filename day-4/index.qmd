@@ -2229,7 +2229,9 @@ Positive covariance can reward a fit that tracks the errors. If the covariance i
 For our simulated series, we'll omit up to five observations on either side of each target. The [naboer package](https://github.com/gavinsimpson/naboer) sets up one fold per observation.
 
 ```{r ncv-package, include=FALSE}
-# If needed, install naboer from GitHub with pak::pak("gavinsimpson/naboer")
+# If needed, install naboer from R-universe
+# install.packages("naboer",
+#   repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
 ```{r ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE}
