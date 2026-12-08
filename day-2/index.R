@@ -1,7 +1,7 @@
 # Generated from
 # day-2/index.qmd
 # Run from the course root: source("day-2/index.R", chdir = TRUE)
-# Keep the complete course bundle together so data and assets resolve.
+# Keep the course folders together so data and assets resolve.
 
 ## ----setup, include=FALSE, cache=FALSE----------------------------------------
 source(here::here("scripts", "plot-setup.R"))
