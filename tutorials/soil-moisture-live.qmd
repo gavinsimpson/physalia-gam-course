@@ -1,0 +1,191 @@
+---
+title: "Soil moisture at Balruddery"
+subtitle: "How does the neighbourhood width affect a smooth and its uncertainty?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  repos: [https://gavinsimpson.r-universe.dev]
+  packages: [mgcv, naboer, ggplot2]
+  cell-options:
+    envir: balruddery
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: soil-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+How much of an April dry spell should a smooth of the annual trend pick up? You'll use 365 daily soil moisture measurements from Balruddery, near Dundee, to compare three window widths for neighbourhood cross-validation (NCV). Allow about 10 minutes.
+
+Work down the page. Replace each `______` and select **Run Code**. Open a hint if you get stuck. Choose an answer and select **Submit Answer** for feedback. You can **Try Again**. If you reload the page, rerun the cells in order.
+
+## Leave a gap around 2 July
+
+Yesterday's soil moisture tells us quite a bit about today's. If we leave out just one day, a smooth can predict it well by following a run of wet or dry days.
+
+Use **naboer** to leave out the target day and **five days on either side**. Print the range of dates we omit when predicting 2 July and the date we score. The variable `vwc` is the percentage of soil volume occupied by water.
+
+```{webr}
+#| exercise: soil-gap
+#| id: soil-gap
+library("mgcv")
+library("naboer")
+library("ggplot2")
+
+data("balruddery_2019", package = "naboer")
+soil <- balruddery_2019
+soil$day <- as.numeric(soil$date - min(soil$date))
+
+make_folds <- function(days) {
+  neighbourhoods(soil, index = date,
+    temporal = temporal_window(time_span(days, "days")))
+}
+
+july <- match(as.Date("2019-07-02"), soil$date)
+folds <- make_folds(______)
+range(soil$date[omission_indices(folds, july)[[1]]])
+soil$date[assessment_indices(folds, july)[[1]]]
+```
+
+::: {.hint exercise="soil-gap"}
+Pass `5` to `make_folds()`. Count both ends of the date range. The target day is in the gap too.
+:::
+
+```{r}
+#| label: soil-gap-question
+#| echo: false
+learnr2::question(
+  "How do we score the fold for 2 July?",
+  learnr2::answer("We omit 27 June to 7 July and score all 11 days."),
+  learnr2::answer("We omit 27 June to 7 July and score only 2 July.", correct = TRUE),
+  learnr2::answer("We omit 2 July and use the five days on each side to fit the smooth."),
+  correct = "We keep the ten neighbours out of the fit so that following local fluctuations offers less of an advantage. Each day takes its turn as the target.",
+  incorrect = "The first output gives the dates we leave out of the fit. The second tells us which prediction we score. How many dates appear in the second output?",
+  allow_retry = TRUE
+)
+```
+
+## Compare three smooths
+
+Try **5, 10 and 20 days** on either side of each target. Before you run the code, predict which smooth will follow the April dip most closely.
+
+Keep `k = 20` throughout. For each window, `gam()` selects the smoothing parameter by predicting across the gaps, then estimates the trend using all 365 days. Higher effective degrees of freedom (EDF) indicate a wigglier smooth.
+
+```{webr}
+#| exercise: soil-fits
+#| id: soil-fits
+widths <- c(5, ______, ______)
+
+fit_window <- function(days) {
+  gam(vwc ~ s(day, k = 20), data = soil, method = "NCV",
+      nei = as_nei(make_folds(days)), na.action = na.fail)
+}
+
+models <- lapply(widths, fit_window)
+smooth_edf <- function(model) summary(model)$s.table[1, "edf"]
+data.frame(days_each_side = widths,
+           EDF = round(sapply(models, smooth_edf), 2))
+```
+
+::: {.hint exercise="soil-fits"}
+Use `widths <- c(5, 10, 20)`. The first fit omits up to 11 days per fold, the second up to 21 and the third up to 41.
+:::
+
+Run the next cell to compare the fitted means (blue) with the daily measurements (grey). The shaded bands are approximate **95% pointwise intervals for the mean**. Look at late April, then compare the bands around the start of July.
+
+```{webr}
+#| exercise: soil-curves
+#| id: soil-curves
+#| fig-width: 9
+#| fig-height: 7
+curve <- function(model, days) {
+  p <- predict(model, se.fit = TRUE)
+  data.frame(soil, days = days, mean = p$fit, se = p$se.fit)
+}
+curves <- do.call(rbind, Map(curve, models, widths))
+
+ggplot(curves, aes(date, mean)) +
+  geom_ribbon(aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se),
+              fill = "#56B4E9", alpha = 0.35) +
+  geom_line(aes(y = vwc), colour = "grey55", linewidth = 0.4) +
+  geom_line(colour = "#005A82", linewidth = 1) +
+  facet_wrap(~ days, ncol = 1, labeller = label_both) +
+  scale_x_date(breaks = seq(min(soil$date), max(soil$date), by = "month"),
+               date_labels = "%b") +
+  labs(x = "Month in 2019", y = "Volumetric water content (%)") +
+  theme_bw(base_size = 13)
+```
+
+::: {.hint exercise="soil-curves"}
+Run this cell as it stands. The panel label gives the number of days on each side. Compare the April trough in the blue lines on the same vertical scale.
+:::
+
+```{r}
+#| label: soil-curves-question
+#| echo: false
+learnr2::question(
+  "What happens as we increase the window from 5 to 10 to 20 days on each side?",
+  learnr2::answer("The EDF falls at every step and the April dip steadily deepens."),
+  learnr2::answer("The three fits have the same EDF because we kept k fixed."),
+  learnr2::answer("The EDF rises slightly at 10 days, then falls at 20 days. The 20-day smooth follows less of the April dip.", correct = TRUE),
+  correct = "The EDF goes from about 6.8 to 7.3 to 3.2. A wider gap changes the prediction task. It needn't give a smoother curve at every step.",
+  incorrect = "Read the EDF for 5 and 10 days first. Then compare the blue curve in late April in the first and last panels.",
+  allow_retry = TRUE
+)
+```
+
+## How uncertain is the mean on 2 July?
+
+The three curves nearly meet on 2 July. Are their standard errors equally similar? Use the standard error (`se`) to calculate the **full width** of each interval in percentage points.
+
+For these neighbourhoods, we leave `jackknife` unspecified in `as_nei()` so that **mgcv** accounts for local dependence when estimating uncertainty. These intervals describe the fitted mean on that date. Individual measurements can fall outside them.
+
+```{webr}
+#| exercise: soil-uncertainty
+#| id: soil-uncertainty
+on_july_2 <- subset(curves, date == as.Date("2019-07-02"))
+rownames(on_july_2) <- NULL
+on_july_2$interval_width <- 2 * ______ * on_july_2$se
+round(on_july_2[c("days", "mean", "se", "interval_width")], 2)
+```
+
+::: {.hint exercise="soil-uncertainty"}
+The ribbon extends `1.96 * se` above and below the fitted mean. Use `1.96` in the blank to include both halves.
+:::
+
+```{r}
+#| label: soil-uncertainty-question
+#| echo: false
+learnr2::question(
+  "Which conclusion do the results for 2 July support?",
+  learnr2::answer("The fitted means differ by less than 0.1 percentage points, but the 10-day window gives the widest interval.", correct = TRUE),
+  learnr2::answer("The 20-day window gives the widest interval because we discard 41 days from the final fit."),
+  learnr2::answer("The narrowest interval identifies the best window for estimating the annual trend."),
+  correct = "The means are all close to 31.4%. The interval is about 5.7 percentage points wide for 10 days and 3.2 for 20 days. Changing the neighbourhood affects both smoothness selection and the covariance estimate.",
+  incorrect = "Compare the largest and smallest fitted means, then find the largest interval_width. All three final fits use the full year.",
+  allow_retry = TRUE
+)
+```
+
+**Try another window.** Replace 10 with a width of your choice and rerun the last three cells. Would you reach the same conclusion about the dry spell in April? What do you know about how long rain affects soil moisture that would help you choose a window?
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: soil-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "soil-moisture")
+```
+
+Adapted from [Dave Miller's time series example](https://calgary.converged.yt/articles/ncv_timeseries.html). The `balruddery_2019` data in **naboer** contain [COSMOS-UK measurements supplied by the UK Centre for Ecology & Hydrology](https://doi.org/10.5285/dde10e2b-ee1a-4b2b-a247-176db2f7bb31) under the [Open Government Licence v3.0](https://eidc.ac.uk/licences/ogl/plain).

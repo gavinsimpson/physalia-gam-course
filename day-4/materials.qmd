@@ -10,6 +10,8 @@ We'll fit hierarchical GAMs with group and individual smooths and use posterior 
 
 ## Exercises
 
+In the [soil moisture walkthrough](../tutorials/soil-moisture-live.qmd), vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.
+
 - [Chick weights, with solutions](chick-weights.qmd) · [Download .qmd](chick-weights.qmd){data-noresolveinput="true" download="chick-weights.qmd"}
 - [Maximum abundance exercise (.R)](maximum-abundance-example.R){download="maximum-abundance-example.R"} · [Solutions (.R)](maximum-abundance-example-solutions.R){download="maximum-abundance-example-solutions.R"}
 

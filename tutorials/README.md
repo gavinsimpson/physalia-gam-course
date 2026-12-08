@@ -6,7 +6,9 @@ The [Day 1 materials page](../day-1/materials.qmd) links to the
 [Day 2 materials page](../day-2/materials.qmd) links to the
 [milk-yield](milk-yield-live.qmd) and [South Pole CO₂](south-pole-co2-live.qmd)
 walkthroughs. The [Day 3 materials page](../day-3/materials.qmd) links to the
-[Los Angeles ozone walkthrough](ozone-live.qmd). Each uses Quarto Live and learnr2
+[Los Angeles ozone walkthrough](ozone-live.qmd). The [Day 4 materials page](../day-4/materials.qmd)
+links to the [Balruddery soil moisture walkthrough](soil-moisture-live.qmd).
+Each uses Quarto Live and learnr2
 to run R in the browser, give feedback and save answers. The materials pages
 also link to the RStudio exercises.
 
@@ -27,3 +29,5 @@ The milk-yield walkthrough includes the 35 weekly observations directly in R
 code, as in the [original exercise](../day-2/milk-yield.qmd).
 The South Pole and ozone walkthroughs use `webr.resources` to load
 `../data/south_pole.csv` and `../data/ozone.csv` from the shared course data.
+The soil moisture walkthrough loads `balruddery_2019` directly from **naboer**.
+Its `webr.repos` entry supplies the WebAssembly build from Gavin's R-universe.
