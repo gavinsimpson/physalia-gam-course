@@ -44,7 +44,7 @@ gtemp <- read_table(URL, col_types = "nnnnnnnnnnnn", col_names = FALSE) |>
 
 ## Plot
 gtemp_plt <- ggplot(gtemp, aes(x = Year, y = Temperature)) +
-    geom_line() + 
+    geom_line() +
     geom_point() +
     labs(x = "Year", y = expression(Temperature ~ degree * C))
 gtemp_plt
@@ -218,7 +218,7 @@ bfun_plt <- plot(bfuns) +
     theme_minimal(base_size = 14, base_family = "Fira Sans")
 
 bfun_anim <- animate(
-    bfun_plt + transition_states(draw, transition_length = 4, state_length = 2) + 
+    bfun_plt + transition_states(draw, transition_length = 4, state_length = 2) +
     ease_aes("cubic-in-out"),
     nframes = 200, height = anim_height, width = anim_width, res = anim_res,
     dev = anim_dev, units = "px"
@@ -801,4 +801,3 @@ draw(m_sim,
 #| fig-align: center
 draw(m_sim, residuals = TRUE, overall_uncertainty = TRUE,
      unconditional = TRUE, rug = FALSE)
-

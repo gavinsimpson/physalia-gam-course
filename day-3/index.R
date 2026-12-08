@@ -214,7 +214,7 @@ old_par <- par(mar = c(0, 2, 0, 0), bg = NA)
 persp1 <- wrap_elements(panel = ~ persp(xs, zs, truth), clip = FALSE)
 persp2 <- wrap_elements(panel = ~ vis.gam(m_tprs), clip = FALSE)
 persp3 <- wrap_elements(panel = ~ vis.gam(m_te), clip = FALSE)
-plt <- persp1 + labs(title = "Truth") + 
+plt <- persp1 + labs(title = "Truth") +
   persp2 + labs(title = "TPRS") +
   persp3 + labs(title = "Tensor Product") +
   plot_layout(ncol = 3)
@@ -326,19 +326,19 @@ model_data <- as.data.frame(expand.grid( x=x,model=model_list))
 model_data$y <- 5*model_data$x^2 + 2*model_data$x
 for(i in model_list){
   if(i == "right model"){
-    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+ 
+    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+
       rnorm(n,0, sigma)
   } else if(i == "wrong distribution"){
-    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+ 
+    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+
       rt(n,df = 3)*sigma
   } else if(i == "heteroskedasticity"){
-    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+  
+    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+
       rnorm(n,0, sigma*10^(model_data[model_data$model==i, "x"]))
   } else if(i == "dependent data"){
-    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+ 
-      arima.sim(model = list(ar=c(.7)), n = n,sd=sigma) 
+    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+
+      arima.sim(model = list(ar=c(.7)), n = n,sd=sigma)
   } else if(i=="wrong functional form") {
-    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+ 
+    model_data[model_data$model==i, "y"] <- model_data[model_data$model==i, "y"]+
       rnorm(n,0, sigma) + ifelse(model_data[model_data$model==i, "x"]>0, 5,-5)
   }
 }
@@ -878,4 +878,3 @@ plt2 <- ggplot(fv, aes(x = YEAR, y = .fitted, group = factor(DoY))) +
     geom_line() + facet_wrap(~ DoY, scales = "free_y") +
     labs(x = NULL, y = expression(Temperature ~ (degree * C)))
 plt2
-

@@ -712,4 +712,3 @@ m_cw |> avg_comparisons(variables = list(diet = "pairwise"), by = "time")
 m_cw |> avg_comparisons(variables = list(diet = "pairwise"),
   by = "time") |>
   hypotheses(multcomp = "fdr")
-

@@ -1089,11 +1089,12 @@ R-sq.(adj) =      1   Deviance explained =  100%
 <h2>A bestiary of conditional distributions</h2>
 <p>A GAM is just a fancy GLM</p>
 <p>Simon Wood &amp; colleagues (2016) have extended the <em>mgcv</em> methods to some non-exponential family distributions</p>
-<p>As of <em>mgcv</em> 📦 v 1.9.4:</p>
+<p>As of <em>mgcv</em> 📦 v 1.9-5:</p>
 <div class="small">
 <div class="columns">
 <div class="column" style="width:41.6667%;">
 <ul>
+<li><code>gaussian()</code></li>
 <li><code>binomial()</code></li>
 <li><code>poisson()</code></li>
 <li><code>Gamma()</code></li>
@@ -1112,7 +1113,7 @@ R-sq.(adj) =      1   Deviance explained =  100%
 <li><code>twlss()</code></li>
 <li><code>cox.ph()</code></li>
 <li><code>gevlss()</code></li>
-<li><code>gamals()</code></li>
+<li><code>gammals()</code></li>
 </ul>
 </div><div class="column" style="width:25%;">
 <ul>
@@ -1132,14 +1133,15 @@ R-sq.(adj) =      1   Deviance explained =  100%
 <section id="slide-62" class="slide level2">
 <h2>A cornucopia of smooths</h2>
 <p>The type of smoother is controlled by the <code>bs</code> argument (think <em>basis</em>)</p>
-<p>The default is a low-rank thin plate spline <code>bs = "tp"</code></p>
+<p>The default is a thin plate regression spline (<code>bs = "tp"</code>). Use <code>bs = "ts"</code> for shrinkage.</p>
 <p>Many others available</p>
 <div class="small">
 <div class="columns">
 <div class="column" style="width:50%;">
 <ul>
-<li>Cubic splines <code>bs = "cr"</code></li>
-<li>P splines <code>bs = "ps"</code></li>
+<li>Cubic splines <code>bs = "cr"</code> or <code>bs = "cs"</code> for shrinkage</li>
+<li>P-splines <code>bs = "ps"</code></li>
+<li>B-splines with derivative penalties <code>bs = "bs"</code></li>
 <li>Cyclic splines <code>bs = "cc"</code> or <code>bs = "cp"</code></li>
 <li>Adaptive splines <code>bs = "ad"</code></li>
 <li>Random effect <code>bs = "re"</code></li>
@@ -1147,6 +1149,7 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </ul>
 </div><div class="column" style="width:50%;">
 <ul>
+<li>Tensor product B-splines <code>bs = "bt"</code></li>
 <li>Duchon splines <code>bs = "ds"</code></li>
 <li>Spline on the sphere <code>bs = "sos"</code></li>
 <li>MRFs <code>bs = "mrf"</code></li>
@@ -1156,7 +1159,7 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </ul>
 </div></div>
 </div>
-<p><em>mgcv</em> also provides shape constrained smooths (<code>bs = "sc"</code>), but can only be used in the new <code>scasm()</code> function</p>
+<p>Shape-constrained B-splines require <code>scasm()</code> with <code>bs = "sc"</code> or <code>bs = "scad"</code> (adaptive).</p>
 </section>
 <section id="slide-63" class="slide level2">
 <h2>Thin plate splines</h2>

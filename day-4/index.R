@@ -43,8 +43,8 @@ library("mgcv")
 set.seed(0)
 ## fake some data...
 f1 <- function(x) {exp(2 * x)}
-f2 <- function(x) { 
-  0.2*x^11*(10*(1-x))^6+10*(10*x)^3*(1-x)^10 
+f2 <- function(x) {
+  0.2*x^11*(10*(1-x))^6+10*(10*x)^3*(1-x)^10
 }
 f3 <- function(x) {x*0}
 
@@ -945,4 +945,3 @@ m_cw |> avg_comparisons(variables = list(diet = "pairwise"), by = "time")
 m_cw |> avg_comparisons(variables = list(diet = "pairwise"),
   by = "time") |>
   hypotheses(multcomp = "fdr")
-

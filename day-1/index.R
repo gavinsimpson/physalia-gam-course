@@ -319,4 +319,3 @@ ggplot(fv_gtemp, aes(Year, .fitted)) +
   geom_line(colour = "#025196", linewidth = 1) +
   geom_point(aes(y = Temperature), data = gtemp, size = 1) +
   labs(x = "Year", y = "Temperature anomaly (°C)")
-
