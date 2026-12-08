@@ -2,7 +2,7 @@ Package: physalia.gam.course
 Version: 0.1.0
 Title: Authoring Environment for the Physalia GAM Course
 Imports: broom, DHARMa, distributional, dplyr, forcats, gamair, gganimate,
-        ggdist, ggforce, gglm, ggokabeito, ggplot2, gifski, glmmTMB, gratia,
+        ggcube, ggdist, ggforce, gglm, ggokabeito, ggplot2, gifski, glmmTMB, gratia,
         gridGraphics, here, hexbin, janitor, jsonlite, knitr, learnr2, marginaleffects, MASS,
         mgcv (>= 1.9-5), mgcViz, mgcvUtils, multcomp, mvnfast, naboer, nlme, palmerpenguins,
         patchwork, performance, purrr, qgam, qqplotr, quarto, ragg, readr, rmarkdown, scales, see,

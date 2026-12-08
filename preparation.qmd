@@ -40,7 +40,7 @@ cran <- "https://cloud.r-project.org"
 update.packages(ask = FALSE, checkBuilt = TRUE, repos = cran)
 
 pkgs <- c("mgcv", "gamm4", "tidyverse", "readxl", "mgcViz", "DHARMa",
-  "gratia", "marginaleffects", "ggforce", "ggokabeito", "usethis")
+  "gratia", "marginaleffects", "ggcube", "ggforce", "ggokabeito", "usethis")
 
 install.packages(pkgs, repos = cran, Ncpus = 4) # adjust to your physical CPU cores
 ```
