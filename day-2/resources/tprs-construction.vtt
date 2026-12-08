@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000 line:4% position:97% size:48% align:end
+Start with 18 distinct predictor values.
+
+00:00:03.000 --> 00:00:08.000 line:4% position:97% size:48% align:end
+Centre a cubic radial function
+at each value.
+
+00:00:08.000 --> 00:00:14.000 line:4% position:97% size:48% align:end
+Evaluate each function at all 18 values
+to form one matrix column.
+
+00:00:14.000 --> 00:00:18.000 line:4% position:97% size:48% align:end
+Colour now shows the height
+of each entry in the matrix.
+
+00:00:18.000 --> 00:00:24.000 line:4% position:97% size:48% align:end
+The eigendecomposition gives 18
+eigenvectors and their eigenvalues.
+
+00:00:24.000 --> 00:00:28.000 line:4% position:97% size:48% align:end
+Keep the six eigenvectors with the
+largest absolute eigenvalues.
+
+00:00:28.000 --> 00:00:33.000 line:4% position:97% size:48% align:end
+Extend each eigenvector to a smooth
+function between observations.
+
+00:00:33.000 --> 00:00:37.000 line:4% position:97% size:48% align:end
+Two constraints leave four combinations
+of the six functions.
+
+00:00:37.000 --> 00:00:40.000 line:4% position:97% size:48% align:end
+Add a constant and a linear function
+to get six columns.
+
+00:00:40.000 --> 00:00:45.000 line:4% position:97% size:48% align:end
+Centring leaves five columns for the
+smooth and a separate intercept.

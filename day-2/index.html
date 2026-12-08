@@ -101,7 +101,7 @@
     code span.vs { color: #f1fa8c; } /* VerbatimString */
     code span.wa { color: #ff5555; } /* Warning */
   </style>
-  <link rel="stylesheet" href="../site_libs/revealjs/dist/theme/quarto-0d345b234f7df2a02cf16058be0d7a69.css">
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/theme/quarto-a5c9ecbeee9976520e7fc98c630b432e.css">
   <link rel="stylesheet" href="../styles/fonts.css">
   <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
   <script>document.addEventListener("DOMContentLoaded", function () {
@@ -1160,20 +1160,46 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </section>
 <section id="slide-63" class="slide level2">
 <h2>Thin plate splines</h2>
-<p>Default spline in {mgcv} is <code>bs = "tp"</code></p>
-<p>Thin plate splines — knot at every unique data value</p>
-<p>Penalty on wiggliness (default is 2nd derivative)</p>
-<p>As many basis functions as data</p>
-<p>This is wasteful</p>
+<p>A full thin plate spline has a radial function centred at each distinct predictor value.</p>
+<p>For one predictor, the usual penalty is the integral of the squared second derivative.</p>
+<p>With thousands of distinct values, fitting the full basis can be expensive.</p>
+<p>Can we approximate the full spline with fewer basis functions?</p>
 </section>
 <section id="slide-64" class="slide level2">
-<h2>Low rank thin plate splines</h2>
-<p>Thin plate regression spline</p>
-<p>Form the full TPS basis</p>
-<p>Take the wiggly basis functions and eigen-decomposition</p>
-<p>Concentrates the <em>information</em> in the TPS basis into as few as possible new basis functions</p>
-<p>Retain the <code>k</code> eigenvectors with the <code>k</code> largest eigenvalues as the new basis</p>
-<p>Fit the GAM with those new basis functions</p>
+<h2>Low-rank thin plate splines</h2>
+<p>The default smooth in {mgcv}, <code>bs = "tp"</code>, uses a <strong>thin plate regression spline</strong>.</p>
+<p>For one predictor, choose a basis dimension <span class="math inline">k</span>.</p>
+<ol type="1">
+<li>Evaluate the radial functions at the distinct predictor values to form a matrix.</li>
+<li>Decompose the matrix and keep the <span class="math inline">k</span> eigenvectors with the largest absolute eigenvalues.</li>
+<li>Apply two constraints to obtain <span class="math inline">k - 2</span> combinations of the radial functions.</li>
+<li>Add a constant and a linear function to complete the basis.</li>
+</ol>
+<p>With a model intercept, centring leaves <span class="math inline">k - 1</span> columns for the smooth.</p>
+</section>
+<section id="tprs-construction" class="slide level2 video-slide">
+<h2>Building a thin plate regression spline</h2>
+<!-- Embed the WebVTT track for offline viewing. Keep the two-line cues clear of the plots. -->
+<video controls="" playsinline="" preload="none" poster="resources/tprs-construction.png" aria-label="Building a thin plate regression spline from 18 distinct predictor values">
+  <source data-src="resources/tprs-construction.mp4" type="video/mp4">
+  <track kind="captions" label="English" srclang="en" src="data:text/vtt;base64,V0VCVlRUCgowMDowMDowMC4wMDAgLS0+IDAwOjAwOjAzLjAwMCBsaW5lOjQlIHBvc2l0aW9uOjk3JSBzaXplOjQ4JSBhbGlnbjplbmQKU3RhcnQgd2l0aCAxOCBkaXN0aW5jdCBwcmVkaWN0b3IgdmFsdWVzLgoKMDA6MDA6MDMuMDAwIC0tPiAwMDowMDowOC4wMDAgbGluZTo0JSBwb3NpdGlvbjo5NyUgc2l6ZTo0OCUgYWxpZ246ZW5kCkNlbnRyZSBhIGN1YmljIHJhZGlhbCBmdW5jdGlvbgphdCBlYWNoIHZhbHVlLgoKMDA6MDA6MDguMDAwIC0tPiAwMDowMDoxNC4wMDAgbGluZTo0JSBwb3NpdGlvbjo5NyUgc2l6ZTo0OCUgYWxpZ246ZW5kCkV2YWx1YXRlIGVhY2ggZnVuY3Rpb24gYXQgYWxsIDE4IHZhbHVlcwp0byBmb3JtIG9uZSBtYXRyaXggY29sdW1uLgoKMDA6MDA6MTQuMDAwIC0tPiAwMDowMDoxOC4wMDAgbGluZTo0JSBwb3NpdGlvbjo5NyUgc2l6ZTo0OCUgYWxpZ246ZW5kCkNvbG91ciBub3cgc2hvd3MgdGhlIGhlaWdodApvZiBlYWNoIGVudHJ5IGluIHRoZSBtYXRyaXguCgowMDowMDoxOC4wMDAgLS0+IDAwOjAwOjI0LjAwMCBsaW5lOjQlIHBvc2l0aW9uOjk3JSBzaXplOjQ4JSBhbGlnbjplbmQKVGhlIGVpZ2VuZGVjb21wb3NpdGlvbiBnaXZlcyAxOAplaWdlbnZlY3RvcnMgYW5kIHRoZWlyIGVpZ2VudmFsdWVzLgoKMDA6MDA6MjQuMDAwIC0tPiAwMDowMDoyOC4wMDAgbGluZTo0JSBwb3NpdGlvbjo5NyUgc2l6ZTo0OCUgYWxpZ246ZW5kCktlZXAgdGhlIHNpeCBlaWdlbnZlY3RvcnMgd2l0aCB0aGUKbGFyZ2VzdCBhYnNvbHV0ZSBlaWdlbnZhbHVlcy4KCjAwOjAwOjI4LjAwMCAtLT4gMDA6MDA6MzMuMDAwIGxpbmU6NCUgcG9zaXRpb246OTclIHNpemU6NDglIGFsaWduOmVuZApFeHRlbmQgZWFjaCBlaWdlbnZlY3RvciB0byBhIHNtb290aApmdW5jdGlvbiBiZXR3ZWVuIG9ic2VydmF0aW9ucy4KCjAwOjAwOjMzLjAwMCAtLT4gMDA6MDA6MzcuMDAwIGxpbmU6NCUgcG9zaXRpb246OTclIHNpemU6NDglIGFsaWduOmVuZApUd28gY29uc3RyYWludHMgbGVhdmUgZm91ciBjb21iaW5hdGlvbnMKb2YgdGhlIHNpeCBmdW5jdGlvbnMuCgowMDowMDozNy4wMDAgLS0+IDAwOjAwOjQwLjAwMCBsaW5lOjQlIHBvc2l0aW9uOjk3JSBzaXplOjQ4JSBhbGlnbjplbmQKQWRkIGEgY29uc3RhbnQgYW5kIGEgbGluZWFyIGZ1bmN0aW9uCnRvIGdldCBzaXggY29sdW1ucy4KCjAwOjAwOjQwLjAwMCAtLT4gMDA6MDA6NDUuMDAwIGxpbmU6NCUgcG9zaXRpb246OTclIHNpemU6NDglIGFsaWduOmVuZApDZW50cmluZyBsZWF2ZXMgZml2ZSBjb2x1bW5zIGZvciB0aGUKc21vb3RoIGFuZCBhIHNlcGFyYXRlIGludGVyY2VwdC4K">
+  <a href="resources/tprs-construction.mp4">Watch the thin plate spline animation</a>
+</video>
+<aside class="notes">
+<p>Pause at 14 seconds to show how each radial function supplies one column of the matrix.</p>
+<p>At 24 seconds, we keep six directions. All 18 locations still contribute.</p>
+<p>At 33 seconds, two constraints leave four combinations. The constant and linear functions bring us back to six columns. Centring leaves five for the smooth and the model supplies the intercept.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="slide-65" class="slide level2">
 <h2>Simulated Motorcycle Accident</h2>
@@ -1226,7 +1252,8 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </div></div>
 </section>
 <section id="slide-67" class="slide level2">
-<h2>TPRS basis</h2>
+<h2>TPRS basis before centring</h2>
+<p>Here <code>basis()</code> uses the default <code>k = 10</code>. The animation used <code>k = 6</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a>new_df <span class="ot">&lt;-</span> <span class="fu">with</span>(mcycle, <span class="fu">tibble</span>(<span class="at">times =</span> <span class="fu">evenly</span>(times, <span class="at">n =</span> <span class="dv">100</span>)))</span>
 <span id="cb36-2"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times), <span class="at">data =</span> new_df)</span>
@@ -1269,7 +1296,7 @@ R-sq.(adj) =      1   Deviance explained =  100%
 <section id="slide-69" class="slide level2">
 <h2>TPRS basis</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.spacing.x =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"lines"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="center">
 <div class="cell" data-layout-align="center">
@@ -1285,16 +1312,69 @@ R-sq.(adj) =      1   Deviance explained =  100%
 </section>
 <section id="slide-70" class="slide level2">
 <h2>Cubic regression splines</h2>
-<p>A CRS is composed of piecewise cubic polynomials over intervals of the data</p>
-<p>The intervals are defined by knots</p>
-<p>The individual cubic polynomials join at the knots so that resulting curve is continuous up to the second derivative</p>
-<p>In {mgcv} the knot location are at evenly-spaced <em>quantiles</em> of the covariate — not evenly through the data</p>
+<p>Knots divide the range of the predictor into intervals.</p>
+<p>A cubic regression spline fits a cubic polynomial within each interval.</p>
+<p>At each interior knot, the two pieces must agree in value, slope and second derivative.</p>
+<p>By default, {mgcv} places knots at evenly spaced <em>quantiles</em> of the distinct predictor values.</p>
+</section>
+<section id="cubic-spline-joins" class="slide level2">
+<h2>How cubic pieces join at the knots</h2>
+<p>Both fits use the same observations. Fitting the pieces separately allows jumps at the knots.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/cubic-spline-joins-1.svg" class="quarto-figure quarto-figure-center" alt="Four independently fitted cubics jump at the three knots. In the joint fit, adjacent pieces meet at each knot." width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Compare the two open circles at the first knot on the left with the single circle on the right. Would matching the values alone rule out a sharp corner?</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="cubic-spline-derivatives" class="slide level2">
+<h2>What makes the joins smooth?</h2>
+<p>At each knot, the pieces on either side have the same slope and the same second derivative.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/cubic-spline-derivatives-1.svg" class="quarto-figure quarto-figure-center" alt="The first and second derivatives of the joint fit meet at all three knots. The second derivative is piecewise linear and can change slope at a knot." width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Follow the colours from the fitted curve to its derivatives. The second derivative is continuous, but its slope can change at a knot.</p>
+<p>These plots illustrate the interior joins. The natural cubic regression spline in <code>bs = "cr"</code> also has zero second derivative at the two boundary knots.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="slide-71" class="slide level2">
 <h2>Cubic regression splines</h2>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a aria-hidden="true" tabindex="-1"></a>bfun <span class="ot">&lt;-</span> <span class="fu">basis</span>(<span class="fu">s</span>(times, <span class="at">bs =</span> <span class="st">"cr"</span>), <span class="at">data =</span> new_df)</span>
-<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(bfun) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> .bf) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">panel.spacing.x =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">"lines"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>

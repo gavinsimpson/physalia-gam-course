@@ -480,15 +480,29 @@ draw(bfun)
 
 
 ## ----draw-tprs-basis-facetted, fig.show = "hide"------------------------------
-draw(bfun) + facet_wrap(~ .bf)
+draw(bfun) + facet_wrap(~ .bf) + theme(panel.spacing.x = unit(1, "lines"))
 
 
+
+
+## ----cubic-spline-joins, echo=FALSE, cache=FALSE, fig.width=12, fig.height=5.4----
+#| fig-align: center
+#| fig-alt: "Four independently fitted cubics jump at the three knots. In the joint fit, adjacent pieces meet at each knot."
+source("cubic-spline-construction.R")
+cubic_plots <- cubic_spline_plots()
+cubic_plots$fits
+
+
+## ----cubic-spline-derivatives, echo=FALSE, cache=FALSE, fig.width=12, fig.height=5.4----
+#| fig-align: center
+#| fig-alt: "The first and second derivatives of the joint fit meet at all three knots. The second derivative is piecewise linear and can change slope at a knot."
+cubic_plots$derivatives
 
 
 ## ----out.width = "90%"--------------------------------------------------------
 #| fig-align: center
 bfun <- basis(s(times, bs = "cr"), data = new_df)
-draw(bfun) + facet_wrap(~ .bf)
+draw(bfun) + facet_wrap(~ .bf) + theme(panel.spacing.x = unit(1, "lines"))
 
 
 ## ----echo = FALSE, out.width = "95%"------------------------------------------
@@ -497,6 +511,7 @@ K <- 7
 knots <- with(mcycle, list(times = evenly(times, n = K)))
 bfun <- basis(s(times, bs = "cr", k = K), data = new_df, knots = knots)
 draw(bfun) + facet_wrap(~ .bf) +
+  theme(panel.spacing.x = unit(1, "lines")) +
   geom_rug(data = as.data.frame(knots), aes(x = times), sides = "b", inherit.aes = FALSE) +
   geom_hline(yintercept = 0, alpha = 0.5)
 
