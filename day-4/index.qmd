@@ -2027,7 +2027,7 @@ gamm_plt
 ---
 
 
-## Are successive residuals correlated? {#slide-99 .compact}
+## Are successive residuals correlated? {#slide-99 .compact .inset-plot}
 
 Our simulated observations are equally spaced and in time order. First fit a smooth trend with `bam()`, assuming independent errors.
 
@@ -2198,191 +2198,279 @@ What if you have non-Gaussian data?
 ---
 
 
-## Or use Neighbourhood CV {#slide-107}
+## Neighbourhood cross-validation (NCV) {#slide-107}
 
+How well can we predict observation 50 if we leave it out?
 
-:::::::::::: {.columns}
+With **leave-one-out cross-validation**, observations 49 and 51 still help us predict 50. Their errors tell us something about the error at 50.
 
+A wiggly smooth can score well by following a run of high or low values, even if the underlying mean barely changes.
 
+With **NCV**, we can leave out a neighbourhood around 50 and score the prediction for 50 alone. We repeat this for each observation.
 
-::::::::::: {.column width="75%"}
+Choose a gap large enough that the errors in the remaining data tell us little about the error at the centre. Then fitting the local noise offers little advantage.
 
+::: {.notes}
+For a Gaussian response with mean $f(t)$ and mean-zero errors of variance $\sigma^2$, write $\hat f_{-N_t}(t)$ for the prediction when we omit neighbourhood $N_t$. At a fixed smoothing parameter,
 
-New smoothness selection method
+$$
+\mathbb E[(y_t-\hat f_{-N_t}(t))^2]
+= \mathbb E[(f(t)-\hat f_{-N_t}(t))^2] + \sigma^2
+- 2\,\mathrm{Cov}(\varepsilon_t,\hat f_{-N_t}(t)).
+$$
 
-`method = "NCV"`
-
-Not super user friendly
-
-Basically, for _each_ observation in the data, we specify
-
-1. the neighbourhood of samples to use for estimating $\lambda_j$, and
-2. the neighbourhood of samples to use for out-of-sample prediction
-
-This gets tricky to do easily for complex settings
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="25%"}
-
-
-```{r danger-will-robinson, echo = FALSE}
-#| fig-align: center
-knitr::include_graphics("resources/dangerwillrobinson-1.png")
-```
-
-
-:::::::::: {.smaller}
-
-([Linda Essig](https://creativeinfrastructure.org/2013/01/19/danger-will-robinson/))
-
-::::::::::
-
-
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+Positive covariance can reward a fit that tracks the errors. If the covariance is negligible, the expected score differs from the mean squared error for estimating the trend by an approximately constant amount. See [Wood (2026), section 5](https://arxiv.org/abs/2404.16490).
+:::
 
 ---
 
+## Which observations do we leave out? {#slide-108 .compact .inset-plot}
 
-## NCV {#slide-108}
+For our simulated series, we'll omit up to five observations on either side of each target. The [naboer package](https://github.com/gavinsimpson/naboer) sets up one fold per observation.
 
-We need to define two things: `a`, the indices of observations to drop for each neighbourhood, and `ma`, the end points of each neighbourhood
-
-Plus their counterparts for prediction neighbourhoods: `d` and `md`
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r setup-nei}
-nei <- list()
-start <- pmax(1, (1:100) - 5)
-end <- pmin(100, (0:99) + 5)
-nt <- lapply(1:100, \(x) start[x]:end[x])
-nei$a <- unlist(nt)
-nei$ma <- cumsum(lapply(nt, length))
-nei$d <- nei$a
-nei$md <- nei$ma
+```{r ncv-package, include=FALSE}
+# If needed, install naboer from GitHub with pak::pak("gavinsimpson/naboer")
 ```
 
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r ncv-vis-nei}
+```{r ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE}
 #| fig-align: center
-mgcvUtils::vis_nei(nei)
+library("naboer")
+
+sim_folds <- neighbourhoods(df, index = time, within = "key",
+  temporal = temporal_window(time_span(5, "observations")))
+autoplot(sim_folds, folds = 50) +
+  theme_minimal(base_size = 16) + theme(legend.position = "none")
 ```
 
-:::::::::::
+We fit to the grey points, omit observations 45 to 55 and score only the blue point at 50.
 
-
-::::::::::::
-
-
-
-:::::::::::: {.smaller}
-
-  Code modified from https://calgary.converged.yt/articles/ncv_timeseries.html
-
-::::::::::::
-
-
+::: {.notes}
+The orange points form a buffer around the blue target. We also omit the target itself. With observation counts, `within = "key"` tells naboer to count within each series. Here we have just one. In this simulation, the nearest retained error has correlation $0.3713^6$ with the target error, about 0.003.
+:::
 
 ---
 
+## How well do we recover the true trend? {#slide-109 .compact}
 
-## NCV model fitting {#slide-109}
+Without `nei`, `method = "NCV"` gives leave-one-out CV. With `as_nei()`, we tell `gam()` which observations to omit and which to score.
 
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r ncv-fitted-plot, fig.show = "hide"}
-m_ncv <- gam(y ~ s(time, k = 20),
-  data = df, method = "NCV",
-  nei = nei)
-
-fv_ncv <- fitted_values(m_ncv)
-ncv_plt <- plt +
-  geom_ribbon(data = fv_ncv,
-    aes(ymin = .lower_ci, ymax = .upper_ci,
-      y = NULL),
-    alpha = 0.2, fill = "hotpink") +
-  geom_line(data = fv_ncv,
-    aes(x = time, y = .fitted),
-    col = "hotpink", lwd = 1.5)
-ncv_plt
+```{r ncv-sim-models}
+m_loo <- gam(y ~ s(time, k = 20), data = df, method = "NCV")
+m_ncv <- gam(y ~ s(time, k = 20), data = df, method = "NCV",
+  nei = as_nei(sim_folds))
 ```
 
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-```{r ncv-fitted-plot-reuse-2, echo = FALSE, ref.label="ncv-fitted-plot", purl=FALSE}
+```{r ncv-sim-trends, echo=FALSE, fig.width=13, fig.height=3.7}
 #| fig-align: center
+sim_plot <- function(model, label) {
+  fv <- fitted_values(model)
+  plt +
+    geom_ribbon(data = fv, aes(y = NULL, ymin = .lower_ci, ymax = .upper_ci),
+      fill = "hotpink", alpha = 0.2) +
+    geom_line(data = fv, aes(y = .fitted), colour = "hotpink", linewidth = 1.4) +
+    coord_cartesian(ylim = c(-1.9, 7)) +
+    labs(title = label, x = "Time", y = "Response")
+}
+ncv_plt <- sim_plot(m_ncv, "NCV")
+sim_plot(m_loo, "Leave one out") | (ncv_plt + labs(title = "Omit five on either side"))
 ```
 
-:::::::::::
-
-
-::::::::::::
-
-
+When we omit the neighbours, the fitted curve in pink follows the true mean in blue more closely.
 
 ---
 
+## Three estimates of the same trend {#slide-110}
 
-## Compare {#slide-110}
-
-```{r compare-all-methods, echo = FALSE, fig.height = 4, out.width = "98%"}
+```{r compare-all-methods, echo=FALSE, fig.width=14, fig.height=4.8}
 #| fig-align: center
-(gamm_plt + ggtitle("GAMM")) +
-  (bar1_plt + ggtitle("BAM")) +
-  (ncv_plt + ggtitle("NCV")) + plot_layout(ncol = 3, nrow = 1)
+sim_plot(m_ar1$gam, "gamm() with estimated ρ") +
+  sim_plot(b_ar1, "bam() with ρ = 0.35") +
+  (ncv_plt + labs(title = "gam() with NCV")) +
+  plot_layout(ncol = 3)
 ```
 
+All three fits recover the main peak. NCV chooses the smoothing parameter by minimising prediction error across the gaps. We then use all 100 observations to estimate the trend.
 
 ---
 
+## Soil moisture at Balruddery in 2019 {#ncv-soil .compact .inset-plot}
 
-## NCV {#slide-111}
+How did soil moisture change over the year? We have daily measurements from a COSMOS-UK station near Dundee.
 
-NCV shows huge promise
+```{r ncv-soil-data}
+data("balruddery_2019", package = "naboer")
+soil <- balruddery_2019
+soil$day <- as.numeric(soil$date - min(soil$date))
+```
 
-Pain in the butt to setup
+```{r ncv-soil-plot, echo=FALSE, fig.width=11.7, fig.height=3.8}
+#| fig-align: center
+soil_plot <- ggplot(soil, aes(date, vwc)) +
+  geom_line(colour = "grey45", linewidth = 0.6) +
+  scale_x_date(breaks = seq(min(soil$date), max(soil$date), by = "month"),
+    date_labels = "%b", expand = expansion(mult = 0.01)) +
+  labs(x = NULL, y = "Volumetric water content (%)")
+soil_plot
+```
 
-No R tooling to do the setup for you
+::: {.small}
+Adapted from [Dave Miller's time series example](https://calgary.converged.yt/articles/ncv_timeseries.html). Contains [data supplied by UK Centre for Ecology & Hydrology](https://doi.org/10.5285/dde10e2b-ee1a-4b2b-a247-176db2f7bb31).
+:::
 
-Read more about it in Simon's preprint [Wood (2024)](https://doi.org/10.48550/arXiv.2404.16490) and Dave Miller's Yes! [You can do that in mgcv](https://calgary.converged.yt/) site
+---
 
-Focus with NCV is in estimating the smooths in the presence of local dependence
+## Predicting soil moisture on 2 July {#ncv-soil-fold .compact .inset-plot}
 
-I have no idea what it does to the interpretation of credible intervals or *p* values as the data aren't conditionally independent
+Following Dave, we'll try a window of 20 days either side of each measurement. This time we use dates to define the neighbourhood.
 
+```{r ncv-soil-folds}
+soil_folds <- neighbourhoods(soil, index = date,
+  temporal = temporal_window(time_span(20, "days")))
+july <- match(as.Date("2019-07-02"), soil$date)
+```
+
+```{r ncv-soil-window, echo=FALSE, fig.width=11.7, fig.height=3.8}
+#| fig-align: center
+omit <- omission_indices(soil_folds, july)[[1]]
+target <- assessment_indices(soil_folds, july)[[1]]
+soil_window <- soil
+soil_window$role <- "Fit"
+soil_window$role[omit] <- "Omit"
+soil_window$role[target] <- "Score"
+ggplot(soil_window, aes(date, vwc)) +
+  geom_line(colour = "grey75") +
+  geom_point(aes(colour = role, shape = role), size = 3) +
+  scale_colour_manual(values = c(Fit = "grey40", Omit = "#D88300", Score = "#0072B2")) +
+  scale_shape_manual(values = c(Fit = 16, Omit = 17, Score = 15)) +
+  scale_x_date(breaks = soil$date[july] + (-3:3) * 10, date_labels = "%d %b") +
+  coord_cartesian(xlim = soil$date[july] + c(-35, 35)) +
+  labs(x = NULL, y = "Volumetric water content (%)", colour = NULL, shape = NULL)
+```
+
+We omit all 41 days from 12 June to 22 July. Only the prediction for 2 July contributes to the score for this fold.
+
+::: {.notes}
+Both sides of the gap contribute to the fit. This is interpolation. Forecasting would require a cut-off that excludes all future observations. See [Miller's example with a single target](https://calgary.converged.yt/articles/ncv_timeseries.html#what-about-restricting-the-prediction-neighbourhood).
+:::
+
+---
+
+## How much detail does each smooth follow? {#ncv-soil-fits .compact .inset-plot}
+
+Keep the observations, model formula and basis dimension the same. Change only the observations we leave out when selecting smoothness.
+
+```{r ncv-soil-models}
+soil_loo <- gam(vwc ~ s(day, k = 20), data = soil,
+  method = "NCV", na.action = na.fail)
+soil_ncv <- gam(vwc ~ s(day, k = 20), data = soil,
+  method = "NCV", nei = as_nei(soil_folds), na.action = na.fail)
+```
+
+```{r ncv-soil-trends, echo=FALSE, fig.width=11.7, fig.height=4.2}
+#| fig-align: center
+soil_curves <- bind_rows(
+  "Leave one day out" = add_fitted(soil, soil_loo),
+  "Omit 20 days on either side" = add_fitted(soil, soil_ncv),
+  .id = "scheme"
+)
+soil_plot +
+  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme, linetype = scheme),
+    linewidth = 1.3) +
+  scale_colour_manual(values = c("#B74913", "#006B85")) +
+  scale_linetype_manual(values = c("longdash", "solid")) +
+  labs(colour = NULL, linetype = NULL) +
+  theme(legend.position = "top", legend.key.width = grid::unit(2.5, "lines"))
+```
+
+::: {.notes}
+Look at the dry spell in April. Do we want the smooth to follow it? We know the true mean in the simulation. Here the answer depends on the scientific question. Both curves use all 365 observations.
+:::
+
+---
+
+## Why does residual correlation increase? {#ncv-residuals}
+
+```{r ncv-soil-diagnostics, echo=FALSE}
+soil_summary <- function(model) {
+  tibble(`Smooth EDF` = edf(model)$.edf,
+    `Residual correlation at lag 1` = residual_correlation(model, lag_max = 1)$correlation[2])
+}
+bind_rows("Leave one day out" = soil_summary(soil_loo),
+          "Omit 20 days on either side" = soil_summary(soil_ncv),
+          .id = "Cross-validation") |>
+  kable(digits = 2)
+```
+
+The smoother curve follows less of the short-term variation. More of the runs of wet or dry days remain in the residuals.
+
+NCV reduces the incentive to fit correlated errors when choosing smoothness. The errors can still be correlated.
+
+**Try it.** Change the window to 5 or 10 days. Which features of the fitted trend change? How long would you expect a wet spell to affect soil moisture?
+
+::: {.notes}
+Rerun the neighbourhood and model code with the new window. Inspect the residual ACF alongside what you know about the process. A small window can leave substantial dependence across the gap. A wide one can hide changes in the mean that matter to us. The 20-day window is an illustration, not an estimate of the dependence range.
+:::
+
+---
+
+## Uncertainty in the fitted trend {#ncv-covariance .compact}
+
+[Simon Wood (2026, section 6)](https://doi.org/10.1214/25-STS1015) estimates the covariance of the coefficients by comparing what happens when we omit each target alone and when we omit its whole neighbourhood.
+
+Each observation is the sole target of one fold. To use Wood's adjustment, **leave `jackknife` unspecified** when you pass `nei = as_nei(soil_folds)` to `gam()`.
+
+```{r ncv-soil-se, results="hide"}
+predict(soil_ncv, newdata = soil[july, ], se.fit = TRUE)$se.fit
+```
+
+```{r ncv-covariance-options, echo=FALSE}
+soil_jack <- update(soil_ncv, nei = as_nei(soil_folds, jackknife = TRUE))
+soil_ind <- update(soil_ncv, nei = as_nei(soil_folds, jackknife = FALSE))
+july_se <- function(model) {
+  unname(predict(model, newdata = soil[july, ], se.fit = TRUE)$se.fit)
+}
+tibble(
+  `Setting in as_nei()` = c("Default", "jackknife = TRUE", "jackknife = FALSE"),
+  `Coefficient covariance` = c("Adjusted for local dependence", "Raw jackknife", "Standard Bayesian"),
+  `SE on 2 July (percentage points)` = vapply(list(soil_ncv, soil_jack, soil_ind), july_se, numeric(1))
+) |> kable(digits = 2)
+```
+
+The estimated mean on 2 July stays the same. Accounting for local dependence roughly triples its standard error here.
+
+::: {.notes}
+We use mgcv 1.9-5. Each target has a two-sided neighbourhood and each observation is a target once. Wood combines information from leaving out each target alone and leaving out its neighbourhood. The adjustment relies on negligible dependence beyond the neighbourhood. Simply using the raw jackknife can misrepresent the contribution of correlated pairs. The standard errors describe the estimated mean, not a future measurement.
+
+See [Wood, section 6](https://arxiv.org/abs/2404.16490) and [the mgcv NCV help page](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/NCV.html).
+:::
+
+---
+
+## When would we use NCV? {#ncv-methods}
+
+| | AR(1) errors in a GAMM | Neighbourhood CV |
+|:---|:---|:---|
+| What do we specify? | How correlation decays with lag | Which observations to omit and which to predict |
+| What do we learn? | The trend and, with `gamm()`, the correlation parameter | How much to smooth when nearby observations cannot help predict the target |
+| Which models can we fit? | The fitting function needs to support AR(1) errors | Any model that supports NCV, even without a correlation argument |
+
+**Beyond time series**, we can leave out nearby sampling sites, observations close in both space and time, or close relatives on a phylogeny.
+
+::: {.notes}
+If estimating the correlation process is itself a scientific goal, model it explicitly. NCV is particularly useful when we care about the mean and can identify likely neighbours more easily than we can specify a correlation function. See [naboer neighbourhoods](https://github.com/gavinsimpson/naboer).
+:::
+
+---
+
+## What does NCV achieve? {#slide-111}
+
+We can account for the effects of autocorrelation on **smoothness selection** without having to specify a model for the autocorrelation itself.
+
+We do, however, need to know something about the **scale over which that dependence operates**.
+
+::: {.notes}
+Ask how far apart two measurements would have to be for the error in one to tell us very little about the error in the other. The answer can come from process knowledge as well as model diagnostics.
+:::
 
 ---
 

@@ -105,4 +105,5 @@ $code-block-font-size: .65em;
     max-width: 100%;
     max-height: 100%;
   }
+  &.inset-plot p > img:only-child { max-width: 90%; }
 }
