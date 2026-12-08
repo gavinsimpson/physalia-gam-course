@@ -642,7 +642,9 @@ nlme::intervals(m_ar1$lme, which = "var-cov")$corStruct
 
 
 ## ----ncv-package, include=FALSE-----------------------------------------------
-# If needed, install naboer from GitHub with pak::pak("gavinsimpson/naboer")
+# If needed, install naboer from R-universe
+# install.packages("naboer",
+#   repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
 
 
 ## ----ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE---------------
