@@ -47,7 +47,6 @@ vignettes/*.pdf
 /_site/
 /_freeze/
 **/*_files/
-/day-*/index.R
 
 # Local package files from earlier checkouts
 /renv/

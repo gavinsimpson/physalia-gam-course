@@ -9,8 +9,9 @@ then [download the course materials from GitHub (ZIP)](https://github.com/gavins
 Extract the ZIP and open `course.Rproj` in RStudio. Keep the folders together
 so the examples can find the data and figures.
 
-The ZIP includes the Quarto slides and exercises. Download the R code extracted
-from each deck separately and save it as `index.R` in the corresponding day folder.
+The ZIP includes the Quarto slides, exercises and R code for all five days.
+Open `index.R` in the day's folder to follow along with the slides.
+You can also download individual scripts here.
 
 [Day 1](https://gavinsimpson.github.io/physalia-gam-course/day-1/index.R) ·
 [Day 2](https://gavinsimpson.github.io/physalia-gam-course/day-2/index.R) ·

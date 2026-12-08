@@ -38,7 +38,7 @@ site <- function(refresh = FALSE) {
 if (target == "site") site() else if (target == "refresh") site(TRUE) else if (target == "slides") { for (f in decks) render(f); purl(); copy_scripts() } else if (grepl("^day-[1-5]$", target)) {
   f <- paste0(target, "/index.qmd"); render(f); purl(f); copy_scripts(f)
 } else if (target == "exercises") { for (f in exercises) render(f) } else if (target == "purl") purl() else if (target == "preview") { purl(); system2(quarto::quarto_path(), c("preview", ".", "--no-browser")) } else if (target == "check") source("scripts/check-site.R", local = TRUE) else if (target == "publish") {
-  # Publish reviewed source only. Local generated files are gitignored.
+  # Publish from a clean checkout, including the tracked slide scripts.
   dirty <- system2("git", c("status", "--porcelain"), stdout = TRUE)
   branch <- system2("git", c("branch", "--show-current"), stdout = TRUE)
   if (length(dirty) || !identical(branch, "main"))

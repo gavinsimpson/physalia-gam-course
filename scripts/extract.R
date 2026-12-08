@@ -26,7 +26,9 @@ extract_deck <- function(input, output = sub("\\.qmd$", ".R", input)) {
   }
   knitr::knit_code$restore()
   knitr::purl(text = lines, output = output, documentation = 1, quiet = TRUE)
-  code <- readLines(output)
+  # Keep the tracked scripts free of trailing spaces and knitr's final blank line.
+  code <- trimws(readLines(output), which = "right")
+  if (length(code) && !nzchar(tail(code, 1L))) code <- head(code, -1L)
   writeLines(c("# Generated from", paste0("# ", input),
                paste0("# Run from the course root: source(\"", output, "\", chdir = TRUE)"),
                "# Keep the course folders together so data and assets resolve.", "", code), output)

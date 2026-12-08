@@ -114,12 +114,16 @@ The feature branch deliberately cannot publish through the build wrapper.
 Check the homepage, all five deck URLs, an exercise, a solution, and the
 [GitHub ZIP](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip)
 after deployment. GitHub builds the ZIP from the files pushed to `main`.
-The generated slide scripts are separate downloads on the course site.
+The ZIP includes all five slide scripts. Each is also available on the course site.
 Historical remark numeric slide fragments may differ; new
 links should use explicit reveal.js slide IDs. Netlify and custom domains are
 optional later changes, not dependencies of this workflow.
 
 ## Extracted scripts
+
+Edit the slide code in `day-N/index.qmd`. Run `make purl` to regenerate all five
+scripts, or use the day's build target (for example, `make day-3`). Review and
+commit the updated `index.R` files alongside the slides so GitHub's ZIP stays current.
 
 From the course root, run a generated script with, for example,
 `source("day-1/index.R", chdir = TRUE)`. This preserves the deck-relative paths
