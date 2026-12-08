@@ -993,23 +993,23 @@ For non Gaussian models use `gamm4::gamm4()`
 ---
 
 
-## Model checking {#slide-49}
+## What should we check in a fitted GAM? {#slide-49}
 
-So you have a GAM:
+A fitted smooth can follow the main trend and still miss an important feature of the data.
 
-- How do you know you have the right degrees of freedom? `gam.check()`
+- Does each smooth have enough flexibility to capture the shape of the relationship?
+- Does the model allow for the variation we see around the fitted mean?
+- Are there patterns left over when we look at two predictors together, or at observations close together in space or time?
 
-- Diagnosing model issues: `gam.check()` part 2
-
+We'll start with simulated data so we know which patterns to look for. Then we'll check models of ozone concentrations and crested lark records.
 
 ---
 
+## What can go wrong with a smooth fit? {#slide-50}
 
-## GAMs are models too {#slide-50}
+Each panel shows a Gaussian GAM fitted to different data. Compare the spread of the points and the shape of the blue curve with the first panel.
 
-How accurate your predictions depends on how good the model is
-
-```{r misspecify, echo = FALSE, out.width = "95%"}
+```{r misspecify, echo = FALSE, out.width = "69%"}
 #| fig-align: center
 set.seed(15)
 model_list = c("right model",
@@ -1052,19 +1052,18 @@ ggplot(aes(x,y), data= model_data)+
 ---
 
 
-## How do we test how well our model fits? {#slide-51 .inverse .center .subsection background-color="#025196"}
+## Checking a model with simulated data {#slide-51 .inverse .center .subsection background-color="#025196"}
 
 
 ---
 
 
-## Simulated data {#slide-52}
+## Three responses with the same predictors {#slide-52}
 
-`y` varies sinusoidally with `x1`
+We simulate 400 observations. The linear predictor `y_val` follows a wave as `x1` increases and an S-shaped curve as `x2` increases.
 
-`y` varies sigmoidally with `x2`
+We use it as the mean for a Gaussian response, the log mean for negative binomial counts and the log odds for a binary response.
 
-Simulate response data from Gaussian, negative binomial, & binomial distributions
 ```{r sims, include=TRUE,echo=TRUE}
 set.seed(2)
 n <- 400
@@ -1116,72 +1115,77 @@ wrap_plots(p1, p3, p5, p2, p4, p6, ncol = 3)
 ---
 
 
-## gam.check() part 1: do you have the right functional form? {#slide-54 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## How well does the model fit? {#slide-55}
-
-- Many choices: k, family, type of smoother, &hellip;
-
-- How do we assess how well our model fits?
-
+## Is the basis large enough? {#slide-54 .inverse .center .subsection background-color="#025196"}
 
 ---
 
+## How much flexibility does a smooth need? {#slide-55}
 
-## Basis size *k* {#slide-56}
+Start with our continuous response, `y_norm`. We know that the effect of `x1` changes direction several times. Can a smooth with only four basis functions follow those changes?
 
-- Set `k` per term
+We choose a basis dimension, `k`, for each smooth. This limits the complexity of the shapes the smooth can represent.
 
-- e.g. `s(x, k=10)` or `s(x, y, k=100)`
-
-- Penalty removes "extra" wigglyness
-    
-	- *up to a point!*
-
-- (But computation is slower with bigger `k`)
-
+The smoothing penalty controls how much of that flexibility the model uses. If `k` is too small, even an unpenalised fit can miss part of the pattern.
 
 ---
 
+## Reading the basis dimension check {#slide-56}
 
-## Checking basis size {#slide-57}
+`gam.check()` reports a **k-index** for each of these smooths. It compares how much residuals differ between near neighbours in the predictor with how much they vary overall.
+
+- An index well below 1 suggests that neighbours have similar residuals. The smooth may have missed a pattern.
+- The p-value compares the index with values obtained by randomly shuffling the residuals.
+- Compare the effective degrees of freedom (`edf`) with the maximum available (`k'`). A smooth close to its limit deserves a closer look.
+
+If you suspect a problem, increase `k` for that term, refit and compare the smooths.
+
+---
+
+## Start with four basis functions for each smooth {#slide-57 .compact}
 
 ```{r gam_check_norm1, fig.keep="none", include=TRUE,echo=TRUE, fig.width=11, fig.height = 5.5, fig.align="center"}
 norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = "REML")
+set.seed(42)
 gam.check(norm_model_1)
 ```
 
+The k-index for `s(x1)` is only 0.13, even though the effective degrees of freedom are well below the limit. Try increasing `k` for `x1`.
+
 
 ---
 
 
-## Checking basis size {#slide-58}
+## Increase the basis dimension for `x1` {#slide-58 .compact}
 
 ```{r gam_check_norm2, fig.keep="none", include=TRUE, echo=TRUE, fig.width=15, fig.height = 5.5,fig.align="center"}
 norm_model_2 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 4), method = "REML")
+set.seed(42)
 gam.check(norm_model_2)
 ```
 
+The k-index for `s(x1)` is now close to 1. Look at `s(x2)`. Its effective degrees of freedom are close to 3, the maximum available here.
+
 
 ---
 
 
-## Checking basis size {#slide-59}
+## Increase the basis dimension for `x2` {#slide-59 .compact}
 
 ```{r gam_check_norm3, fig.keep="none", include=TRUE, echo=TRUE}
 norm_model_3 <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12),method = "REML")
+set.seed(42)
 gam.check(norm_model_3)
 ```
+
+The k-index is now close to 1 for both smooths. Compare their shapes with the earlier fits.
 
 
 ---
 
 
-## Checking basis size {#slide-60}
+## How did the smooths change? {#slide-60}
+
+From top to bottom, the basis dimensions for `x1` and `x2` are (4, 4), (12, 4) and (12, 12).
 
 ```{r gam_check_norm4, echo = FALSE, fig.height = 12, out.width = "50%"}
 #| fig-align: center
@@ -1197,42 +1201,35 @@ wrap_plots(p1, p2, p3, nrow = 3)
 ---
 
 
-## Checking basis size {#slide-61}
+## What else could explain a low k-index? {#slide-61}
 
-Two common ways that the `k.check()` (`gam.check()`) test will reject the null hypothesis of adequate basis size
+A low k-index tells us that neighbouring residuals are unusually similar. Increasing `k` helps only if the smooth needs more flexibility.
 
-1. Unmodelled auto-correlation
+If the pattern persists, consider other explanations.
 
-2. Incorrectly specified mean-variance relationship (wrong `family`)
+- Measurements close together in time or space may have correlated errors.
+- The response distribution may give the wrong relationship between the mean and the variance.
 
+We'll check the distribution next and return to correlated errors on Day 4.
 
 ---
 
+## Can we see the pattern the model missed? {#slide-62}
 
-## Checking basis size (alt) {#slide-62}
-
-Model with `k` set to be too low for each smooth
+Return to the first Gaussian GAM with `k = 4` for both smooths. The function `k.check()` gives just the basis dimension checks.
 
 ```{r alt-basis-dim-check-1}
 norm_model_1 <- gam(y_norm ~ s(x1, k = 4) + s(x2, k = 4), method = "REML")
 k.check(norm_model_1)
 ```
 
-Alternate way of assessing if the basis size is sufficient is to take the deviance residuals from the model and fit a GAM to those with `family = quasi(link = "identity", variance = "constant")` and `k` doubled
-
-
-::: {.notes}
-
-Remember we had this model where we had set `k` to be too low for each of the two smooths
-
-:::
+Now treat the residuals as a new response. Can more flexible smooths of `x1` and `x2` explain any of the variation that remains?
 
 ---
 
+## Fitting smooths to the residuals {#slide-63}
 
-## Checking basis size (alt) {#slide-63}
-
-Model the deviance residuals with same model structure but with increased `k` and special `family`
+Use the deviance residuals from the first fit. We increase `k` from 4 to 12 and use an identity link with constant variance.
 
 ```{r alt-basis-dim-check-2}
 res <- resid(norm_model_1, type = "deviance")
@@ -1249,7 +1246,7 @@ edf(res_model)
 
 :::::::::::: {.small}
 
-  Note the residuals contain unmodelled wiggliness
+  Both smooths use more than one degree of freedom. Where do they depart from zero?
 
 ::::::::::::
 
@@ -1258,9 +1255,9 @@ edf(res_model)
 ---
 
 
-## Checking basis size (alt) {#slide-64 .compact}
+## What the first fit missed {#slide-64 .compact}
 
-Smooths show the wiggliness that was unmodlled in the *original* fit
+The wave in the left panel shows why we needed a more flexible smooth of `x1`.
 
 ```{r alt-basis-dim-check-3, out.width = "85%"}
 #| fig-align: center
@@ -1277,435 +1274,630 @@ draw(res_model)
 ---
 
 
-## Using gam.check() part 2: visual checks {#slide-66 .inverse .center .subsection background-color="#025196"}
+## What can the residuals tell us? {#slide-66}
 
+A **response residual** is the observed value minus the fitted mean. A positive residual means the model underestimated that observation.
 
----
+With counts, the spread of the observations often increases with the mean. A plot of raw differences can therefore widen even when the model fits well.
 
+We'll use the same 400 simulated counts to compare two models.
 
-## gam.check() plots {#slide-67}
+- In a **Poisson** model the variance equals the mean.
+- A **negative binomial** model allows more variation at the same mean.
 
-`gam.check()` creates 4 plots: 
-
-1. Quantile-quantile plots of residuals. If the model is right, should follow 1-1 line
-
-2. Histogram of residuals
-
-3. Residuals vs. linear predictor
-
-4. Observed vs. fitted values
-
-`gam.check()` uses deviance residuals by default
-
+We'll keep the smooths the same. Which model accounts for the variation in the counts?
 
 ---
 
+## The four plots from `gam.check()` {#slide-67}
 
-## Gaussian data, Gaussian model {#slide-68}
+By default, `gam.check()` uses **deviance residuals**. Their sign tells us whether the observation is above or below the fitted mean. Their size reflects how surprising it is under the fitted distribution.
 
-```{r gam_check_plots1, include=TRUE, echo=TRUE, results="hide", out.width = "90%"}
-#| fig-align: center
-norm_model <- gam(y_norm ~ s(x1, k=12) + s(x2, k=12), method="REML")
+| Plot | What to look for |
+|:--|:--|
+| Quantile–quantile (QQ) plot | Do the ordered residuals follow the values we expect under the model? |
+| Residuals against the linear predictor | Does their spread change as the fitted values increase? |
+| Histogram of residuals | Are there unusually long tails or gaps? |
+| Observations against fitted values | Where does the model tend to overestimate or underestimate the response? |
+
+---
+
+## A Gaussian model for the continuous response {#slide-68 .compact}
+
+```{r gam_check_plots1, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"}
+norm_model <- gam(y_norm ~ s(x1, k = 12) + s(x2, k = 12), method = "REML")
+set.seed(42)
 gam.check(norm_model, rep = 500)
 ```
 
+We simulated Gaussian errors with constant variance. The residual spread is fairly even.
 
 ---
 
+## A Poisson model for the counts {#slide-69 .compact}
 
-## Negative binomial data, Poisson model {#slide-69}
-
-```{r gam_check_plots2, include=T, echo=TRUE, results="hide", out.width = "90%"}
-#| fig-align: center
-pois_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family=poisson, method="REML")
+```{r gam_check_plots2, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"}
+pois_model <- gam(y_negbinom ~ s(x1, k = 12) + s(x2, k = 12),
+                  family = poisson(), method = "REML")
+set.seed(42)
 gam.check(pois_model, rep = 500)
 ```
 
+The residuals spread out as the fitted log mean increases. Both ends of the QQ plot depart from the line.
 
 ---
 
+## A negative binomial model for the same counts {#slide-70 .compact}
 
-## NB data, NB model {#slide-70}
-
-```{r gam_check_plots3, include=T,echo=TRUE, results="hide", out.width = "90%"}
-#| fig-align: center
-negbin_model <- gam(y_negbinom ~ s(x1, k=12) + s(x2, k=12), family = nb, method="REML")
+```{r gam_check_plots3, results="hide", fig.width=12, fig.height=5, out.width="75%", fig.align="center"}
+negbin_model <- update(pois_model, family = nb())
+set.seed(42)
 gam.check(negbin_model, rep = 500)
 ```
 
+The QQ plot now follows the line. Why do we still see bands at low fitted values?
 
 ---
 
+## The same checks with gratia {#slide-71 .compact}
 
-## NB data, NB model {#slide-71}
-
-```{r appraise-gam-check-example, fig.height = 5.5}
-#| fig-align: center
-appraise(negbin_model, method = "simulate")
+```{r appraise-gam-check-example, fig.width=12, fig.height=5.4, out.width="78%", fig.align="center"}
+appraise(negbin_model, method = "simulate", n_simulate = 500, seed = 42)
 ```
 
+In the top right plot, the lowest band contains the zeros, the next contains the ones, and so on.
 
 ---
 
+## How do we read a QQ plot? {#slide-72}
 
-## QQ-plots {#slide-72}
+:::: {.columns}
+::: {.column width="48%"}
 
-`qq.gam()` & `appraise()`
+We simulate 500 sets of counts from the negative binomial model, keeping the fitted coefficients fixed.
 
-`method = "simulate"` simulates new data from the fitted model
+For each set we calculate the residuals and sort them from smallest to largest.
 
-Used on QQ plot to generate the reference band &mdash; if your model can reproduce the observed data, then the residuals should mostly lie within the reference band
+The grey band shows the middle 90% of the simulated values **at each rank**. A few points outside it are quite plausible. Look for a systematic departure from the line.
 
-Band is by default a 90% reference band &mdash; we expect 10% of residuals to lie outside the band
+:::
+::: {.column width="52%"}
+```{r diagnostic-qq, fig.width=7.5, fig.height=5, out.width="100%"}
+qq_plot(negbin_model, method = "simulate",
+        n_simulate = 500, seed = 42)
+```
+:::
+::::
 
-
-:::::::::::: {.smaller}
-
-  N.H. Augustin, E-A Sauleaub, S.N. Wood (2012) On quantile quantile plots for generalized linear models *Computational Statistics & Data Analysis*. **56**(8), 2404&ndash;2409.
-
-::::::::::::
-
-
+::: {.notes}
+The band is pointwise. We cannot treat each point as an independent test. See Augustin, Sauleau and Wood (2012), On quantile quantile plots for generalized linear models, Computational Statistics & Data Analysis 56, 2404–2409.
+:::
 
 ---
 
+## A worm plot shows departures from the QQ line {#worm-plots}
 
-## PIT & quantile residuals {#slide-73}
+Subtract the expected residual at each rank from the observed residual. The QQ line is now horizontal at zero.
 
-Even when we have the right model, residuals patterns can persist
+```{r diagnostic-worm, fig.width=13, fig.height=3.8, out.width="90%", fig.align="center", echo=1}
+worm <- function(m) worm_plot(m, method = "simulate", n_simulate = 500, seed = 42)
+(worm(pois_model) + labs(title = "Poisson", subtitle = NULL)) +
+  (worm(negbin_model) + labs(title = "Negative binomial", subtitle = NULL)) &
+  coord_cartesian(ylim = c(-3, 3))
+```
 
-How do we tell the difference between good and bad patterns?
-
-Randomised quantile and probability integral transform residuals can help
-
-PIT residuals &mdash; should be distributed uniform if model is correct
-
-Quantile residuals &mdash; should be distributed Gaussian if model is correct
-
+For the Poisson model the smallest residuals are too low and the largest are too high. The negative binomial model accounts for much of that extra variation.
 
 ---
 
+## How often do small counts occur? {#count-rootogram}
 
-## PIT & quantile residuals {#slide-74}
-
-NB data, Poisson model &mdash; wrong model!
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r pit-gam-check-example-pois, fig.height = 5.5}
-#| fig-align: center
-residuals_linpred_plot(
-  pois_model, type = "pit"
-)
+:::: {.columns}
+::: {.column width="56%"}
+```{r count-rootogram, fig.width=8, fig.height=5, out.width="100%"}
+rg <- rootogram(pois_model, max_count = 15)
+draw(rg, type = "hanging", warn_limits = FALSE)
 ```
+:::
+::: {.column width="44%"}
 
-:::::::::::
+In a **hanging rootogram**, the curve shows how often the Poisson model expects each count. The bars hang down from it by the observed frequency. Both use a square root scale.
 
+Read the bottom of each bar. A bar ending below zero means we saw that count more often than expected.
 
+We observed **57 zeros**. The model expected about **49**. Is that difference unusual?
 
-::::::::::: {.column width="50%"}
-
-
-```{r quantile-gam-check-example-pois, fig.height = 5.5}
-#| fig-align: center
-residuals_linpred_plot(
-  pois_model, type = "quantile"
-)
-```
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+:::
+::::
 
 ---
 
+## Could the model reproduce these counts? {#predictive-counts .compact}
 
-## PIT & quantile residuals {#slide-75}
+In a **posterior predictive check**, we allow for uncertainty in the fitted curves. For each new dataset, we draw plausible coefficients given the data, then simulate counts at the original predictor values.
 
-NB data, Poisson model &mdash; wrong model!
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r pit-gam-check-example-hist-pois, fig.height = 5.5}
-#| fig-align: center
-residuals_hist_plot(
-  pois_model, type = "pit"
-)
+```{r predictive-counts, fig.width=13, fig.height=3.4, out.width="93%", fig.align="center", echo=1:2}
+pp_pois <- posterior_predictive_plot(pois_model, n = 500, seed = 42)
+pp_nb <- posterior_predictive_plot(negbin_model, n = 500, seed = 42)
+(pp_pois + labs(title = "Poisson")) + (pp_nb + labs(title = "Negative binomial")) &
+  coord_cartesian(xlim = c(0, 12)) &
+  scale_x_continuous(breaks = seq(0, 12, 2)) &
+  labs(x = "Count", y = "Proportion of observations", subtitle = NULL)
 ```
 
-:::::::::::
+The orange dots show the observed proportions. Each blue interval covers the middle 90% of 500 simulations. At zero, the observed proportion falls inside both intervals.
 
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r quantile-gam-check-example-hist-pois, fig.height = 5.5}
-#| fig-align: center
-residuals_hist_plot(
-  pois_model, type = "quantile"
-)
-```
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+::: {.notes}
+We have enlarged the part of the plots covering counts from 0 to 12. The blue point marks the median. The intervals are pointwise. We can also use `appraise(negbin_model, ppcheck = TRUE, seed = 42)` to replace the residual histogram with the predictive check.
+:::
 
 ---
 
+## How often do we see counts of 200 or more? {#predictive-tail .compact}
 
-## PIT & quantile residuals {#slide-76}
+Four of the 400 counts were at least 200. For each simulated dataset, count how many observations reach that threshold.
 
-NB data, NB model
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r pit-gam-check-example, fig.height = 5.5}
-#| fig-align: center
-residuals_linpred_plot(
-  negbin_model, type = "pit"
-)
+```{r predictive-tail, fig.width=12, fig.height=3.4, out.width="82%", fig.align="center", echo=1}
+large_counts <- function(model) {
+  posterior_samples(model, n_draws = 500, seed = 42) |>
+    summarise(n_large = sum(.response >= 200), .by = .draw)
+}
+bind_rows(Poisson = large_counts(pois_model),
+          `Negative binomial` = large_counts(negbin_model), .id = "model") |>
+  mutate(model = factor(model, levels = c("Poisson", "Negative binomial"))) |>
+  ggplot(aes(n_large)) +
+  geom_bar(fill = "#025196", width = 0.8) +
+  geom_vline(xintercept = sum(y_negbinom >= 200), colour = "#C54115", linewidth = 1) +
+  facet_wrap(~ model) +
+  scale_x_continuous(breaks = seq(0, 14, 2)) +
+  labs(x = "Number of counts of 200 or more in a dataset", y = "Number of simulations")
 ```
 
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r quantile-gam-check-example, fig.height = 5.5}
-#| fig-align: center
-residuals_linpred_plot(
-  negbin_model, type = "quantile"
-)
-```
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+The vertical line marks the four we observed. The Poisson model usually gives zero or one. Four is typical under the negative binomial model.
 
 ---
 
+## Randomised residuals for counts {#slide-73}
 
-## PIT & quantile residuals {#slide-77}
+The **probability integral transform** (PIT) tells us where an observation falls in its fitted distribution. For a continuous response we use the probability of getting that value or less.
 
-NB data, NB model &mdash; correct model!
+:::: {.columns}
+::: {.column width="52%"}
 
+For counts, the cumulative probability jumps at each possible value.
 
-:::::::::::: {.columns}
+Suppose the fitted distribution is Poisson with mean 2 and we observe **2**.
 
+- The probability of fewer than 2 is 0.41.
+- The probability of 2 or fewer is 0.68.
 
+Draw a number uniformly between these probabilities. That is the randomised PIT residual for this observation.
 
-::::::::::: {.column width="50%"}
+:::
+::: {.column width="48%"}
 
-
-```{r pit-gam-check-example-hist, fig.height = 5.5}
-#| fig-align: center
-residuals_hist_plot(
-  negbin_model, type = "pit"
-)
+```{r pit-step, echo=FALSE, fig.width=7.6, fig.height=5.1, out.width="100%"}
+pit_example <- tibble(count = -1:7, probability = ppois(count, lambda = 2))
+pit_limits <- ppois(1:2, lambda = 2)
+ggplot(pit_example, aes(count, probability)) +
+  geom_step(colour = "#025196", linewidth = 1) +
+  geom_point(colour = "#025196", size = 2) +
+  annotate("segment", x = 2, xend = 2, y = pit_limits[1], yend = pit_limits[2],
+           colour = "#C54115", linewidth = 2.4) +
+  annotate("segment", x = -0.7, xend = 2, y = pit_limits, yend = pit_limits,
+           linetype = 2, colour = "#C54115") +
+  annotate("text", x = 2.25, y = mean(pit_limits), label = "Draw from this interval",
+           hjust = 0, colour = "#A53310", size = 5) +
+  scale_x_continuous(breaks = 0:6) +
+  scale_y_continuous(breaks = c(0, round(pit_limits, 2), 1)) +
+  coord_cartesian(xlim = c(-0.5, 6.5)) +
+  labs(x = "Count", y = "Cumulative probability")
 ```
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-```{r quantile-gam-check-example-hist, fig.height = 5.5}
-#| fig-align: center
-residuals_hist_plot(
-  negbin_model, type = "quantile"
-)
-```
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+:::
+::::
 
 ---
 
+## From probabilities to normal quantiles {#slide-74}
 
-## DHARMa &mdash; alternate diagnostics {#slide-78}
+If the model fits well, the PIT residuals should be roughly uniform between 0 and 1. Applying `qnorm()` gives **quantile residuals** with a standard normal reference distribution.
 
-The {DHARMa} 📦 by Florian Hartig provides additional diagnostics for a wide range of models
-
-DHARMa generates randomised quantile residuals from models
-
-Randomised quantile residuals are uniformly distributed
-
-These residuals are then used in model diagnostics
-
-
----
-
-
-## DHARMa &mdash; alternate diagnostics {#slide-79}
-
-1. Simulate new response data from the fitted model for each observation.
-
-2. For each observation, calculate the empirical cumulative distribution function (ECDF) for the simulated observations, which describes the possible values at the predictor combination of the observed value, assuming the fitted model is correct.
-
-3. The residual is then defined as the value of the ECDF at the value of the observed data, so a residual of 0 means that all simulated values are larger than the observed value, and a residual of 0.5 means half of the simulated values are larger than the observed value.
-
-
----
-
-
-## DHARMa &mdash; alternate diagnostics {#slide-80}
-
-```{r dharma-residuals-image, out.width = "50%", echo = FALSE}
-#| fig-align: center
-knitr::include_graphics("resources/dharma-randomised-residuals.png")
+```{r pit-quantile, fig.width=13, fig.height=3.6, out.width="91%", fig.align="center", echo=1:2}
+pit_plot <- residuals_hist_plot(negbin_model, type = "pit", seed = 42)
+normal_plot <- residuals_hist_plot(negbin_model, type = "quantile", seed = 42)
+(pit_plot + labs(title = "PIT residuals", subtitle = NULL)) +
+  (normal_plot + labs(title = "Quantile residuals", subtitle = NULL))
 ```
 
+These are the same random draws on two scales. A PIT residual of 0.5 corresponds to a quantile residual of zero.
+
+::: {.notes}
+For an observed count $y$ and fitted cumulative distribution function $F$, draw $u$ uniformly from $F(y-1)$ to $F(y)$. The quantile residual is $\Phi^{-1}(u)$. The fitted distribution varies from one observation to the next. See the [gratia guide to model diagnostics](https://gavinsimpson.github.io/gratia/articles/model-checking.html).
+:::
 
 ---
 
+## Does the spread still increase with the fitted mean? {#slide-75 .compact}
 
-## DHARMa &mdash; over dispersion {#slide-81}
+For both count models, the linear predictor is the log of the fitted mean. Compare the vertical spread of the quantile residuals on the same scale.
 
-A quick test for over dispersion is given by `testDispersion()`
-
-For the Poisson GAM fitted to Negative binomial data:
-
-```{r dharma-1}
-library("mgcViz")
-library("DHARMa")
-
-testDispersion(pois_model, plot = FALSE)
+```{r compare-quantile, fig.width=13, fig.height=4, out.width="94%", fig.align="center", echo=1:2}
+q_pois <- residuals_linpred_plot(pois_model, type = "quantile", seed = 42)
+q_nb <- residuals_linpred_plot(negbin_model, type = "quantile", seed = 42)
+(q_pois + labs(title = "Poisson", subtitle = NULL)) +
+  (q_nb + labs(title = "Negative binomial", subtitle = NULL)) &
+  coord_cartesian(ylim = c(-6, 6))
 ```
 
+Randomisation removes the bands in both plots. The Poisson model still underestimates the variation at large fitted means.
 
 ---
 
+## Simulating PIT residuals {#slide-78}
 
-## DHARMa &mdash; over dispersion {#slide-82}
+For each observation, simulate counts from its fitted distribution. Find the fraction below the observed count and randomise over ties. This is how **DHARMa** handles discrete data.
 
-A quick test for over dispersion is given by `testDispersion()`
-
-For the Negative binomial GAM fitted to Negative binomial data:
-
-```{r dharma-2}
-testDispersion(negbin_model, plot = FALSE)
+```{r dharma-gratia, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2}
+p_sim <- residuals_linpred_plot(pois_model, type = "dharma", seed = 42)
+nb_sim <- residuals_linpred_plot(negbin_model, type = "dharma", seed = 42)
+(p_sim + labs(title = "Poisson", subtitle = NULL)) +
+  (nb_sim + labs(title = "Negative binomial", subtitle = NULL))
 ```
 
+Here gratia simulates the responses itself. Under the Poisson model, many residuals cluster near 0 and 1 at high fitted means.
+
+::: {.notes}
+With `type = "dharma"`, gratia uses 250 simulations per observation by default. Increase `n_dharma` to improve the resolution. Use `type = "pit"` to work directly with the fitted cumulative probabilities when these are available.
+:::
 
 ---
 
+## Testing for overdispersion with DHARMa {#slide-81}
 
-## DHARMa &mdash; randomised quantile residuals {#slide-83}
+**Overdispersion** means that the observations vary more than the model allows. DHARMa compares the spread of the observed residuals with the spread in simulated datasets.
 
-To generate just the randomised quantile residuals we use `simulateResiduals()`
-
-Do this to compute and store the residuals once, rather than for each test
-
-```{r dharma-sim-resids}
-resids <- simulateResiduals(fittedModel = pois_model, plot = FALSE)
+```{r dharma-dispersion}
+sim_pois <- DHARMa::simulateResiduals(pois_model, n = 500, seed = 42)
+sim_nb <- DHARMa::simulateResiduals(negbin_model, n = 500, seed = 42)
+test_pois <- DHARMa::testDispersion(sim_pois, plot = FALSE)
+test_nb <- DHARMa::testDispersion(sim_nb, plot = FALSE)
 ```
 
+| Model | Dispersion ratio | Simulation p-value |
+|:--|--:|--:|
+| Poisson | `r round(test_pois$statistic, 2)` | `r format.pval(test_pois$p.value, digits = 2, eps = 0.002)` |
+| Negative binomial | `r round(test_nb$statistic, 2)` | `r format.pval(test_nb$p.value, digits = 2, eps = 0.002)` |
+
+A ratio near 1 means the spreads are similar. The test gives strong evidence of overdispersion for the Poisson model.
+
+::: {.notes}
+The ratio compares the observed residual variance with its simulated reference. The p-value comes from a two-sided simulation test. Use `test_pois` and `test_nb` to see the full output. Keep the simulations if you want to run further DHARMa tests.
+:::
 
 ---
 
+## Ozone and air temperature in Los Angeles {#ozone-temperature}
 
-## DHARMa &mdash; randomised quantile residuals {#slide-84}
+We have 330 daily measurements of ozone concentration (`O3`). Does mean ozone rise by the same amount for each extra degree of air temperature (`temp`)?
 
-```{r dharma-plots-possion, out.width = "90%"}
-#| fig-align: center
-plot(resids)
+An inversion can trap pollutants near the ground. Both models account for the height (`ibh`) and temperature (`ibt`) at the base of the inversion.
+
+```{r ozone-temperature-models}
+ozone_data <- read_csv(here("data", "ozone.csv"))
+
+ozone_line <- gam(O3 ~ temp + s(ibh) + s(ibt),
+                  data = ozone_data, method = "ML")
+
+ozone_smooth <- update(ozone_line, . ~ s(temp) + s(ibh) + s(ibt))
 ```
 
+Both models assume a Gaussian response with constant variance. Only the second allows the slope to change with temperature.
 
 ---
 
+## Do the residuals vary with air temperature? {#ozone-pearson .compact}
 
-## DHARMa &mdash; randomised quantile residuals {#slide-85}
+We want to see what the whole model missed. Partial residuals add the fitted effect of temperature back in, so we use Pearson residuals here.
 
-```{r dharma-plots-negbin, out.width = "90%"}
-#| fig-align: center
-resids <- simulateResiduals(fittedModel = negbin_model, plot = FALSE)
-plot(resids)
+```{r ozone-pearson, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2}
+ozone_p1 <- residuals_covariate_plot(ozone_line, "temp", type = "pearson")
+ozone_p2 <- residuals_covariate_plot(ozone_smooth, "temp", type = "pearson")
+(ozone_p1 + labs(title = "Linear temperature effect", subtitle = NULL,
+                 x = "Air temperature (°F)")) +
+  (ozone_p2 + labs(title = "Smooth temperature effect", subtitle = NULL,
+                   x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-14, 14))
 ```
 
+Here the Pearson residual is observed ozone minus the fitted mean. The blue line shows a slight curve in the left plot. In both plots the points spread out on warmer days.
+
+::: {.notes}
+Each point shows the residual from the whole model for one day. A Pearson residual scales the difference between the observation and its fitted mean by the square root of the variance function. For a Gaussian model that function is one.
+
+A partial residual adds the fitted contribution of a term back to a residual. Here we want to see what the whole model has left unexplained. The blue curve describes the pattern and has no significance test.
+:::
 
 ---
 
+## Does the spread change on warmer days? {#ozone-spread}
 
-## Larks revisited {#slide-86}
+A Tweedie model allows the variance to increase with mean ozone. Keep all three smooths and use a log link to keep fitted means positive.
 
-```{r birds-1, echo = FALSE, cache = FALSE}
-library("here"); library("readr"); library("dplyr"); library("mgcv")
-larks <-  read_csv(here("data", "larks.csv"),
-                   col_types = "ccdddd")
-
-larks <- larks |>
-  mutate(crestlark = factor(crestlark),
-         linnet = factor(linnet),
-         e = x / 1000,
-         n = y / 1000)
-head(larks)
+```{r ozone-spread, fig.width=13, fig.height=3.6, out.width="93%", fig.align="center", echo=1:3}
+ozone_tw <- update(ozone_smooth, family = tw(link = "log"))
+ozone_q1 <- residuals_covariate_plot(ozone_smooth, "temp", type = "quantile")
+ozone_q2 <- residuals_covariate_plot(ozone_tw, "temp", type = "quantile")
+(ozone_q1 + labs(title = "Gaussian", subtitle = NULL, x = "Air temperature (°F)")) +
+  (ozone_q2 + labs(title = "Tweedie", subtitle = NULL, x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-3.3, 3.3))
 ```
 
-```{r birds-gam-1, echo = TRUE, cache = TRUE}
+The quantile residuals have a more even spread across temperatures in the Tweedie model.
+
+::: {.notes}
+For a well specified model we expect quantile residuals to have a standard normal distribution at each temperature. Compare the coolest and warmest days within each panel. We changed both the response family and the link.
+:::
+
+---
+
+## Have we missed a weather variable? {#ozone-weather}
+
+We left humidity and the air pressure gradient (`dpg`) out of the Tweedie model. Supply the original data to check the residuals against both.
+
+```{r ozone-weather, fig.width=13, fig.height=3.7, out.width="90%", fig.align="center", echo=1}
+ozone_weather <- residuals_covariate_plot(ozone_tw, c("humidity", "dpg"),
+                                          data = ozone_data, type = "pearson")
+ozone_weather[[1]] <- ozone_weather[[1]] +
+  labs(title = NULL, subtitle = NULL, x = "Relative humidity (%)")
+ozone_weather[[2]] <- ozone_weather[[2]] +
+  labs(title = NULL, subtitle = NULL, x = "Daggett pressure gradient")
+ozone_weather
+```
+
+At low humidity the model tends to overestimate ozone. The mean residual also curves with the pressure gradient. Would adding these variables improve the fit?
+
+::: {.notes}
+Negative residuals mean that the observations fall below their fitted means. Weather variables can vary together, so a pattern alone cannot tell us which variable to include. Refit the model and check again.
+:::
+
+---
+
+## Can separate residual plots miss an interaction? {#interaction-residuals .compact}
+
+We simulate two independent variables, `x` and `z`. The effect of `x` changes sign when `z` crosses zero. We deliberately leave this interaction out of the model.
+
+```{r interaction-residuals, fig.width=13, fig.height=3.3, out.width="83%", fig.align="center", echo=1:5}
+set.seed(306)
+xz <- data.frame(x = runif(4000, -1, 1), z = runif(4000, -1, 1))
+xz$y <- 4 * xz$x * xz$z + rnorm(4000)
+additive <- gam(y ~ s(x) + s(z), data = xz, method = "REML")
+separate <- residuals_covariate_plot(additive, type = "pearson")
+separate & labs(title = NULL, subtitle = NULL)
+```
+
+The mean residual stays close to zero in each plot, but the spread increases at both ends. What happens if we look at `x` and `z` together?
+
+---
+
+## Where does the additive model underestimate the response? {#interaction-map .compact}
+
+:::: {.columns}
+::: {.column width="51%"}
+
+Divide each axis into ten intervals. Colour each cell by the mean Pearson residual for observations in that cell.
+
+```{r interaction-map}
+residual_map <- function(model) {
+  scalable_residuals_covariate_plot(
+    model, type = "pearson",
+    covariates = character(),
+    pairs = list(c("x", "z")), bins = 10
+  )
+}
+```
+
+When `x` and `z` have the same sign, their product is positive. The model underestimates the response in those two corners.
+
+:::
+::: {.column width="49%"}
+```{r interaction-map-plot, fig.width=7.5, fig.height=5.6, out.width="100%", echo=1}
+add_map <- residual_map(additive)
+map_scale <- scale_fill_gradient2("Mean residual", limits = c(-4, 4),
+                                  low = "#2166AC", high = "#B2182B")
+add_map + map_scale + coord_fixed() + labs(title = NULL, subtitle = NULL)
+```
+:::
+::::
+
+::: {.notes}
+`covariates = character()` leaves out the separate plots. The function uses every observation to calculate the cell means. Use `statistic = "sd"` to map the spread instead. Cells with fewer than `min_n` observations are blank. This map describes a pattern. It does not test for an interaction.
+:::
+
+---
+
+## Does adding the interaction remove the pattern? {#interaction-refit .compact}
+
+Add `ti(x, z)` to let the effect of `x` depend on `z`. Keep both separate smooths.
+
+```{r interaction-refit, dependson="interaction-map-plot", fig.width=12, fig.height=4.2, out.width="89%", fig.align="center", echo=1:2}
+with_interaction <- update(additive, . ~ . + ti(x, z))
+joint_map <- residual_map(with_interaction)
+(add_map + labs(title = "Separate smooths")) +
+  (joint_map + labs(title = "With the interaction")) +
+  plot_layout(guides = "collect") &
+  map_scale & coord_fixed() & labs(subtitle = NULL)
+```
+
+The maps share a colour scale. The pattern in the four corners has gone.
+
+::: {.notes}
+The example follows the [gratia model diagnostics article](https://gavinsimpson.github.io/gratia/articles/model-checking.html). With independent, centred covariates, the average of $4xz$ over either variable is zero. This explains why the separate mean curves missed the interaction.
+:::
+
+---
+
+## Crested larks in Portugal {#slide-86}
+
+We have 6,457 grid squares with a record of presence (1) or absence (0). How does the probability of recording a crested lark vary across Portugal?
+
+:::: {.columns}
+::: {.column width="49%"}
+
+```{r birds-1, echo = FALSE}
+larks <- read_csv(here("data", "larks.csv"), col_types = "ccdddd") |>
+  mutate(crestlark = factor(crestlark), e = x / 1000, n = y / 1000)
+```
+
+```{r birds-gam-1}
 crest <- gam(crestlark ~ s(e, n, k = 100),
-             data = larks,
-             family = binomial,
+             data = larks, family = binomial,
              method = "REML")
 ```
 
+We model the log odds of presence as a smooth function of easting (`e`) and northing (`n`), both in kilometres.
 
----
-
-
-## Larks revisited {#slide-87 .compact}
-
-```{r dharma-larks-sim-residuals, out.width = "75%"}
-#| fig-align: center
-resids <- simulateResiduals(fittedModel = crest, plot = FALSE)
-plot(resids)
+```{r lark-deviance, fig.show = "hide"}
+lark_dev <- residuals_linpred_plot(
+  crest, type = "deviance"
+)
 ```
 
-Look's pretty good to me 🤩
+:::
+::: {.column width="51%"}
 
+```{r lark-deviance-plot, echo = FALSE, fig.width = 8, fig.height = 4.7, out.width = "100%"}
+lark_dev + labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+```
+
+Presences form the upper curve and absences the lower one. We expect two curves because there are only two possible outcomes.
+
+:::
+::::
 
 ---
 
+## Randomised quantile residuals for the lark model {#slide-87}
+
+:::: {.columns}
+::: {.column width="42%"}
+
+Suppose the fitted probability of presence is 0.2. The probability of absence is then 0.8.
+
+For an absence, draw a value uniformly between 0 and 0.8. For a presence, draw it between 0.8 and 1.
+
+Convert each draw to a standard normal quantile. Each square has its own fitted probability.
+
+:::
+::: {.column width="58%"}
+
+```{r lark-quantile, fig.width = 8.6, fig.height = 4.2, out.width = "100%", echo = 1}
+lark_q <- residuals_linpred_plot(
+  crest, type = "quantile", seed = 42
+)
+lark_q +
+  labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+```
+
+The two curves have gone. Do the residuals stay centred on zero as the fitted log odds increase?
+
+:::
+::::
+
+---
+
+## A heatmap of the lark residuals {#lark-density .compact}
+
+:::: {.columns}
+::: {.column width="43%"}
+
+```{r lark-density, fig.show = "hide"}
+lark_heat <-
+  scalable_residuals_linpred_plot(
+    crest, type = "quantile", seed = 42
+  )
+```
+
+The same seed gives us the same residuals. The heatmap uses all 6,457 observations.
+
+Read each vertical strip separately. The colour shows where residuals concentrate at those fitted log odds.
+
+:::
+::: {.column width="57%"}
+
+```{r lark-density-plot, echo = FALSE, fig.width = 9, fig.height = 4.4, out.width = "100%"}
+lark_heat + labs(title = NULL, subtitle = NULL, x = "Fitted log odds of presence")
+```
+
+The spread looks fairly even around zero. With only two outcomes, a good fit can be hard to judge from this plot alone.
+
+:::
+::::
+
+`appraise()` switches to these plots at 10,000 observations in the fit. For a smaller dataset, use `appraise(crest, type = "quantile", scalable = TRUE, seed = 42)`.
+
+---
+
+## Do the lark residuals show a spatial pattern? {#lark-map}
+
+:::: {.columns}
+::: {.column width="49%"}
+
+```{r lark-map}
+lark_map <- function(seed) {
+  scalable_residuals_covariate_plot(
+    crest, type = "quantile", seed = seed,
+    covariates = character(),
+    pairs = list(c("e", "n")),
+    bins = c(14, 28), min_n = 12
+  )
+}
+```
+
+```{r lark-signs, echo = FALSE}
+maps <- lark_map(42) + lark_map(99)
+change <- sign(maps[[1]]$data$value) != sign(maps[[2]]$data$value)
+```
+
+We show cells with at least 12 surveyed squares. Red means the average residual is positive and blue means it is negative.
+
+Changing the seed from 42 to 99 reverses the sign of the mean in `r sum(change, na.rm = TRUE)` of the `r sum(!is.na(change))` cells. Which patterns persist?
+
+:::
+::: {.column width="51%"}
+
+```{r lark-map-plot, fig.width = 9, fig.height = 6.8, out.width = "100%", echo = FALSE}
+maps[[1]] <- maps[[1]] + labs(title = "Seed 42")
+maps[[2]] <- maps[[2]] + labs(title = "Seed 99")
+maps + plot_layout(guides = "collect") &
+  coord_fixed() &
+  labs(subtitle = NULL, x = "Easting (km)", y = "Northing (km)") &
+  scale_fill_gradient2(name = "Mean residual", limits = c(-0.6, 0.6),
+    low = "#2166AC", high = "#B2182B", na.value = "transparent") &
+  theme(legend.position = "bottom")
+```
+
+:::
+::::
+
+::: {.notes}
+The model stays the same. Only the random draws change. To count the changes, compare the signs of the non-missing cell means in the two plots. Look for groups of neighbouring cells that consistently have the same sign. The map alone cannot establish whether nearby residuals are correlated. Compare the observed and expected numbers of occupied squares in the larger survey areas from Day 2 as a further check.
+:::
+
+---
+
+## What should I check after fitting a GAM? {#diagnostic-checklist .compact}
+
+| Question | Where to start |
+|:--|:--|
+| Does each smooth have enough flexibility? | Check `k.check()` and refit with a larger `k` if needed. |
+| Does the model capture the spread and shape of the response? | Use `appraise()`. Look at the QQ plot and residuals against the linear predictor. |
+| Where does the model miss a pattern? | Plot residuals against predictors with `residuals_covariate_plot()`. Use `pairs` to check for interactions. |
+| Can the model reproduce the features that matter to us? | Use `posterior_predictive_plot()` or compare a quantity such as the number of large counts. |
+| Are nearby observations alike after fitting the model? | Map spatial residuals. For ordered data, use `residual_correlation_plot()` on Day 4. |
+
+If you change the model, repeat the checks that led you to change it.
+
+---
 
 ## Model selection {#slide-88 .inverse .center .subsection background-color="#025196"}
 
@@ -1867,6 +2059,62 @@ draw(b, scales = "fixed")
 
 ---
 
+
+## Which weather variables help explain ozone? {#ozone-selection}
+
+Fit the Tweedie model with `select = TRUE`. Then add smooths of humidity and the pressure gradient, which showed patterns in the residuals.
+
+```{r ozone-selection}
+ozone_select <- update(ozone_tw, select = TRUE)
+ozone_full <- update(ozone_select, . ~ . + s(humidity) + s(dpg))
+```
+
+:::: {.columns}
+::: {.column width="48%"}
+```{r ozone-selection-three}
+edf(ozone_select)
+```
+:::
+::: {.column width="48%"}
+```{r ozone-selection-five}
+edf(ozone_full)
+```
+:::
+::::
+
+The smooth of inversion temperature, `s(ibt)`, has almost zero effective degrees of freedom in the first model. In the second it has about one. What changed?
+
+---
+
+## Can we separate the effects of the two temperatures? {#ozone-concurvity}
+
+**Concurvity** occurs when other terms in a GAM can reproduce part or all of a smooth. That makes it harder to estimate each contribution separately.
+
+```{r ozone-concurvity}
+ozone_pairs <- model_concurvity(ozone_full, type = "estimate", pairwise = TRUE)
+```
+
+:::: {.columns}
+::: {.column width="55%"}
+```{r ozone-concurvity-plot, fig.width=8.2, fig.height=5.6, out.width="90%", fig.align="center"}
+draw(ozone_pairs, title = NULL) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+:::
+::: {.column width="42%"}
+Each term matches itself on the diagonal. Elsewhere, values near 1 indicate more overlap.
+
+The two temperature smooths overlap substantially (about 0.69). Our conclusions about each temperature can depend on the other terms in the model.
+:::
+::::
+
+::: {.notes}
+The horizontal and vertical axes list the model terms. The label `para` refers to the intercept here. Values compare the spaces of possible functions for the two smooths at the observed covariate values. The estimates can differ when we swap the terms. They do not measure the proportion of variation in ozone explained.
+
+The change in effective degrees of freedom illustrates how term selection depends on the other terms in the model. The pairwise plot alone cannot explain why a particular term changed.
+:::
+
+---
 
 ## Example {#slide-99 .inverse .center .subsection background-color="#025196"}
 

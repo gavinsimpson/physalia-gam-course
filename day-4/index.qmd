@@ -833,13 +833,13 @@ rat_plt
 ---
 
 
-## Rat hormone experiment {#slide-43}
+## Age and head height {#slide-43 .compact}
 
-To linearise the `time` variable, a transformation was applied
+We transform age in days so that head height increases roughly linearly with the transformed age.
 
 $$\mathtt{transf\_time} = \log (1 + (\mathtt{time} - 45) / 10)$$
 
-The number of observations per rat is very variable
+How many measurements do we have for each rat?
 
 ```{r obs-per-rat, echo = FALSE}
 rats |>
@@ -848,32 +848,83 @@ rats |>
   count(n, name = "n_rats")
 ```
 
-Only 22 of the 50 rats have the complete 7 measurements by day 110
+We have all seven measurements for 22 of the 50 rats.
 
 
 ---
 
 
-## Rat hormone experiment {#slide-44}
+## Growth rates in the three treatment groups {#slide-44}
 
-The model fitted in Fahrmeir *et al* (2013) is
+The model in Fahrmeir *et al.* (2013) relates head height to age. It uses the transformed age $t_{ij}$ for measurement $j$ on rat $i$.
 
-$$y_{ij} = \alpha + \gamma_{0i} + \beta_1 L_i \cdot t_{ij} + \beta_2 H_i \cdot t_{ij} + \beta_3 C_i \cdot t_{ij} + \gamma_{1i} \cdot t_{ij} + \varepsilon_{ij}$$
+$$y_{ij} = \alpha + \gamma_{0i} + \beta_1 L_i t_{ij} + \beta_2 H_i t_{ij} + \beta_3 C_i t_{ij} + \gamma_{1i} t_{ij} + \varepsilon_{ij}$$
 
-where
+* $\alpha$ is the mean head height at 45 days, when $t_{ij} = 0$.
+* $L_i$, $H_i$ and $C_i$ indicate the rat's group. Each group has its own slope.
+* The random intercept $\gamma_{0i}$ and random slope $\gamma_{1i}$ allow each rat to differ from its group.
+* $\varepsilon_{ij}$ is the error for this measurement.
 
-* $\alpha$ is the population mean of the response at the start of the treatment
-* $L_i$, $H_i$, $C_i$ are dummy variables coding for each treatment group
-* $\gamma_{0i}$ is the rat-specific mean (random intercept)
-* $\gamma_{qi} \cdot t_{ij}$ is the rat-specific effect of `transf_time` (random slope)
+---
 
-Code to fit this model in `lmer()` and `gam()` is in `day-4/rat-hormone-example.R`. HGAM equivalent is in `day-4/rat-hormone-hgam-example.R`
+## Which fitted value should we use? {#rat-residuals}
 
+Most rats have several measurements. We can compare each head height with the fitted value for that rat or with the mean for its treatment group at the same age.
+
+```{r rat-diagnostic-fit}
+rat_data <- rats |>
+  filter(!is.na(response)) |>
+  arrange(subject, time)
+
+rat_fit <- nlme::lme(response ~ treatment:transf_time,
+                     random = list(subject = nlme::pdDiag(~ transf_time)),
+                     data = rat_data, method = "REML")
+```
+
+Here `pdDiag()` lets the intercept and slope vary independently between rats.
 
 ::: {.notes}
+The response is head height in pixels. The colon in the formula gives each treatment its own slope on the transformed age scale. The groups share an intercept. We use the same model for both checks. See `day-4/rat-hormone-example.R` for fits with `lmer()` and `gam()`, and `day-4/rat-hormone-hgam-example.R` for a model with smooth curves.
+:::
 
-If this isn't very clear --- it took me a little while to grok what this meant and translate it to R speak --- note that each of $\beta_1$, $\beta_2$, and $\beta_3$ are associated with an interaction between the dummy variable coding for the treatment and the time variable. So we have a model with an intercept and three interaction terms with no "main" effects.
+---
 
+## How well do we predict each rat's head height? {#rat-conditional .compact}
+
+**Conditional residuals** subtract the fitted value for each rat from its measured head height. We keep that rat's estimated intercept and slope.
+
+```{r rat-conditional, fig.width=12, fig.height=3.7, out.width="81%"}
+#| fig-align: center
+residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
+  data = rat_data, type = "response", conditioning = "conditional", smooth = FALSE) +
+  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
+  coord_cartesian(ylim = c(-6.5, 6.5))
+```
+
+At 80 days, the model underestimates head height for every rat we measured in the high-dose group.
+
+::: {.notes}
+Read a point above zero as an observed head height greater than the model predicts. Compare the high dose group at 80 and 90 days. Before changing the model, check how many rats contributed at each age and whether the same rats show the pattern.
+:::
+
+---
+
+## How much do rats differ from their group mean? {#rat-marginal .compact}
+
+**Marginal residuals** subtract the fitted group mean at each age. We average over the distribution of the rats' random effects.
+
+```{r rat-marginal, fig.width=12, fig.height=3.7, out.width="81%"}
+#| fig-align: center
+residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
+  data = rat_data, type = "response", conditioning = "marginal", smooth = FALSE) +
+  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
+  coord_cartesian(ylim = c(-6.5, 6.5))
+```
+
+The residuals now include differences between rats. Their standard deviation rises from 1.08 to 2.18 pixels.
+
+::: {.notes}
+Both plots use the same scales. Repeated measurements on a rat share its random effects, so we expect its marginal residuals to be correlated. The larger spread alone gives us no reason to reject the model. See the [gratia guide to mixed model diagnostics](https://gavinsimpson.github.io/gratia/articles/model-checking.html).
 :::
 
 ---
@@ -1647,8 +1698,10 @@ ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
 ::::::::::: {.column width="58.3333%"}
 
 ```{r biomass-fitted-samples-example, dependson=-1}
-bio_post <- fitted_samples(m_spt, n_draws = 1000, quantity = "expectation",
-                           data = sp_new[!too_far, ], seed = 42) %>%
+bio_post <- fitted_samples(
+    m_spt, n_draws = 1000, quantity = "expectation",
+    data = sp_new[!too_far, ], seed = 42
+) %>%
     group_by(.draw) %>%
     summarise(total = sum(.fitted),
               .groups = "drop_last")
@@ -1746,7 +1799,7 @@ See `?mgcv::gam.mh` for an example where Gaussian approximation fails badly
 
 ## Smoothing autocorrelated data {#slide-91}
 
-Smoothing temporally autocorrelated data can `-->` over fitting
+The blue curve shows the true mean. The points show 100 observations with errors that are correlated over time.
 
 
 :::::::::::: {.columns}
@@ -1756,7 +1809,7 @@ Smoothing temporally autocorrelated data can `-->` over fitting
 ::::::::::: {.column width="50%"}
 
 
-$y$ is contaminated with AR(1) noise
+We add a series of correlated errors to the mean.
 
 
 :::::::::: {.smaller}
@@ -1858,99 +1911,61 @@ plt + geom_line(data = fv_reml,
 ---
 
 
-## Smoothing autocorrelated data {#slide-93}
+## How much of the variation does each smooth follow? {#slide-93}
 
-What about smoothing where $x$ is time? Is this still a problem?
+The blue line shows the trend we used to simulate the data. The green curve from generalised cross-validation (GCV) follows more of the short-term variation than the red curve from restricted maximum likelihood (REML).
 
+```{r temporal-model-edf}
+model_edf(m_reml, m_gcv)
+```
 
-:::::::::::::::: {.fragment}
-
-
-Yes *and* No
-
-::::::::::::::::
-
-:::::::::::::::: {.fragment}
-
-
-Depends on how you want to decompose *time* again
-
-::::::::::::::::
+The GCV fit uses more effective degrees of freedom. How much of that extra detail comes from the errors?
 
 ---
 
+## Correlation between successive errors {#slide-94}
 
-## Temporal dependence {#slide-94}
+In our simulation, the error at time $t$ depends on the previous error and a new, independent random value $u_t$.
 
-Temporal dependence really means that observations that are close together in time tend to be similar to one another than observations well separated in time
+$$\varepsilon_t = \rho\,\varepsilon_{t-1} + u_t$$
 
-How similar depends on the memory length of the system
+This is a first-order autoregressive process, or AR(1). We set $\rho = 0.3713$, so a positive error tends to be followed by another positive error.
 
-
-:::::::::::::::: {.fragment}
-
-
-Strong dependence &mdash; high autocorrelatation &,dash; long memory
-
-Weak dependence &mdash; low autocorrelatation &,dash; short memory
-
-::::::::::::::::
+In a real time series we can estimate the trend, but we never see the true errors. We have to work with residuals.
 
 ---
 
+## What does the smooth explain? {#slide-95}
 
-## Temporal dependence {#slide-95}
+A smooth of time describes how the mean changes. We also need to decide how the errors at different times relate to one another.
 
-What does a GAM say about our data?
+$$y_t = f(t) + \varepsilon_t$$
 
-
-:::::::::::::::: {.fragment}
-
-
-It says that observations near to one another (in covariate space) are more similar than observations further apart
-
-::::::::::::::::
+If we assume independent errors, the smooth may follow a run of high or low observations. That leaves less of the original correlation in the residuals.
 
 ---
 
+## What remains after fitting the trend? {#slide-96 .compact}
 
-## Temporal dependence & GAMs {#slide-96}
+At lag 1 we pair each residual with the next one. Compare the correlations for the two fits.
 
-From this perspective then
+```{r temporal-residual-lags}
+residual_correlation(m_reml, lag_max = 1)
+residual_correlation(m_gcv, lag_max = 1)
+```
 
-Wiggly smooths = Strong dependence
-
-Smooth (!) smooths = Weak dependence
-
+The GCV fit leaves almost no correlation at lag 1, even though we know the errors are correlated. At lag 0 each residual pairs with itself, so the correlation is always 1.
 
 ---
 
+## Fitting a trend with correlated errors {#slide-97}
 
-## Temporal dependence & GAMs {#slide-97}
+Let's keep the smooth of time and allow neighbouring errors to be correlated.
 
-If you don't like your trend to be that wiggly, what to do?
+* With `gamm()`, we can use `correlation = corAR1()` to estimate $\rho$ along with the smooth.
+* With `bam()`, we supply a value for $\rho$ and check how much correlation remains.
 
-
-:::::::::::::::: {.fragment}
-
-
-You could decompose the temporal effect into a smooth trend *plus* an autocorrelated process in the $\varepsilon$
-
-::::::::::::::::
-
-:::::::::::::::: {.fragment}
-
-
-That process could be ARMA(*p*, *q*) or a continuous time AR(1)
-
-::::::::::::::::
-
-:::::::::::::::: {.fragment}
-
-
-Fit with `gamm()` using `correlation` argument, or `bam()` (AR(1) only)
-
-::::::::::::::::
+Both examples use one time series with an equal interval between successive observations.
 
 ---
 
@@ -2012,69 +2027,54 @@ gamm_plt
 ---
 
 
-## Smoothing autocorrelated data &mdash; `bam()` {#slide-99}
+## Are successive residuals correlated? {#slide-99 .compact}
 
-Estimate an AR(1) term in the covariance with `bam()`
+Our simulated observations are equally spaced and in time order. First fit a smooth trend with `bam()`, assuming independent errors.
 
-Provide a value of $\rho$ (`rho`) &mdash; use (P)ACF
-
-```{r fit-correlated-data-bam-0}
+```{r fit-correlated-data-bam-0, fig.width=10, fig.height=3.4, out.width="72%"}
+#| fig-align: center
 m <- bam(y ~ s(time, k = 10), data = df, method = "fREML")
+residual_correlation_plot(m, lag_max = 10) +
+  scale_x_continuous(breaks = 0:10) + labs(title = NULL)
 ```
 
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-ACF
-
-```{r bam-acf}
-#| fig-align: center
-acf(resid(m))
-```
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-Partial ACF
-
-```{r bam-pacf}
-#| fig-align: center
-pacf(resid(m))
-```
-
-:::::::::::
-
-
-
-::::::::::::
-
-
+The correlation at lag 1 is now about 0.33. With `k = 10`, the smooth has less scope to follow short runs of high or low observations.
 
 ---
 
+## Fitting a model with correlated errors {#slide-100}
 
-## Smoothing autocorrelated data &mdash; `bam()` {#slide-100}
+In an AR(1) model, $\rho$ is the correlation between errors one time step apart.
 
-Use estimate of $\rho$, say `rho = 0.35`
+With `bam()` we supply $\rho$. We'll try 0.35, close to the lag 1 correlation when `k = 10`. We use `k = 20` to match the earlier `gamm()` model.
 
-```{r fit-correlated-data-bam-1, fig.show = "hide"}
-# standard fit
-b_ar1 <- bam(
-  y ~ s(time, k = 20), data = df,
-  rho = 0.35, #<--
-  method = "fREML"
-)
-
+```{r fit-correlated-data-bam-1}
+b_ar1 <- bam(y ~ s(time, k = 20), data = df,
+             rho = 0.35, method = "fREML")
 ```
 
+The smooth can absorb some of the variation due to correlated errors. That makes the residual correlation a rough guide to $\rho$.
+
+---
+
+## How much correlation remains? {#bam-residuals .compact}
+
+Keep `k = 20` in both fits. For the AR(1) fit, `residual_correlation_plot()` uses residuals that account for the correlation we specified.
+
+```{r bam-residual-comparison, fig.width=12, fig.height=3.6, out.width="85%"}
+#| fig-align: center
+b_ind <- update(b_ar1, rho = 0)
+p_ind <- residual_correlation_plot(b_ind, lag_max = 10)
+p_ar1 <- residual_correlation_plot(b_ar1, lag_max = 10)
+(p_ind + labs(title = "Independent errors") | p_ar1 + labs(title = "AR(1) errors")) &
+  scale_x_continuous(breaks = 0:10) & coord_cartesian(ylim = c(-0.3, 1))
+```
+
+The correlation at lag 1 falls from 0.17 to −0.03. A value close to zero at one lag does not establish independence.
+
+::: {.notes}
+For this Gaussian AR(1) model, gratia uses the standardised residuals stored by `bam()`. The adjustment removes the correlation implied by the model. Look at the other lags for remaining patterns. Each lag counts observations, so the time interval between measurements matters. See the [gratia documentation on residual correlation](https://gavinsimpson.github.io/gratia/reference/residual_correlation.html).
+:::
 
 ---
 
@@ -2765,7 +2765,7 @@ m_cw |> slopes(variable = "diet")
 
 ## Averaging: step 1 {#slide-132}
 
-Create the data we need; three copies of the observed data, with `diet` set to 1, 2, 3 respectively
+We need a copy of the observations for each of diets 1, 2 and 3. Here are the first six rows for diets 1 and 2. Only `diet` changes.
 
 
 :::::::::::: {.columns}
@@ -2779,7 +2779,11 @@ Create the data we need; three copies of the observed data, with `diet` set to 1
 :::::::::: {.small}
 
 ```{r}
-(df_diet1 <- datagrid(model = m_cw, diet = "1", grid_type = "counterfactual"))
+df_diet1 <- datagrid(
+    model = m_cw, diet = "1",
+    grid_type = "counterfactual"
+)
+head(df_diet1)
 ```
 
 ::::::::::
@@ -2797,7 +2801,11 @@ Create the data we need; three copies of the observed data, with `diet` set to 1
 :::::::::: {.small}
 
 ```{r}
-(df_diet2 <- datagrid(model = m_cw, diet = "2", grid_type = "counterfactual"))
+df_diet2 <- datagrid(
+    model = m_cw, diet = "2",
+    grid_type = "counterfactual"
+)
+head(df_diet2)
 ```
 
 ::::::::::
@@ -3126,20 +3134,22 @@ Other options available, but FDR is a reasonable choice
 ---
 
 
-## Overview {#slide-151}
+## Checking a fitted GAM {#slide-151}
 
-* GAMs are just fancy GLMs &mdash; usual diagnostics apply `gam.check()` or `appraise()`
+* Does each smooth have enough flexibility? Check the basis dimension with `k.check()`.
+* Can the model reproduce the spread and shape of the data? Inspect the plots from `appraise()` and `posterior_predictive_plot()`.
+* Does the model miss a pattern? Use `residuals_covariate_plot()` to check individual predictors, pairs of predictors or treatment groups.
+* For repeated measurements, decide whether to compare each observation with the fitted value for that individual or with the group mean.
+* For a time series, check for remaining dependence with `residual_correlation_plot()`.
 
-* Check you have the right distribution `family` using QQ plot, plot of residuls vs $\eta_i$, DHARMa residuals
+---
 
-* But have to check that the value(s) of `k` were large enough with `k.check()`
+## Choosing terms and making predictions {#gam-predictions-recap}
 
-* Model selection can be done with `select = TRUE` or `bs = "ts"` or `bs = "cs"`
-
-* Plot your fitted smooths using `plot.gam()` or `draw()`
-
-* Produce hypotheticals using `data_slice()` and `fitted_values()` or `predict()`
-
+* To let the model remove smooths, use `select = TRUE` or a basis with an extra penalty such as `bs = "ts"` or `bs = "cs"`.
+* If two terms can explain the same pattern, it can be hard to interpret their individual effects. Check for concurvity with `model_concurvity()`.
+* Plot the fitted smooths with `plot.gam()` or `draw()`.
+* Use `data_slice()` to specify the conditions you want to compare, then predict with `fitted_values()` or `predict()`.
 
 ---
 
@@ -3148,7 +3158,7 @@ Other options available, but FDR is a reasonable choice
 
 * Avoid fitting multiple models dropping terms in turn
 
-* Can use AIC to select among mondels for prediction
+* We can use AIC to compare models for prediction.
 
 * GAMs should be fitted with `method = "REML"` or `"ML"`
 
@@ -3182,7 +3192,7 @@ Other options available, but FDR is a reasonable choice
 
 * Smoothing temporal or spatial data can be tricky due to autocorrelation
 
-* In some cases we can fit separate smooth trends & autocorrelatation processes
+* We can sometimes separate a smooth trend from a process with correlated errors.
 
 * But they can fail often
 
