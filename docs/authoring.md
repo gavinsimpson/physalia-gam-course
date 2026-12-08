@@ -99,8 +99,13 @@ package versions with `sessionInfo()` when documenting a build or reporting an i
 
 ## Publishing and rollback
 
-Review and merge source changes first. From a clean `main` checkout, `make publish`
-builds the complete site locally, checks it, and invokes
+Review and merge source changes first. Before rendering, `make publish` checks
+that all five `day-N/index.R` files are committed and match a fresh extraction
+from their decks. It leaves the scripts untouched. If the check fails, run
+`make purl`, review the changes and commit the updated scripts.
+
+From a clean `main` checkout, `make publish` builds the complete site locally,
+checks it, and invokes
 `quarto publish gh-pages --no-render --no-browser`. GitHub does not execute R or
 Quarto. Configure Settings → Pages to deploy from the root of `gh-pages` and ensure
 the published output contains `.nojekyll`. Preserve the existing project URL.

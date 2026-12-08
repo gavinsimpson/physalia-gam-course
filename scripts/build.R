@@ -17,15 +17,42 @@ source("scripts/extract.R")
 purl <- function(files = decks) {
   for (f in files) extract_deck(f)
 }
+check_publish_scripts <- function() {
+  scripts <- deck_script(decks)
+  committed <- system2("git", c("ls-tree", "-r", "--name-only", "HEAD", "--", scripts),
+                       stdout = TRUE)
+  changes <- system2("git", c("status", "--porcelain", "--no-renames", "--", scripts),
+                     stdout = TRUE)
+  # Porcelain v1 prefixes each path with two status columns and a space.
+  pending <- union(setdiff(scripts, committed), substring(changes, 4L))
+  fix <- "\nRun 'make purl', review the scripts and commit them before publishing."
+  if (length(pending)) {
+    stop("Missing or uncommitted slide scripts: ", paste(pending, collapse = ", "),
+         fix, call. = FALSE)
+  }
+
+  # Compare fresh output without overwriting any of the checked-in scripts.
+  tmp <- tempfile(fileext = ".R")
+  on.exit(unlink(tmp))
+  stale <- vapply(decks, function(deck) {
+    extract_deck(deck, output = tmp)
+    hashes <- tools::md5sum(c(tmp, deck_script(deck)))
+    !isTRUE(hashes[1] == hashes[2])
+  }, logical(1))
+  if (any(stale)) {
+    stop("Out-of-date slide scripts: ", paste(scripts[stale], collapse = ", "),
+         fix, call. = FALSE)
+  }
+}
 copy_scripts <- function(files = decks) {
-  for (f in sub("\\.qmd$", ".R", files)) {
+  for (f in deck_script(files)) {
     dest <- file.path("_site", f)
     dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
     stopifnot(file.copy(f, dest, overwrite = TRUE))
   }
 }
-site <- function(refresh = FALSE) {
-  purl()
+site <- function(refresh = FALSE, regenerate = TRUE) {
+  if (regenerate) purl()
   if (refresh) {
     # A clean freezer plus cache refresh also exercises every document.
     unlink("_freeze", recursive = TRUE)
@@ -38,12 +65,12 @@ site <- function(refresh = FALSE) {
 if (target == "site") site() else if (target == "refresh") site(TRUE) else if (target == "slides") { for (f in decks) render(f); purl(); copy_scripts() } else if (grepl("^day-[1-5]$", target)) {
   f <- paste0(target, "/index.qmd"); render(f); purl(f); copy_scripts(f)
 } else if (target == "exercises") { for (f in exercises) render(f) } else if (target == "purl") purl() else if (target == "preview") { purl(); system2(quarto::quarto_path(), c("preview", ".", "--no-browser")) } else if (target == "check") source("scripts/check-site.R", local = TRUE) else if (target == "publish") {
-  # Publish from a clean checkout, including the tracked slide scripts.
+  check_publish_scripts()
   dirty <- system2("git", c("status", "--porcelain"), stdout = TRUE)
   branch <- system2("git", c("branch", "--show-current"), stdout = TRUE)
   if (length(dirty) || !identical(branch, "main"))
     stop("Publish from a clean, reviewed main checkout after merging the feature branch.")
-  site()
+  site(regenerate = FALSE)
   status <- system2(quarto::quarto_path(), c("publish", "gh-pages", "--no-render", "--no-browser"))
   if (status != 0) stop("Publishing failed.")
 } else stop("Unknown target: ", target)

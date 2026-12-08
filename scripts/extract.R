@@ -1,6 +1,8 @@
+deck_script <- function(input) sub("\\.qmd$", ".R", input)
+
 # knitr::purl() does not expand ref.label when tangling. Expand only explicit
 # references in a temporary in-memory copy, leaving the authoring source intact.
-extract_deck <- function(input, output = sub("\\.qmd$", ".R", input)) {
+extract_deck <- function(input, output = deck_script(input)) {
   lines <- readLines(input, warn = FALSE)
   blocks <- list(); definitions <- list(); i <- 1L
   while (i <= length(lines)) {
@@ -30,7 +32,7 @@ extract_deck <- function(input, output = sub("\\.qmd$", ".R", input)) {
   code <- trimws(readLines(output), which = "right")
   if (length(code) && !nzchar(tail(code, 1L))) code <- head(code, -1L)
   writeLines(c("# Generated from", paste0("# ", input),
-               paste0("# Run from the course root: source(\"", output, "\", chdir = TRUE)"),
+               paste0("# Run from the course root: source(\"", deck_script(input), "\", chdir = TRUE)"),
                "# Keep the course folders together so data and assets resolve.", "", code), output)
   parse(output)
   invisible(output)
