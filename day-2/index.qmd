@@ -2102,3 +2102,167 @@ draw(m_sim, residuals = TRUE, overall_uncertainty = TRUE,
 ```
 
 ::::::::::::
+
+
+---
+
+
+## A spatial smooth in 2D and 3D {#draw-surfaces}
+
+Colour and height show the spatial effect on the log odds of finding a crested lark.
+
+::::: {.columns}
+::: {.column width="50%"}
+
+```{r draw-larks-map, fig.width = 7, fig.height = 6, out.width = "100%"}
+#| fig-align: center
+#| fig-alt: "Map of the crested lark smooth over easting and northing. Red areas show positive contributions to log odds and blue areas show negative contributions."
+draw(crest, rug = FALSE)
+```
+
+:::
+::: {.column width="50%"}
+
+```{r draw-larks-3d, dev = "ragg_png", fig.width = 7, fig.height = 6, dpi = 180, out.width = "100%"}
+#| fig-align: center
+#| fig-alt: "The same spatial smooth in 3D. Red areas on the map form peaks and blue areas form troughs."
+draw(crest, surface = "3d", rug = FALSE)
+```
+
+:::
+:::::
+
+::: {.notes}
+
+The blue area in the south of the map appears as a trough in the 3D view.
+
+`surface = "3d"` uses {ggcube}. The model still has just two spatial covariates, easting and northing.
+
+:::
+
+
+---
+
+
+## Rotating the surface and showing uncertainty {#draw-surface-intervals}
+
+::::: {.columns}
+::: {.column width="48%"}
+
+```{r draw-larks-view, eval = FALSE, purl = FALSE}
+draw(crest, surface = "3d",
+     surface_3d = list(yaw = 45,
+                       persp = FALSE),
+     ci_3d = TRUE,
+     contour = FALSE, rug = FALSE)
+```
+
+`surface_3d` passes the viewing angle and projection to `ggcube::coord_3d()`.
+
+`ci_3d = TRUE` adds translucent surfaces at the lower and upper limits of the pointwise 95% interval.
+
+:::
+::: {.column width="52%"}
+
+```{r draw-larks-view-plot, ref.label="draw-larks-view", echo = FALSE, purl=TRUE, dev = "ragg_png", fig.width = 7, fig.height = 6, dpi = 180, out.width = "100%"}
+#| fig-align: center
+#| fig-alt: "Rotated spatial smooth with translucent grey surfaces above and below the estimate. The gap between them shows the width of the pointwise interval."
+```
+
+:::
+:::::
+
+
+---
+
+
+## The South Pole CO₂ cycle in polar coordinates {#draw-cyclic-polar}
+
+::::: {.columns}
+::: {.column width="48%"}
+
+```{r draw-co2-polar, eval = FALSE, purl = FALSE}
+draw(m2_co2, select = "s(month)",
+     cyclic = "polar", rug = FALSE,
+     polar_args = list(inner.radius = 0.2)) +
+  scale_x_continuous(breaks = 1:12,
+                     labels = month.abb)
+```
+
+Months run clockwise. The radius shows the seasonal effect on CO₂ in ppm.
+
+The curve joins smoothly between December and January at the top of the plot.
+
+:::
+::: {.column width="52%"}
+
+```{r draw-co2-polar-plot, ref.label="draw-co2-polar", echo = FALSE, purl=TRUE, fig.width = 7, fig.height = 6, out.width = "100%"}
+#| fig-align: center
+#| fig-alt: "Polar plot of the cyclic month smooth. The curve is closest to the centre in March and furthest away between September and October. December and January meet at the top."
+```
+
+:::
+:::::
+
+::: {.notes}
+
+The seasonal effect rises from about −0.50 ppm in March to +0.52 ppm in September, a difference of about 1 ppm.
+
+The knots at 0.5 and 12.5 put the join halfway between December and January. The ring labelled 0 marks zero contribution. The hole in the middle comes from `inner.radius`.
+
+:::
+
+
+---
+
+
+## Styling smooths and intervals {#draw-theme}
+
+Use `&` to apply a {ggplot2} theme to every panel in the {patchwork} that `draw()` returns.
+
+```{r draw-theme, fig.width = 12, fig.height = 3.8}
+#| fig-align: center
+#| fig-alt: "The simulated smooths of x0 and x2 both have thick blue curves and pale blue interval bands."
+blue <- theme(
+  geom.gratia.smooth = element_geom(colour = "#025196", linewidth = 1.2),
+  geom.gratia.interval = element_geom(fill = "#025196"),
+  gratia.alpha.interval = 0.2
+)
+draw(m_sim, select = c("s(x0)", "s(x2)"), rug = FALSE) & blue
+```
+
+
+---
+
+
+## Reusing a theme across plots {#draw-theme-defaults}
+
+::::: {.columns}
+::: {.column width="48%"}
+
+```{r draw-theme-defaults, eval = FALSE, purl = FALSE}
+old <- gratia_theme_set(blue)
+gratia_theme_update(
+  geom.gratia.partial.residual =
+    element_geom(colour = "grey35")
+)
+
+draw(m, residuals = TRUE, rug = FALSE)
+
+gratia_theme_set(old)
+```
+
+`gratia_theme_set()` sets the default for new {gratia} plots and returns the previous theme.
+
+Here `gratia_theme_update()` turns the partial residuals grey. The last line restores the previous theme.
+
+:::
+::: {.column width="52%"}
+
+```{r draw-theme-defaults-plot, ref.label="draw-theme-defaults", echo = FALSE, purl=TRUE, cache = FALSE, fig.width = 7, fig.height = 5.5, out.width = "100%"}
+#| fig-align: center
+#| fig-alt: "Motorcycle acceleration smooth with the same blue curve and interval band, now with grey partial residuals."
+```
+
+:::
+:::::
