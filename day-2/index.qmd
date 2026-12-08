@@ -1208,7 +1208,7 @@ A GAM is just a fancy GLM
 
 Simon Wood & colleagues (2016) have extended the *mgcv* methods to some non-exponential family distributions
 
-As of *mgcv* 📦 v 1.9.4:
+As of *mgcv* 📦 v 1.9-5:
 
 
 :::::::::::: {.small}
@@ -1219,6 +1219,7 @@ As of *mgcv* 📦 v 1.9.4:
 
 :::::::::: {.column width="41.6667%"}
 
+* `gaussian()`
 * `binomial()`
 * `poisson()`
 * `Gamma()`
@@ -1240,7 +1241,7 @@ As of *mgcv* 📦 v 1.9.4:
 * `twlss()`
 * `cox.ph()`
 * `gevlss()`
-* `gamals()`
+* `gammals()`
 
 ::::::::::
 
@@ -1274,7 +1275,7 @@ As of *mgcv* 📦 v 1.9.4:
 
 The type of smoother is controlled by the `bs` argument (think *basis*)
 
-The default is a low-rank thin plate spline `bs = "tp"`
+The default is a thin plate regression spline (`bs = "tp"`). Use `bs = "ts"` for shrinkage.
 
 Many others available
 
@@ -1288,8 +1289,9 @@ Many others available
 :::::::::: {.column width="50%"}
 
 
-* Cubic splines `bs = "cr"`
-* P splines `bs = "ps"`
+* Cubic splines `bs = "cr"` or `bs = "cs"` for shrinkage
+* P-splines `bs = "ps"`
+* B-splines with derivative penalties `bs = "bs"`
 * Cyclic splines `bs = "cc"` or `bs = "cp"`
 * Adaptive splines `bs = "ad"`
 * Random effect `bs = "re"`
@@ -1301,6 +1303,7 @@ Many others available
 :::::::::: {.column width="50%"}
 
 
+* Tensor product B-splines `bs = "bt"`
 * Duchon splines `bs = "ds"`
 * Spline on the sphere `bs = "sos"`
 * MRFs `bs = "mrf"`
@@ -1317,7 +1320,7 @@ Many others available
 ::::::::::::
 
 
-*mgcv* also provides shape constrained smooths (`bs = "sc"`), but can only be used in the new `scasm()` function
+Shape-constrained B-splines require `scasm()` with `bs = "sc"` or `bs = "scad"` (adaptive).
 
 ---
 
