@@ -200,6 +200,39 @@ m_te   <- gam(y ~ te(x, z), data = df, method = "REML")
 truth_plt + (draw(m_tprs) + coord_cartesian()) + draw(m_te) + plot_layout(ncol = 2, nrow = 2)
 
 
+## ----interaction-surface-view, echo = FALSE-----------------------------------
+view <- list(ratio = c(1, 1, 0.7), persp = FALSE,
+             light = ggcube::light(backface_scale = 1))
+p_truth <- ggplot(truth_df, aes(x = x, y = z, z = f, fill = f)) +
+  ggcube::geom_surface_3d() +
+  do.call(ggcube::coord_3d, view) +
+  labs(title = "Truth")
+
+
+## ----draw-interaction-means---------------------------------------------------
+draw_mean <- function(model) {
+  draw(model, data = pr, constant = coef(model)[1], surface = "3d",
+       surface_3d = view, contour = FALSE, rug = FALSE)
+}
+p_tprs <- draw_mean(m_tprs)
+p_te   <- draw_mean(m_te)
+
+
+## ----draw-tprs-vs-tensor-product-3d, echo = FALSE, dev = "ragg_png", fig.width = 16, fig.height = 5.2, dpi = 180----
+#| fig-align: center
+#| fig-alt: "Three surfaces on the same axes and colour scale. The truth has a tall peak at low x and z and a smaller peak at higher x and z. The TPRS spreads the peaks into ridges, while the tensor product recovers both peaks."
+mean_limits <- range(pretty(c(truth_df$f, predict(m_tprs, newdata = pr),
+                              predict(m_te, newdata = pr))))
+wrap_plots(p_truth, p_tprs[[1]] + labs(title = "TPRS"),
+           p_te[[1]] + labs(title = "Tensor product"), nrow = 1, guides = "collect") &
+  ggcube::scale_z_continuous(limits = mean_limits) &
+  scale_fill_viridis_c(limits = mean_limits) &
+  guides(fill = guide_colourbar(title = "Mean\nresponse")) &
+  labs(z = "", caption = NULL) &
+  theme(plot.title = element_text(margin = margin(b = 46)),
+        plot.margin = margin(6, 10, 6, 16))
+
+
 ## ----plot-tprs-vs-tensor-product-fake, eval = FALSE---------------------------
 # layout(matrix(1:3, ncol = 3))
 # persp(xs, zs, truth)

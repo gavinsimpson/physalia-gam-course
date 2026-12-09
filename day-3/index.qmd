@@ -567,6 +567,55 @@ truth_plt + (draw(m_tprs) + coord_cartesian()) + draw(m_te) + plot_layout(ncol =
 ---
 
 
+## Comparing smooth interactions in 3D {#draw-interactions-3d}
+
+Height and colour show the mean response. Which fit recovers both peaks of the true surface?
+
+```{r interaction-surface-view, echo = FALSE}
+view <- list(ratio = c(1, 1, 0.7), persp = FALSE,
+             light = ggcube::light(backface_scale = 1))
+p_truth <- ggplot(truth_df, aes(x = x, y = z, z = f, fill = f)) +
+  ggcube::geom_surface_3d() +
+  do.call(ggcube::coord_3d, view) +
+  labs(title = "Truth")
+```
+
+```{r draw-interaction-means}
+draw_mean <- function(model) {
+  draw(model, data = pr, constant = coef(model)[1], surface = "3d",
+       surface_3d = view, contour = FALSE, rug = FALSE)
+}
+p_tprs <- draw_mean(m_tprs)
+p_te   <- draw_mean(m_te)
+```
+
+```{r draw-tprs-vs-tensor-product-3d, echo = FALSE, dev = "ragg_png", fig.width = 16, fig.height = 5.2, dpi = 180}
+#| fig-align: center
+#| fig-alt: "Three surfaces on the same axes and colour scale. The truth has a tall peak at low x and z and a smaller peak at higher x and z. The TPRS spreads the peaks into ridges, while the tensor product recovers both peaks."
+mean_limits <- range(pretty(c(truth_df$f, predict(m_tprs, newdata = pr),
+                              predict(m_te, newdata = pr))))
+wrap_plots(p_truth, p_tprs[[1]] + labs(title = "TPRS"),
+           p_te[[1]] + labs(title = "Tensor product"), nrow = 1, guides = "collect") &
+  ggcube::scale_z_continuous(limits = mean_limits) &
+  scale_fill_viridis_c(limits = mean_limits) &
+  guides(fill = guide_colourbar(title = "Mean\nresponse")) &
+  labs(z = "", caption = NULL) &
+  theme(plot.title = element_text(margin = margin(b = 46)),
+        plot.margin = margin(6, 10, 6, 16))
+```
+
+::: {.notes}
+
+`test1(x, z)` gives the true mean response. For each of these Gaussian identity-link models, adding the intercept with `constant` puts the centred smooth on the same scale as the truth.
+
+All three surfaces use the same grid and view. The horizontal axes have equal lengths on screen. The models were fitted to the original scales, where the range of $z$ is 20 times that of $x$.
+
+:::
+
+
+---
+
+
 ## Smooth interactions {#slide-27}
 
 ```{r plot-tprs-vs-tensor-product-fake, eval = FALSE}
