@@ -12,7 +12,18 @@ We'll fit hierarchical GAMs with group and individual smooths and use posterior 
 
 In the [soil moisture walkthrough](../tutorials/soil-moisture-live.qmd), vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.
 
+For neighbourhood cross-validation in RStudio, run this command once in the R console to install `naboer` from Gavin Simpson’s R-universe.
+
+```{r}
+#| label: install-naboer
+#| eval: false
+install.packages("naboer",
+  repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
+```
+
 In the [quail growth walkthrough](../tutorials/quail-hgam-live.qmd), fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?
+
+[Download the worked quail HGAM script for RStudio (.R)](quail-hgam.R){download="quail-hgam.R"}
 
 - [Chick weights, with solutions](chick-weights.qmd) · [Download .qmd](chick-weights.qmd){data-noresolveinput="true" download="chick-weights.qmd"}
 - [Maximum abundance exercise (.R)](maximum-abundance-example.R){download="maximum-abundance-example.R"} · [Solutions (.R)](maximum-abundance-example-solutions.R){download="maximum-abundance-example-solutions.R"}

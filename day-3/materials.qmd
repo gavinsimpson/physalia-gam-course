@@ -14,6 +14,8 @@ In the [Los Angeles ozone walkthrough](../tutorials/ozone-live.qmd), investigate
 
 In the [quail growth walkthrough](../tutorials/quail-growth-live.qmd), use factor-smooth interactions to estimate how the difference in mean body mass (T4 minus control, in grams) changes with age.
 
+[Download the worked quail growth script for RStudio (.R)](quail-growth.R){download="quail-growth.R"}
+
 ## R examples
 
 - [Testing for nonlinearity](beyond-linearity-example.R){download="beyond-linearity-example.R"}
