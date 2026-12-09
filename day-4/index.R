@@ -265,6 +265,69 @@ ggplot(shrimp) +
 draw(m_rich)
 
 
+## ----trawl-centre-year, cache=FALSE-------------------------------------------
+trawls <- mutate(shrimp, cyear = year - 2010)
+
+
+## ----trawl-varying-coefficient, cache=FALSE-----------------------------------
+# One annual slope for all depths
+m_constant <- gam(richness ~ s(depth) + cyear,
+                  data = trawls, family = nb(), method = "REML")
+
+# Annual slope varies smoothly with depth
+m_vc <- gam(richness ~ s(depth) + s(depth, by = cyear),
+            data = trawls, family = nb(), method = "REML")
+
+
+## ----trawl-annual-percent-change, cache=FALSE---------------------------------
+year_slope <- coef(m_constant)[["cyear"]]
+mean_ratio <- exp(year_slope)
+annual_pct <- 100 * (mean_ratio - 1)
+
+
+## ----trawl-year-slopes, cache=FALSE-------------------------------------------
+depths <- data.frame(depth = seq(100, 1300, by = 10), cyear = 1)
+slopes <- smooth_estimates(m_vc, select = "s(depth):cyear", data = depths) |>
+  add_confint()
+
+
+## ----trawl-year-slope-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5----
+#| fig-align: center
+#| fig-alt: "The estimated annual change in mean species richness rises from near zero at 100 m to 1.3% at 500 m and 3.2% at 1300 m. The pointwise interval widens at greater depths."
+ggplot(slopes, aes(depth, 100 * expm1(.estimate))) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_ribbon(aes(ymin = 100 * expm1(.lower_ci), ymax = 100 * expm1(.upper_ci)),
+              fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 1) +
+  geom_point(data = filter(slopes, depth %in% c(100, 500)), size = 3) +
+  scale_x_continuous(breaks = seq(100, 1300, by = 200)) +
+  labs(x = "Trawl depth (m)", y = "Annual change in\nmean richness (%)")
+
+
+## ----trawl-depth-time-predictions, cache=FALSE--------------------------------
+trend_grid <- expand_grid(depth = c(100, 500, 1000), year = 2005:2014) |>
+  mutate(cyear = year - 2010)
+trawl_trends <- fitted_values(m_vc, data = trend_grid, scale = "response")
+
+
+## ----trawl-depth-time-plot, echo=FALSE, cache=FALSE, fig.width=13, fig.height=4.3----
+#| fig-align: center
+#| fig-alt: "Three panels show fitted mean species richness from 2005 to 2014 on common axes. At 100 m richness stays near 21 species (+0.04% per year), at 500 m it rises from about 22 to 24 (+1.33%), and at 1000 m from about 25 to 31 (+2.57%). Shaded bands are pointwise 95% intervals for the mean."
+depth_labels <- slopes |>
+  filter(depth %in% trend_grid$depth) |>
+  mutate(label = sprintf("%g m\ng(d) = %.4f  (%+.2f%%/yr)",
+                         depth, .estimate, 100 * expm1(.estimate))) |>
+  pull(label, name = depth)
+
+ggplot(trawl_trends, aes(year, .fitted)) +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci),
+              fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 1) +
+  facet_wrap(vars(depth), nrow = 1, labeller = labeller(depth = depth_labels)) +
+  scale_x_continuous(breaks = c(2005, 2010, 2014)) +
+  labs(x = "Survey year", y = "Mean species richness per trawl")
+
+
 ## ----biom-space-time-plot, fig.height=8, fig.width=15, echo=FALSE, dev="png", dpi = 300----
 #| fig-align: center
 library("sf")
@@ -445,18 +508,20 @@ mean(mu_p[1, ]) # mean of posterior for the first observation in the data
 quantile(mu_p[1, ], probs = c(0.025, 0.975))
 
 
-## ----posterior-sim-model-hist, fig.height = 5, dependson=-1-------------------
+## ----hist-richness-draws, fig.height = 5, dependson=-1------------------------
 #| fig-align: center
 ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
-    geom_histogram() + labs(title = "Posterior richness for obs #587")
+    geom_histogram(fill = "grey20", colour = "white") +
+    labs(title = "Posterior richness for obs #587")
 
 
-## ----richness-fitted-samples, fig.height = 4.5, dependson=-1------------------
+## ----hist-richness-fitted, fig.height = 4.5, dependson=-1---------------------
 #| fig-align: center
 rich_post <- fitted_samples(m_rich, n_draws = 1000, quantity = "expectation",
                             data = shrimp, seed = 42)
 ggplot(filter(rich_post, .row == 587), aes(x = .fitted)) +
-    geom_histogram() + labs(title = "Posterior richness for obs #587", x = "Richness")
+    geom_histogram(fill = "grey20", colour = "white") +
+    labs(title = "Posterior richness for obs #587", x = "Richness")
 
 
 ## ----total-biomass-posterior-1, dependson=-1----------------------------------
@@ -484,10 +549,10 @@ mean(total_biomass)
 quantile(total_biomass, probs = c(0.025, 0.975))
 
 
-## ----total-biomass-histogram, echo = FALSE, dependson=-1----------------------
+## ----hist-biomass-draws, echo = FALSE, dependson=-1---------------------------
 #| fig-align: center
 ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
-    geom_histogram()
+    geom_histogram(fill = "grey20", colour = "white")
 
 
 ## ----biomass-fitted-samples-example, dependson=-1-----------------------------
@@ -503,11 +568,12 @@ with(bio_post, mean(total))
 with(bio_post, quantile(total, probs = c(0.025, 0.975)))
 
 
-## ----biomass-fitted-samples-plot, fig.width = 5, fig.height = 5, dependson=-1----
+## ----hist-biomass-fitted, fig.width = 5, fig.height = 5, dependson=-1---------
 #| fig-align: center
 ggplot(bio_post, aes(x = total)) +
-    geom_histogram() +
-    labs(x = "Total biomass")
+  geom_histogram(fill = "grey20",
+                 colour = "white") +
+  labs(x = "Total biomass")
 
 
 ## -----------------------------------------------------------------------------
@@ -775,6 +841,43 @@ tibble(
   `Coefficient covariance` = c("Adjusted for local dependence", "Raw jackknife", "Standard Bayesian"),
   `SE on 2 July (percentage points)` = vapply(list(soil_ncv, soil_jack, soil_ind), july_se, numeric(1))
 ) |> kable(digits = 2)
+
+
+## ----rain-lag-histories, cache=FALSE------------------------------------------
+set.seed(42)
+rain <- sample(c(rep(0, 10), 1:25), 365, replace = TRUE)
+rain_hist <- embed(rain, 7)
+lag_days <- matrix(0:6, nrow(rain_hist), 7, byrow = TRUE)
+
+# Simulate soil moisture (% by volume). The gain levels off with rain and fades with time.
+gain <- 5 * (1 - exp(-rain_hist / 8)) * exp(-lag_days / 2)
+moisture <- 15 + rowSums(gain) + rnorm(nrow(rain_hist))
+
+
+## ----rain-lag-fit, cache=FALSE------------------------------------------------
+m_lag <- gam(moisture ~ ti(rain_hist, lag_days, mc = c(TRUE, FALSE)),
+             method = "REML")
+
+
+## ----rain-pulse-contrast, cache=FALSE-----------------------------------------
+pulse <- expand.grid(rain_hist = c(10, 20), lag_days = 0:6)
+dry <- mutate(pulse, rain_hist = 0)
+pulse <- mutate(pulse, change = predict(m_lag, pulse) - predict(m_lag, dry))
+
+
+## ----rain-pulse-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5----
+#| fig-align: center
+#| fig-alt: "The fitted soil moisture increase is greatest on the day of rain, about 3.3 percentage points for 10 mm and 4.5 for 20 mm. Both curves approach zero over the following six days."
+ggplot(pulse, aes(lag_days, change, colour = factor(rain_hist),
+                  shape = factor(rain_hist))) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("#025196", "#B34D16")) +
+  scale_x_continuous(breaks = 0:6) +
+  labs(x = "Days since rain", y = "Change in soil moisture\n(percentage points)",
+       colour = "Rainfall (mm)", shape = "Rainfall (mm)") +
+  theme(legend.position = "right")
 
 
 ## ----echo = FALSE-------------------------------------------------------------
