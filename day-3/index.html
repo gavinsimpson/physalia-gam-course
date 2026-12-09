@@ -1003,7 +1003,7 @@ $$f_j(z_i) x_{ij}$$
 <li>Does the model allow for the variation we see around the fitted mean?</li>
 <li>Are there patterns left over when we look at two predictors together, or at observations close together in space or time?</li>
 </ul>
-<p>We’ll start with simulated data so we know which patterns to look for. Then we’ll check models of ozone concentrations and crested lark records.</p>
+<p>We’ll start with simulated data so we know which patterns to look for. Then we’ll check the crested lark model and use the same checks in the Los Angeles ozone walkthrough.</p>
 </section>
 <section id="slide-50" class="slide level2">
 <h2>What can go wrong with a smooth fit?</h2>
@@ -1593,118 +1593,15 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="ozone-temperature" class="slide level2">
-<h2>Ozone and air temperature in Los Angeles</h2>
-<p>We have 330 daily measurements of ozone concentration (<code>O3</code>). Does mean ozone rise by the same amount for each extra degree of air temperature (<code>temp</code>)?</p>
-<p>An inversion can trap pollutants near the ground. Both models account for the height (<code>ibh</code>) and temperature (<code>ibt</code>) at the base of the inversion.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a aria-hidden="true" tabindex="-1"></a>ozone_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"ozone.csv"</span>))</span>
-<span id="cb61-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb61-3"><a aria-hidden="true" tabindex="-1"></a>ozone_line <span class="ot">&lt;-</span> <span class="fu">gam</span>(O3 <span class="sc">~</span> temp <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt),</span>
-<span id="cb61-4"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">data =</span> ozone_data, <span class="at">method =</span> <span class="st">"ML"</span>)</span>
-<span id="cb61-5"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb61-6"><a aria-hidden="true" tabindex="-1"></a>ozone_smooth <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_line, . <span class="sc">~</span> <span class="fu">s</span>(temp) <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Both models assume a Gaussian response with constant variance. Only the second allows the slope to change with temperature.</p>
-</section>
-<section id="ozone-pearson" class="slide level2 compact">
-<h2>Do the residuals vary with air temperature?</h2>
-<p>We want to see what the whole model missed. Partial residuals add the fitted effect of temperature back in, so we use Pearson residuals here.</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a aria-hidden="true" tabindex="-1"></a>ozone_p1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_line, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span>
-<span id="cb62-2"><a aria-hidden="true" tabindex="-1"></a>ozone_p2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="index_files/figure-revealjs/ozone-pearson-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>Here the Pearson residual is observed ozone minus the fitted mean. The blue line shows a slight curve in the left plot. In both plots the points spread out on warmer days.</p>
-<aside class="notes">
-<p>Each point shows the residual from the whole model for one day. A Pearson residual scales the difference between the observation and its fitted mean by the square root of the variance function. For a Gaussian model that function is one.</p>
-<p>A partial residual adds the fitted contribution of a term back to a residual. Here we want to see what the whole model has left unexplained. The blue curve describes the pattern and has no significance test.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="ozone-spread" class="slide level2">
-<h2>Does the spread change on warmer days?</h2>
-<p>A Tweedie model allows the variance to increase with mean ozone. Keep all three smooths and use a log link to keep fitted means positive.</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a aria-hidden="true" tabindex="-1"></a>ozone_tw <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_smooth, <span class="at">family =</span> <span class="fu">tw</span>(<span class="at">link =</span> <span class="st">"log"</span>))</span>
-<span id="cb63-2"><a aria-hidden="true" tabindex="-1"></a>ozone_q1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span>
-<span id="cb63-3"><a aria-hidden="true" tabindex="-1"></a>ozone_q2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="index_files/figure-revealjs/ozone-spread-1.svg" class="quarto-figure quarto-figure-center" style="width:93.0%"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>The quantile residuals have a more even spread across temperatures in the Tweedie model.</p>
-<aside class="notes">
-<p>For a well specified model we expect quantile residuals to have a standard normal distribution at each temperature. Compare the coolest and warmest days within each panel. We changed both the response family and the link.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="ozone-weather" class="slide level2">
-<h2>Have we missed a weather variable?</h2>
-<p>We left humidity and the air pressure gradient (<code>dpg</code>) out of the Tweedie model. Supply the original data to check the residuals against both.</p>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a aria-hidden="true" tabindex="-1"></a>ozone_weather <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="fu">c</span>(<span class="st">"humidity"</span>, <span class="st">"dpg"</span>),</span>
-<span id="cb64-2"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">data =</span> ozone_data, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="index_files/figure-revealjs/ozone-weather-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>At low humidity the model tends to overestimate ozone. The mean residual also curves with the pressure gradient. Would adding these variables improve the fit?</p>
-<aside class="notes">
-<p>Negative residuals mean that the observations fall below their fitted means. Weather variables can vary together, so a pattern alone cannot tell us which variable to include. Refit the model and check again.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
 <section id="interaction-residuals" class="slide level2 compact">
 <h2>Can separate residual plots miss an interaction?</h2>
 <p>We simulate two independent variables, <code>x</code> and <code>z</code>. The effect of <code>x</code> changes sign when <code>z</code> crosses zero. We deliberately leave this interaction out of the model.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">306</span>)</span>
-<span id="cb65-2"><a aria-hidden="true" tabindex="-1"></a>xz <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">z =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>))</span>
-<span id="cb65-3"><a aria-hidden="true" tabindex="-1"></a>xz<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">4</span> <span class="sc">*</span> xz<span class="sc">$</span>x <span class="sc">*</span> xz<span class="sc">$</span>z <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">4000</span>)</span>
-<span id="cb65-4"><a aria-hidden="true" tabindex="-1"></a>additive <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(z), <span class="at">data =</span> xz, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb65-5"><a aria-hidden="true" tabindex="-1"></a>separate <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(additive, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">306</span>)</span>
+<span id="cb61-2"><a aria-hidden="true" tabindex="-1"></a>xz <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">z =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>))</span>
+<span id="cb61-3"><a aria-hidden="true" tabindex="-1"></a>xz<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">4</span> <span class="sc">*</span> xz<span class="sc">$</span>x <span class="sc">*</span> xz<span class="sc">$</span>z <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">4000</span>)</span>
+<span id="cb61-4"><a aria-hidden="true" tabindex="-1"></a>additive <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(z), <span class="at">data =</span> xz, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb61-5"><a aria-hidden="true" tabindex="-1"></a>separate <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(additive, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1721,18 +1618,18 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="column" style="width:51%;">
 <p>Divide each axis into ten intervals. Colour each cell by the mean Pearson residual for observations in that cell.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a aria-hidden="true" tabindex="-1"></a>residual_map <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
-<span id="cb66-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
-<span id="cb66-3"><a aria-hidden="true" tabindex="-1"></a>    model, <span class="at">type =</span> <span class="st">"pearson"</span>,</span>
-<span id="cb66-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
-<span id="cb66-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"x"</span>, <span class="st">"z"</span>)), <span class="at">bins =</span> <span class="dv">10</span></span>
-<span id="cb66-6"><a aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb66-7"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a aria-hidden="true" tabindex="-1"></a>residual_map <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb62-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
+<span id="cb62-3"><a aria-hidden="true" tabindex="-1"></a>    model, <span class="at">type =</span> <span class="st">"pearson"</span>,</span>
+<span id="cb62-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
+<span id="cb62-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"x"</span>, <span class="st">"z"</span>)), <span class="at">bins =</span> <span class="dv">10</span></span>
+<span id="cb62-6"><a aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb62-7"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>When <code>x</code> and <code>z</code> have the same sign, their product is positive. The model underestimates the response in those two corners.</p>
 </div><div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a aria-hidden="true" tabindex="-1"></a>add_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(additive)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a aria-hidden="true" tabindex="-1"></a>add_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(additive)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1760,8 +1657,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Does adding the interaction remove the pattern?</h2>
 <p>Add <code>ti(x, z)</code> to let the effect of <code>x</code> depend on <code>z</code>. Keep both separate smooths.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a aria-hidden="true" tabindex="-1"></a>with_interaction <span class="ot">&lt;-</span> <span class="fu">update</span>(additive, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">ti</span>(x, z))</span>
-<span id="cb68-2"><a aria-hidden="true" tabindex="-1"></a>joint_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(with_interaction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a aria-hidden="true" tabindex="-1"></a>with_interaction <span class="ot">&lt;-</span> <span class="fu">update</span>(additive, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">ti</span>(x, z))</span>
+<span id="cb64-2"><a aria-hidden="true" tabindex="-1"></a>joint_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(with_interaction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1791,15 +1688,15 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a aria-hidden="true" tabindex="-1"></a>crest <span class="ot">&lt;-</span> <span class="fu">gam</span>(crestlark <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
-<span id="cb69-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> larks, <span class="at">family =</span> binomial,</span>
-<span id="cb69-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a aria-hidden="true" tabindex="-1"></a>crest <span class="ot">&lt;-</span> <span class="fu">gam</span>(crestlark <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
+<span id="cb65-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> larks, <span class="at">family =</span> binomial,</span>
+<span id="cb65-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We model the log odds of presence as a smooth function of easting (<code>e</code>) and northing (<code>n</code>), both in kilometres.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a aria-hidden="true" tabindex="-1"></a>lark_dev <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
-<span id="cb70-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"deviance"</span></span>
-<span id="cb70-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a aria-hidden="true" tabindex="-1"></a>lark_dev <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
+<span id="cb66-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"deviance"</span></span>
+<span id="cb66-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div><div class="column" style="width:51%;">
 <div class="cell">
@@ -1823,9 +1720,9 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <p>Convert each draw to a standard normal quantile. Each square has its own fitted probability.</p>
 </div><div class="column" style="width:58%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a aria-hidden="true" tabindex="-1"></a>lark_q <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
-<span id="cb71-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
-<span id="cb71-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a aria-hidden="true" tabindex="-1"></a>lark_q <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
+<span id="cb67-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
+<span id="cb67-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1842,10 +1739,10 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:43%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a aria-hidden="true" tabindex="-1"></a>lark_heat <span class="ot">&lt;-</span></span>
-<span id="cb72-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_linpred_plot</span>(</span>
-<span id="cb72-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
-<span id="cb72-4"><a aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a aria-hidden="true" tabindex="-1"></a>lark_heat <span class="ot">&lt;-</span></span>
+<span id="cb68-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_linpred_plot</span>(</span>
+<span id="cb68-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
+<span id="cb68-4"><a aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The same seed gives us the same residuals. The heatmap uses all 6,457 observations.</p>
 <p>Read each vertical strip separately. The colour shows where residuals concentrate at those fitted log odds.</p>
@@ -1868,14 +1765,14 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a aria-hidden="true" tabindex="-1"></a>lark_map <span class="ot">&lt;-</span> <span class="cf">function</span>(seed) {</span>
-<span id="cb73-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
-<span id="cb73-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> seed,</span>
-<span id="cb73-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
-<span id="cb73-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"e"</span>, <span class="st">"n"</span>)),</span>
-<span id="cb73-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">bins =</span> <span class="fu">c</span>(<span class="dv">14</span>, <span class="dv">28</span>), <span class="at">min_n =</span> <span class="dv">12</span></span>
-<span id="cb73-7"><a aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb73-8"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a aria-hidden="true" tabindex="-1"></a>lark_map <span class="ot">&lt;-</span> <span class="cf">function</span>(seed) {</span>
+<span id="cb69-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
+<span id="cb69-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> seed,</span>
+<span id="cb69-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
+<span id="cb69-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"e"</span>, <span class="st">"n"</span>)),</span>
+<span id="cb69-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">bins =</span> <span class="fu">c</span>(<span class="dv">14</span>, <span class="dv">28</span>), <span class="at">min_n =</span> <span class="dv">12</span></span>
+<span id="cb69-7"><a aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb69-8"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We show cells with at least 12 surveyed squares. Red means the average residual is positive and blue means it is negative.</p>
 <p>Changing the seed from 42 to 99 reverses the sign of the mean in 75 of the 229 cells. Which patterns persist?</p>
@@ -1944,7 +1841,6 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 </section>
 <section id="slide-88" class="slide level2 inverse center subsection" data-background-color="#025196">
 <h2>Model selection</h2>
-<p>Which weather variables help explain ozone concentrations? <a href="../tutorials/ozone-live.html">Try the Los Angeles ozone walkthrough</a>.</p>
 </section>
 <section id="slide-89" class="slide level2">
 <h2>Model selection</h2>
@@ -2007,18 +1903,18 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <li>2 spurious covariates (<code>runif()</code> &amp; not shown)</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## an example of automatic model selection via null space penalization</span></span>
-<span id="cb74-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">200</span></span>
-<span id="cb74-3"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">n =</span> n, <span class="at">scale =</span> .<span class="dv">15</span>, <span class="at">dist =</span> <span class="st">"poisson"</span>, <span class="at">seed =</span> <span class="dv">3</span>) <span class="do">## simulate data</span></span>
-<span id="cb74-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">21</span>)</span>
-<span id="cb74-5"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">x4 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">x5 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb74-6"><a aria-hidden="true" tabindex="-1"></a>                      <span class="at">f4 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n), <span class="at">f5 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n))   <span class="do">## spurious</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## an example of automatic model selection via null space penalization</span></span>
+<span id="cb70-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb70-3"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">n =</span> n, <span class="at">scale =</span> .<span class="dv">15</span>, <span class="at">dist =</span> <span class="st">"poisson"</span>, <span class="at">seed =</span> <span class="dv">3</span>) <span class="do">## simulate data</span></span>
+<span id="cb70-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">21</span>)</span>
+<span id="cb70-5"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">x4 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">x5 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb70-6"><a aria-hidden="true" tabindex="-1"></a>                      <span class="at">f4 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n), <span class="at">f5 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n))   <span class="do">## spurious</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">s</span>(x3) <span class="sc">+</span></span>
-<span id="cb75-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(x4) <span class="sc">+</span> <span class="fu">s</span>(x5),</span>
-<span id="cb75-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> dat, <span class="at">family =</span> poisson, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
-<span id="cb75-4"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">select =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">s</span>(x3) <span class="sc">+</span></span>
+<span id="cb71-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(x4) <span class="sc">+</span> <span class="fu">s</span>(x5),</span>
+<span id="cb71-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> dat, <span class="at">family =</span> poisson, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
+<span id="cb71-4"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">select =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-96" class="slide level2">
@@ -2037,7 +1933,7 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Example</h2>
 <div class="smaller">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Family: poisson 
@@ -2072,7 +1968,7 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <section id="slide-98" class="slide level2">
 <h2>Example</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(b, <span class="at">scales =</span> <span class="st">"fixed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(b, <span class="at">scales =</span> <span class="st">"fixed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2081,6 +1977,114 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 </div>
 </div>
 </div>
+</section>
+<section id="ozone-walkthrough" class="slide level2">
+<h2>Los Angeles ozone walkthrough</h2>
+<p>Complete the <a href="../tutorials/ozone-live.html">Los Angeles ozone walkthrough</a>. How does fitted mean ozone change with air temperature when you hold inversion conditions fixed?</p>
+<p>Bring two results back for discussion. What changed in the residuals when you switched to a Tweedie model? Which smooth shrank towards zero with <code>select = TRUE</code>?</p>
+</section>
+<section id="ozone-temperature" class="slide level2">
+<h2>Ozone and air temperature in Los Angeles</h2>
+<p>We have 330 daily measurements of ozone concentration (<code>O3</code>). Does mean ozone rise by the same amount for each extra degree of air temperature (<code>temp</code>)?</p>
+<p>An inversion can trap pollutants near the ground. Both models account for the height (<code>ibh</code>) and temperature (<code>ibt</code>) at the base of the inversion.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a aria-hidden="true" tabindex="-1"></a>ozone_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"ozone.csv"</span>))</span>
+<span id="cb75-2"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-3"><a aria-hidden="true" tabindex="-1"></a>ozone_line <span class="ot">&lt;-</span> <span class="fu">gam</span>(O3 <span class="sc">~</span> temp <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt),</span>
+<span id="cb75-4"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">data =</span> ozone_data, <span class="at">method =</span> <span class="st">"ML"</span>)</span>
+<span id="cb75-5"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb75-6"><a aria-hidden="true" tabindex="-1"></a>ozone_smooth <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_line, . <span class="sc">~</span> <span class="fu">s</span>(temp) <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Both models assume a Gaussian response with constant variance. Only the second allows the slope to change with temperature.</p>
+</section>
+<section id="ozone-pearson" class="slide level2 compact">
+<h2>Do the residuals vary with air temperature?</h2>
+<p>We want to see what the whole model missed. Partial residuals add the fitted effect of temperature back in, so we use Pearson residuals here.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a aria-hidden="true" tabindex="-1"></a>ozone_p1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_line, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span>
+<span id="cb76-2"><a aria-hidden="true" tabindex="-1"></a>ozone_p2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/ozone-pearson-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Here the Pearson residual is observed ozone minus the fitted mean. The blue line shows a slight curve in the left plot. In both plots the points spread out on warmer days.</p>
+<aside class="notes">
+<p>Each point shows the residual from the whole model for one day. A Pearson residual scales the difference between the observation and its fitted mean by the square root of the variance function. For a Gaussian model that function is one.</p>
+<p>A partial residual adds the fitted contribution of a term back to a residual. Here we want to see what the whole model has left unexplained. The blue curve describes the pattern and has no significance test.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="ozone-spread" class="slide level2">
+<h2>Does the spread change on warmer days?</h2>
+<p>A Tweedie model allows the variance to increase with mean ozone. Keep all three smooths and use a log link to keep fitted means positive.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a aria-hidden="true" tabindex="-1"></a>ozone_tw <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_smooth, <span class="at">family =</span> <span class="fu">tw</span>(<span class="at">link =</span> <span class="st">"log"</span>))</span>
+<span id="cb77-2"><a aria-hidden="true" tabindex="-1"></a>ozone_q1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span>
+<span id="cb77-3"><a aria-hidden="true" tabindex="-1"></a>ozone_q2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/ozone-spread-1.svg" class="quarto-figure quarto-figure-center" style="width:93.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The quantile residuals have a more even spread across temperatures in the Tweedie model.</p>
+<aside class="notes">
+<p>For a well specified model we expect quantile residuals to have a standard normal distribution at each temperature. Compare the coolest and warmest days within each panel. We changed both the response family and the link.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="ozone-weather" class="slide level2">
+<h2>Have we missed a weather variable?</h2>
+<p>We left humidity and the air pressure gradient (<code>dpg</code>) out of the Tweedie model. Supply the original data to check the residuals against both.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a aria-hidden="true" tabindex="-1"></a>ozone_weather <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="fu">c</span>(<span class="st">"humidity"</span>, <span class="st">"dpg"</span>),</span>
+<span id="cb78-2"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">data =</span> ozone_data, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/ozone-weather-1.svg" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>At low humidity the model tends to overestimate ozone. The mean residual also curves with the pressure gradient. Would adding these variables improve the fit?</p>
+<aside class="notes">
+<p>Negative residuals mean that the observations fall below their fitted means. Weather variables can vary together, so a pattern alone cannot tell us which variable to include. Refit the model and check again.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="ozone-selection" class="slide level2">
 <h2>Which weather variables help explain ozone?</h2>
