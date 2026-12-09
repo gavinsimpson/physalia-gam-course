@@ -45,16 +45,6 @@ anim_res <- 200
 ---
 
 
-## Logistics {#slide-2}
-
-Slidedeck: [bit.ly/physalia-gam-3](https://bit.ly/physalia-gam-3)
-
-Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
-
-
----
-
-
 ## Today's topics {#slide-3}
 
 * Testing for non-linearity beyond a linear effect
