@@ -553,44 +553,6 @@ test_pois <- DHARMa::testDispersion(sim_pois, plot = FALSE)
 test_nb <- DHARMa::testDispersion(sim_nb, plot = FALSE)
 
 
-## ----ozone-temperature-models-------------------------------------------------
-ozone_data <- read_csv(here("data", "ozone.csv"))
-
-ozone_line <- gam(O3 ~ temp + s(ibh) + s(ibt),
-                  data = ozone_data, method = "ML")
-
-ozone_smooth <- update(ozone_line, . ~ s(temp) + s(ibh) + s(ibt))
-
-
-## ----ozone-pearson, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2----
-ozone_p1 <- residuals_covariate_plot(ozone_line, "temp", type = "pearson")
-ozone_p2 <- residuals_covariate_plot(ozone_smooth, "temp", type = "pearson")
-(ozone_p1 + labs(title = "Linear temperature effect", subtitle = NULL,
-                 x = "Air temperature (°F)")) +
-  (ozone_p2 + labs(title = "Smooth temperature effect", subtitle = NULL,
-                   x = "Air temperature (°F)")) &
-  coord_cartesian(ylim = c(-14, 14))
-
-
-## ----ozone-spread, fig.width=13, fig.height=3.6, out.width="93%", fig.align="center", echo=1:3----
-ozone_tw <- update(ozone_smooth, family = tw(link = "log"))
-ozone_q1 <- residuals_covariate_plot(ozone_smooth, "temp", type = "quantile")
-ozone_q2 <- residuals_covariate_plot(ozone_tw, "temp", type = "quantile")
-(ozone_q1 + labs(title = "Gaussian", subtitle = NULL, x = "Air temperature (°F)")) +
-  (ozone_q2 + labs(title = "Tweedie", subtitle = NULL, x = "Air temperature (°F)")) &
-  coord_cartesian(ylim = c(-3.3, 3.3))
-
-
-## ----ozone-weather, fig.width=13, fig.height=3.7, out.width="90%", fig.align="center", echo=1----
-ozone_weather <- residuals_covariate_plot(ozone_tw, c("humidity", "dpg"),
-                                          data = ozone_data, type = "pearson")
-ozone_weather[[1]] <- ozone_weather[[1]] +
-  labs(title = NULL, subtitle = NULL, x = "Relative humidity (%)")
-ozone_weather[[2]] <- ozone_weather[[2]] +
-  labs(title = NULL, subtitle = NULL, x = "Daggett pressure gradient")
-ozone_weather
-
-
 ## ----interaction-residuals, fig.width=13, fig.height=3.3, out.width="83%", fig.align="center", echo=1:5----
 set.seed(306)
 xz <- data.frame(x = runif(4000, -1, 1), z = runif(4000, -1, 1))
@@ -729,6 +691,44 @@ summary(b)
 ## ----shrinkage-example-plot, out.width = "95%", dependson=-1------------------
 #| fig-align: center
 draw(b, scales = "fixed")
+
+
+## ----ozone-temperature-models-------------------------------------------------
+ozone_data <- read_csv(here("data", "ozone.csv"))
+
+ozone_line <- gam(O3 ~ temp + s(ibh) + s(ibt),
+                  data = ozone_data, method = "ML")
+
+ozone_smooth <- update(ozone_line, . ~ s(temp) + s(ibh) + s(ibt))
+
+
+## ----ozone-pearson, fig.width=13, fig.height=3.6, out.width="90%", fig.align="center", echo=1:2----
+ozone_p1 <- residuals_covariate_plot(ozone_line, "temp", type = "pearson")
+ozone_p2 <- residuals_covariate_plot(ozone_smooth, "temp", type = "pearson")
+(ozone_p1 + labs(title = "Linear temperature effect", subtitle = NULL,
+                 x = "Air temperature (°F)")) +
+  (ozone_p2 + labs(title = "Smooth temperature effect", subtitle = NULL,
+                   x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-14, 14))
+
+
+## ----ozone-spread, fig.width=13, fig.height=3.6, out.width="93%", fig.align="center", echo=1:3----
+ozone_tw <- update(ozone_smooth, family = tw(link = "log"))
+ozone_q1 <- residuals_covariate_plot(ozone_smooth, "temp", type = "quantile")
+ozone_q2 <- residuals_covariate_plot(ozone_tw, "temp", type = "quantile")
+(ozone_q1 + labs(title = "Gaussian", subtitle = NULL, x = "Air temperature (°F)")) +
+  (ozone_q2 + labs(title = "Tweedie", subtitle = NULL, x = "Air temperature (°F)")) &
+  coord_cartesian(ylim = c(-3.3, 3.3))
+
+
+## ----ozone-weather, fig.width=13, fig.height=3.7, out.width="90%", fig.align="center", echo=1----
+ozone_weather <- residuals_covariate_plot(ozone_tw, c("humidity", "dpg"),
+                                          data = ozone_data, type = "pearson")
+ozone_weather[[1]] <- ozone_weather[[1]] +
+  labs(title = NULL, subtitle = NULL, x = "Relative humidity (%)")
+ozone_weather[[2]] <- ozone_weather[[2]] +
+  labs(title = NULL, subtitle = NULL, x = "Daggett pressure gradient")
+ozone_weather
 
 
 ## ----ozone-selection----------------------------------------------------------
