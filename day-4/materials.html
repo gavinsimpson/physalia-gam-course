@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -160,7 +195,13 @@ ul.task-list li input[type="checkbox"] {
 <section id="exercises" class="level2">
 <h2 class="anchored" data-anchor-id="exercises">Exercises</h2>
 <p>In the <a href="../tutorials/soil-moisture-live.html">soil moisture walkthrough</a>, vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.</p>
+<p>For neighbourhood cross-validation in RStudio, run this command once in the R console to install <code>naboer</code> from Gavin Simpson’s R-universe.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"naboer"</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">repos =</span> <span class="fu">c</span>(<span class="st">"https://gavinsimpson.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <p>In the <a href="../tutorials/quail-hgam-live.html">quail growth walkthrough</a>, fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?</p>
+<p><a href="quail-hgam.R" download="quail-hgam.R">Download the worked quail HGAM script for RStudio (.R)</a></p>
 <ul>
 <li><a href="../day-4/chick-weights.html">Chick weights, with solutions</a> · <a href="../day-4/chick-weights.qmd" download="chick-weights.qmd">Download .qmd</a></li>
 <li><a href="maximum-abundance-example.R" download="maximum-abundance-example.R">Maximum abundance exercise (.R)</a> · <a href="maximum-abundance-example-solutions.R" download="maximum-abundance-example-solutions.R">Solutions (.R)</a></li>

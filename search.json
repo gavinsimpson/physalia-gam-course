@@ -375,7 +375,7 @@
     "href": "day-4/materials.html#exercises",
     "title": "Day 4 · Thursday",
     "section": "Exercises",
-    "text": "Exercises\nIn the soil moisture walkthrough, vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.\nIn the quail growth walkthrough, fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?\n\nChick weights, with solutions · Download .qmd\nMaximum abundance exercise (.R) · Solutions (.R)"
+    "text": "Exercises\nIn the soil moisture walkthrough, vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.\nFor neighbourhood cross-validation in RStudio, run this command once in the R console to install naboer from Gavin Simpson’s R-universe.\n\ninstall.packages(\"naboer\",\n  repos = c(\"https://gavinsimpson.r-universe.dev\", \"https://cloud.r-project.org\"))\n\nIn the quail growth walkthrough, fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?\nDownload the worked quail HGAM script for RStudio (.R)\n\nChick weights, with solutions · Download .qmd\nMaximum abundance exercise (.R) · Solutions (.R)"
   },
   {
     "objectID": "day-4/materials.html#r-examples",
@@ -515,7 +515,7 @@
     "href": "day-3/materials.html#exercises",
     "title": "Day 3 · Wednesday",
     "section": "Exercises",
-    "text": "Exercises\nIn the Los Angeles ozone walkthrough, investigate whether the relationship between temperature and ozone concentration is linear. Use model diagnostics to check the fit.\nIn the quail growth walkthrough, use factor-smooth interactions to estimate how the difference in mean body mass (T4 minus control, in grams) changes with age."
+    "text": "Exercises\nIn the Los Angeles ozone walkthrough, investigate whether the relationship between temperature and ozone concentration is linear. Use model diagnostics to check the fit.\nIn the quail growth walkthrough, use factor-smooth interactions to estimate how the difference in mean body mass (T4 minus control, in grams) changes with age.\nDownload the worked quail growth script for RStudio (.R)"
   },
   {
     "objectID": "day-3/materials.html#r-examples",
