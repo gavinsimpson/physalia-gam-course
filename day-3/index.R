@@ -786,6 +786,11 @@ draw(ozone_pairs, title = NULL) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 
+## ----ozone-temperature-concurvity, include=FALSE------------------------------
+ozone_concurvity <- concurvity(ozone_full, full = FALSE)
+temp_overlap <- map_dbl(ozone_concurvity, function(m) m["s(temp)", "s(ibt)"])
+
+
 ## ----cross-validated, echo = FALSE--------------------------------------------
 #| fig-align: center
 knitr::include_graphics("resources/cross-validated.png")

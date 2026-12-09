@@ -2173,7 +2173,7 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 </section>
 <section id="ozone-concurvity" class="slide level2">
 <h2>Can we separate the effects of the two temperatures?</h2>
-<p><strong>Concurvity</strong> occurs when other terms in a GAM can reproduce part or all of a smooth. That makes it harder to estimate each contribution separately.</p>
+<p><strong>Concurvity</strong> occurs when one or more other terms in a GAM can reproduce part of a smooth at the observed covariate values. In Los Angeles, days with warmer air also tend to have warmer inversions.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a aria-hidden="true" tabindex="-1"></a>ozone_pairs <span class="ot">&lt;-</span> <span class="fu">model_concurvity</span>(ozone_full, <span class="at">type =</span> <span class="st">"estimate"</span>, <span class="at">pairwise =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -2191,12 +2191,63 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 </div>
 </div>
 </div><div class="column" style="width:42%;">
-<p>Each term matches itself on the diagonal. Elsewhere, values near 1 indicate more overlap.</p>
-<p>The two temperature smooths overlap substantially (about 0.69). Our conclusions about each temperature can depend on the other terms in the model.</p>
+<p>Each term matches itself on the diagonal. For other pairs, 0 means no overlap and values near 1 mean strong overlap.</p>
+<p>The two temperature smooths overlap (about 0.69). When either smooth can describe the same pattern, it is harder to tell how much of that pattern to attribute to each temperature.</p>
 </div></div>
 <aside class="notes">
 <p>The horizontal and vertical axes list the model terms. The label <code>para</code> refers to the intercept here. Values compare the spaces of possible functions for the two smooths at the observed covariate values. The estimates can differ when we swap the terms. They do not measure the proportion of variation in ozone explained.</p>
 <p>The change in effective degrees of freedom illustrates how term selection depends on the other terms in the model. The pairwise plot alone cannot explain why a particular term changed.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="ozone-concurvity-measures" class="slide level2">
+<h2>Three ways to measure concurvity</h2>
+<p>How much of a smooth of inversion temperature, <code>s(ibt)</code>, can a smooth of air temperature, <code>s(temp)</code>, reproduce over the 330 observed days?</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 10%">
+<col style="width: 72%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Measure</th>
+<th style="text-align: right;">Value</th>
+<th style="text-align: left;">How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>worst</code></td>
+<td style="text-align: right;">0.77</td>
+<td style="text-align: left;">The largest possible overlap. Choose the shape for <code>s(ibt)</code> that <code>s(temp)</code> can match most closely.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>observed</code></td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: left;">Use the <strong>fitted curve</strong> for <code>s(ibt)</code>. A smooth of air temperature can reproduce about three quarters of its sum of squares.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>estimate</code></td>
+<td style="text-align: right;">0.69</td>
+<td style="text-align: left;">Use the <strong>whole basis</strong> for <code>s(ibt)</code>. The heatmap shows the fraction of its total sum of squares that <code>s(temp)</code> can reproduce.</td>
+</tr>
+</tbody>
+</table>
+<p>Even when the bases overlap substantially, <code>observed</code> can be low if the fitted curve barely uses the shapes they share.</p>
+<aside class="notes">
+<p>In the preceding heatmap, locate <code>s(temp)</code> on the horizontal axis and <code>s(ibt)</code> on the vertical axis. The question is directional. Swapping the terms can change <code>observed</code> and <code>estimate</code>.</p>
+<p>Let <span class="math inline">B</span> be the model matrix for <code>s(ibt)</code> and <span class="math inline">P</span> the projection onto the space spanned by <code>s(temp)</code>. For the fitted contribution <span class="math inline">f = B\hat\beta</span>, <code>observed</code> is <span class="math inline">\lVert Pf\rVert^2 / \lVert f\rVert^2</span>. Both sums of squares are over days, on the log-mean scale. The <code>worst</code> measure maximises this fraction over all nonzero curves in the basis.</p>
+<p>For <code>estimate</code>, project each column of <span class="math inline">B</span> in turn and sum the squared lengths of the projected columns. Divide by the sum of the squared lengths of the original columns. This is the squared Frobenius-norm ratio <span class="math inline">\lVert PB\rVert_F^2 / \lVert B\rVert_F^2</span>. <a href="https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/concurvity.html">mgcv documentation on concurvity</a></p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
