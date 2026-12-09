@@ -42,18 +42,6 @@ theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 ---
 
 
-## Logistics {#slide-2}
-
-### Slides
-
-Slidedeck: [bit.ly/physalia-gam-4](https://bit.ly/physalia-gam-4)
-
-Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
-
-
----
-
-
 ## Today's topics {#slide-3}
 
 * A bit more in inference
@@ -69,6 +57,8 @@ Sources: [bit.ly/physalia-gam](https://bit.ly/physalia-gam)
     Introducing random smooths and how to model data with both group and individual smooth effects.
 
 * Doing more with your models; introducing posterior simulation.
+
+* [Varying coefficient models](#section-varying-coefficients) and [distributed lag non-linear models](#section-distributed-lag)
 
 
 ---
@@ -441,6 +431,10 @@ Neither of these are the default, so remember to use `method = "ML"` or `method 
 ---
 
 
+## AIC for GAMs {#section-aic .inverse .center .subsection background-color="#025196"}
+
+---
+
 ## AIC for GAMs {#slide-22}
 
 
@@ -499,6 +493,10 @@ pchisq(2, 1, lower.tail = FALSE)
 
 ---
 
+
+## Random effects {#section-random-effects .inverse .center .subsection background-color="#025196"}
+
+---
 
 ## Random effects {#slide-25}
 
@@ -1029,6 +1027,147 @@ draw(m_rich)
 
 ---
 
+## Varying coefficient models {#section-varying-coefficients .inverse .center .subsection background-color="#025196"}
+
+---
+
+## Varying coefficient models {#varying-coefficients}
+
+Did species richness in the trawl survey change at the same rate in shallow and deep water?
+
+```{r trawl-centre-year, cache=FALSE}
+trawls <- mutate(shrimp, cyear = year - 2010)
+```
+
+Let $\mu$ be the expected number of species per trawl at depth $d$ in a given year. Both models use a negative binomial distribution to allow for extra variation in richness among trawls at the same depth and year.
+
+$$
+\begin{aligned}
+\text{Constant year slope} \qquad \log(\mu) &= \alpha + f(d) + \beta\,\mathtt{cyear} \\
+\text{Varying year slope} \qquad \log(\mu) &= \alpha + f(d) + g(d)\,\mathtt{cyear}
+\end{aligned}
+$$
+
+* **In 2010**, `cyear` is zero. In either model, $\alpha + f(d)$ describes log mean richness across depths.
+* **For each additional year**, the first model gives the same change $\beta$ in log mean richness at every depth. Replacing $\beta$ with the smooth $g(d)$ lets that change vary with depth.
+
+::: {.small}
+For an introduction using soil carbon measurements from Scotland, see [Miller et al. (2025), section 3](https://arxiv.org/abs/2508.07915).
+:::
+
+::: {.notes}
+Ask students which term would disappear if they subtracted the 2010 prediction from the 2011 prediction at 500 m on the log scale. At a fixed depth the model assumes a linear trend on that scale over the survey years, 2005–2014.
+:::
+
+---
+
+## A numeric `by` smooth for the annual trend {#varying-coefficient-fit}
+
+```{r trawl-varying-coefficient, cache=FALSE}
+# One annual slope for all depths
+m_constant <- gam(richness ~ s(depth) + cyear,
+                  data = trawls, family = nb(), method = "REML")
+
+# Annual slope varies smoothly with depth
+m_vc <- gam(richness ~ s(depth) + s(depth, by = cyear),
+            data = trawls, family = nb(), method = "REML")
+```
+
+At a fixed depth, the constant-slope model gives $\log(\hat\mu_{t+1}) - \log(\hat\mu_t) = \hat\beta$ for two consecutive years.
+
+```{r trawl-annual-percent-change, cache=FALSE}
+year_slope <- coef(m_constant)[["cyear"]]
+mean_ratio <- exp(year_slope)
+annual_pct <- 100 * (mean_ratio - 1)
+```
+
+The fitted log change is `r sprintf("%.5f", year_slope)`. Exponentiating gives **`r sprintf("%.5f", mean_ratio)` times** the previous year's mean richness, a **`r sprintf("%.2f", annual_pct)`% annual increase**.
+
+With a **numeric** `by` variable, `mgcv` multiplies the second smooth, $g(d)$, by `cyear` for each trawl. For a trawl at 500 m in 2012, it adds $g(500)\times 2$ to the 2010 log mean at that depth.
+
+::: {.notes}
+Recall the factor `by` smooths on day 3. Here the multiplier is a number. For a trawl in 2008 it is −2, and for one in 2011 it is 1. A separate linear term for `cyear` would duplicate the constant part of the slope smooth.
+
+With the same depth and year terms as `m_vc`, a Poisson fit gives a Pearson dispersion of 1.25 (Pearson $\chi^2$ divided by residual degrees of freedom). The negative binomial allows the conditional variance to grow as $\mu + \mu^2/\theta$. The fit estimates $\theta$ as `r round(m_vc$family$getTheta(TRUE), 1)` alongside the smoothing parameters.
+
+[mgcv documentation on numeric by variables](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/gam.models.html)
+
+[mgcv documentation on the negative binomial family](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/negbin.html)
+:::
+
+---
+
+## How does the annual trend change with depth? {#varying-coefficient-trend .compact .inset-plot}
+
+Set `cyear` to 1 to extract $g(d)$. With a log link, $100\{\exp[g(d)]-1\}$ gives the percentage change in mean richness over one year.
+
+```{r trawl-year-slopes, cache=FALSE}
+depths <- data.frame(depth = seq(100, 1300, by = 10), cyear = 1)
+slopes <- smooth_estimates(m_vc, select = "s(depth):cyear", data = depths) |>
+  add_confint()
+```
+
+```{r trawl-year-slope-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5}
+#| fig-align: center
+#| fig-alt: "The estimated annual change in mean species richness rises from near zero at 100 m to 1.3% at 500 m and 3.2% at 1300 m. The pointwise interval widens at greater depths."
+ggplot(slopes, aes(depth, 100 * expm1(.estimate))) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_ribbon(aes(ymin = 100 * expm1(.lower_ci), ymax = 100 * expm1(.upper_ci)),
+              fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 1) +
+  geom_point(data = filter(slopes, depth %in% c(100, 500)), size = 3) +
+  scale_x_continuous(breaks = seq(100, 1300, by = 200)) +
+  labs(x = "Trawl depth (m)", y = "Annual change in\nmean richness (%)")
+```
+
+The annual trend is near zero at **100 m** and **+1.3% at 500 m**. Shading shows a pointwise 95% interval.
+
+::: {.notes}
+At 500 m the fitted mean species count is about 1.013 times the previous year's mean at the same depth. These estimates describe the sampled trawls. The example uses depth and year as predictors and does not adjust for other differences among sampling sites.
+:::
+
+---
+
+## Fitted time trends at three trawl depths {#trawl-time-trends .compact .inset-plot}
+
+Follow each depth from 2005 to 2014. Above each line, $g(d)$ is the estimated annual slope on the log scale. The percentage gives the annual change in mean richness.
+
+```{r trawl-depth-time-predictions, cache=FALSE}
+trend_grid <- expand_grid(depth = c(100, 500, 1000), year = 2005:2014) |>
+  mutate(cyear = year - 2010)
+trawl_trends <- fitted_values(m_vc, data = trend_grid, scale = "response")
+```
+
+```{r trawl-depth-time-plot, echo=FALSE, cache=FALSE, fig.width=13, fig.height=4.3}
+#| fig-align: center
+#| fig-alt: "Three panels show fitted mean species richness from 2005 to 2014 on common axes. At 100 m richness stays near 21 species (+0.04% per year), at 500 m it rises from about 22 to 24 (+1.33%), and at 1000 m from about 25 to 31 (+2.57%). Shaded bands are pointwise 95% intervals for the mean."
+depth_labels <- slopes |>
+  filter(depth %in% trend_grid$depth) |>
+  mutate(label = sprintf("%g m\ng(d) = %.4f  (%+.2f%%/yr)",
+                         depth, .estimate, 100 * expm1(.estimate))) |>
+  pull(label, name = depth)
+
+ggplot(trawl_trends, aes(year, .fitted)) +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci),
+              fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 1) +
+  facet_wrap(vars(depth), nrow = 1, labeller = labeller(depth = depth_labels)) +
+  scale_x_continuous(breaks = c(2005, 2010, 2014)) +
+  labs(x = "Survey year", y = "Mean species richness per trawl")
+```
+
+At 1000 m the fitted mean rises from about 25 to 31 species per trawl. Shading shows pointwise 95% intervals for the mean.
+
+::: {.notes}
+Ask students to compare the slopes at 100 and 1000 m using the common axes. Each line includes the 2010 depth effect as well as the varying year effect. The log link makes a constant slope on the log scale a constant percentage change on the response scale.
+:::
+
+---
+
+
+## Spatio-temporal prediction {#section-spatio-temporal-prediction .inverse .center .subsection background-color="#025196"}
+
+---
 
 ## Spatio-temporal data {#slide-50}
 
@@ -1568,10 +1707,11 @@ quantile(mu_p[1, ], probs = c(0.025, 0.975))
 
 ## Posterior simulation from the model {#slide-78}
 
-```{r posterior-sim-model-hist, fig.height = 5, dependson=-1}
+```{r hist-richness-draws, fig.height = 5, dependson=-1}
 #| fig-align: center
 ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
-    geom_histogram() + labs(title = "Posterior richness for obs #587")
+    geom_histogram(fill = "grey20", colour = "white") +
+    labs(title = "Posterior richness for obs #587")
 ```
 
 
@@ -1582,12 +1722,13 @@ ggplot(tibble(richness = mu_p[587, ]), aes(x = richness)) +
 
 Or easier using `fitted_samples()`
 
-```{r richness-fitted-samples, fig.height = 4.5, dependson=-1}
+```{r hist-richness-fitted, fig.height = 4.5, dependson=-1}
 #| fig-align: center
 rich_post <- fitted_samples(m_rich, n_draws = 1000, quantity = "expectation",
                             data = shrimp, seed = 42)
 ggplot(filter(rich_post, .row == 587), aes(x = .fitted)) +
-    geom_histogram() + labs(title = "Posterior richness for obs #587", x = "Richness")
+    geom_histogram(fill = "grey20", colour = "white") +
+    labs(title = "Posterior richness for obs #587", x = "Richness")
 ```
 
 
@@ -1690,10 +1831,10 @@ quantile(total_biomass, probs = c(0.025, 0.975))
 
 ## Summarize the expected biomass {#slide-84}
 
-```{r total-biomass-histogram, echo = FALSE, dependson=-1}
+```{r hist-biomass-draws, echo = FALSE, dependson=-1}
 #| fig-align: center
 ggplot(tibble(biomass = total_biomass), aes(x = biomass)) +
-    geom_histogram()
+    geom_histogram(fill = "grey20", colour = "white")
 ```
 
 
@@ -1728,11 +1869,12 @@ with(bio_post, quantile(total, probs = c(0.025, 0.975)))
 
 ::::::::::: {.column width="41.6667%"}
 
-```{r biomass-fitted-samples-plot, fig.width = 5, fig.height = 5, dependson=-1}
+```{r hist-biomass-fitted, fig.width = 5, fig.height = 5, dependson=-1}
 #| fig-align: center
 ggplot(bio_post, aes(x = total)) +
-    geom_histogram() +
-    labs(x = "Total biomass")
+  geom_histogram(fill = "grey20",
+                 colour = "white") +
+  labs(x = "Total biomass")
 ```
 
 
@@ -2210,6 +2352,10 @@ What if you have non-Gaussian data?
 ---
 
 
+## Neighbourhood cross-validation {#section-ncv .inverse .center .subsection background-color="#025196"}
+
+---
+
 ## Neighbourhood cross-validation (NCV) {#slide-107}
 
 How well can we predict observation 50 if we leave it out?
@@ -2488,6 +2634,107 @@ Ask how far apart two measurements would have to be for the error in one to tell
 
 ---
 
+## Distributed lag non-linear models {#section-distributed-lag .inverse .center .subsection background-color="#025196"}
+
+---
+
+## Distributed lag non-linear models {#distributed-lag-models}
+
+Suppose 20 mm of rain falls on Monday and the surrounding days are dry. How much wetter is the soil on Monday? On Wednesday?
+
+| Measurement day | Rain today (mm) | Rain 1 day ago (mm) | Rain 2 days ago (mm) |
+|:---|---:|---:|---:|
+| Monday    | 20 | 0  | 0  |
+| Tuesday   | 0  | 20 | 0  |
+| Wednesday | 0  | 0  | 20 |
+
+Mean soil moisture on day $t$ depends on rain today and on each of the previous six days.
+
+$$
+\mu_t = \alpha + \sum_{\ell=0}^{6} f(\mathrm{rain}_{t-\ell},\, \ell).
+$$
+
+The surface $f$ lets the response curve bend with rainfall amount and change shape with lag $\ell$.
+
+::: {.small}
+For an introduction using temperature and the timing of aphid flight, see [Miller et al. (2025), section 5](https://arxiv.org/abs/2508.07915).
+:::
+
+::: {.notes}
+Trace the 20 mm down the table. The same rain event appears at lag 0 on Monday and at lag 2 on Wednesday. Each row has four more lag columns, all dry here. The lagged predictor changes the expected soil moisture. Residual autocorrelation describes dependence that remains around that mean.
+
+[Gasparrini et al. (2017), A penalized framework for distributed lag non-linear models](https://doi.org/10.1111/biom.12645)
+:::
+
+---
+
+## Fitting a rainfall DLNM {#distributed-lag-fit}
+
+Simulate a year of daily rainfall. Each row of `rain_hist` runs from today (lag 0) to six days ago.
+
+```{r rain-lag-histories, cache=FALSE}
+set.seed(42)
+rain <- sample(c(rep(0, 10), 1:25), 365, replace = TRUE)
+rain_hist <- embed(rain, 7)
+lag_days <- matrix(0:6, nrow(rain_hist), 7, byrow = TRUE)
+
+# Simulate soil moisture (% by volume). The gain levels off with rain and fades with time.
+gain <- 5 * (1 - exp(-rain_hist / 8)) * exp(-lag_days / 2)
+moisture <- 15 + rowSums(gain) + rnorm(nrow(rain_hist))
+```
+
+Fit a smooth across rainfall amount and lag. With matrix inputs, `mgcv` sums each row's contributions to predict one day's mean soil moisture.
+
+```{r rain-lag-fit, cache=FALSE}
+m_lag <- gam(moisture ~ ti(rain_hist, lag_days, mc = c(TRUE, FALSE)),
+             method = "REML")
+```
+
+::: {.notes}
+The first response corresponds to day 7, the first day with a complete history. For observed series, preserve calendar gaps when forming histories. Choose the largest lag using knowledge of the process.
+
+The tensor product uses a separate smoothness penalty for each dimension. The `mc` argument centres the rainfall basis only. A function of lag alone would sum to the same constant in every row, which the intercept already supplies. Leaving the lag basis unconstrained allows an exposure effect shared across lags.
+
+[mgcv documentation on matrix predictors](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/linear.functional.terms.html) and [tensor product smooths](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/te.html)
+:::
+
+---
+
+## How long does a rain pulse affect soil moisture? {#distributed-lag-pulse .compact .inset-plot}
+
+Compare 10 or 20 mm of rain on **one day** with 0 mm on that day. Hold rainfall on every other day fixed.
+
+```{r rain-pulse-contrast, cache=FALSE}
+pulse <- expand.grid(rain_hist = c(10, 20), lag_days = 0:6)
+dry <- mutate(pulse, rain_hist = 0)
+pulse <- mutate(pulse, change = predict(m_lag, pulse) - predict(m_lag, dry))
+```
+
+```{r rain-pulse-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5}
+#| fig-align: center
+#| fig-alt: "The fitted soil moisture increase is greatest on the day of rain, about 3.3 percentage points for 10 mm and 4.5 for 20 mm. Both curves approach zero over the following six days."
+ggplot(pulse, aes(lag_days, change, colour = factor(rain_hist),
+                  shape = factor(rain_hist))) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  scale_colour_manual(values = c("#025196", "#B34D16")) +
+  scale_x_continuous(breaks = 0:6) +
+  labs(x = "Days since rain", y = "Change in soil moisture\n(percentage points)",
+       colour = "Rainfall (mm)", shape = "Rainfall (mm)") +
+  theme(legend.position = "right")
+```
+
+Doubling rainfall from 10 to 20 mm raises the fitted same-day gain from **3.3 to 4.5 percentage points**. Two days later, the 20 mm pulse adds about **1.5 points**.
+
+::: {.notes}
+Vector inputs to `predict()` evaluate one point on the fitted surface at a time. Subtracting the dry prediction at the same lag isolates the contribution of the pulse. With matrix inputs, `predict()` instead sums over a complete history. To compare a week of rain with a dry week, add the appropriate lag-specific contrasts across that history.
+
+These are estimates from the simulated year. For another worked example with a dedicated cross-basis implementation, see [Gasparrini (2011), Distributed Lag Linear and Non-Linear Models in R](https://doi.org/10.18637/jss.v043.i08).
+:::
+
+---
+
 
 ## Big additive models {#slide-112 .inverse .center .subsection background-color="#025196"}
 
@@ -2759,6 +3006,10 @@ Others use the *conditional effect* or *group constrast* for the effects concern
 
 ---
 
+
+## Estimating marginal effects {#section-estimating-marginal-effects .inverse .center .subsection background-color="#025196"}
+
+---
 
 ## Load marginaleffects {#slide-129}
 
@@ -3346,6 +3597,7 @@ Also see my blog: [fromthebottomoftheheap.net](http://fromthebottomoftheheap.net
 
 - [Marra & Wood (2011) *Computational Statistics and Data Analysis* **55** 2372&ndash;2387.](http://doi.org/10.1016/j.csda.2011.02.004)
 - [Marra & Wood (2012) *Scandinavian Journal of Statistics, Theory and Applications* **39**(1), 53&ndash;74.](http://doi.org/10.1111/j.1467-9469.2011.00760.x.)
+- Miller et al. (2025). [Adding structure to generalized additive models, with applications in ecology](https://arxiv.org/abs/2508.07915). arXiv:2508.07915.
 - [Nychka (1988) *Journal of the American Statistical Association* **83**(404) 1134&ndash;1143.](http://doi.org/10.1080/01621459.1988.10478711)
 - Wood (2017) *Generalized Additive Models: An Introduction with R*. Chapman and Hall/CRC. (2nd Edition)
 - [Wood (2013a) *Biometrika* **100**(1) 221&ndash;228.](http://doi.org/10.1093/biomet/ass048)
