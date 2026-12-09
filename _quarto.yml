@@ -25,6 +25,7 @@ project:
     - tutorials/milk-yield-live.qmd
     - tutorials/south-pole-co2-live.qmd
     - tutorials/ozone-live.qmd
+    - tutorials/quail-growth-live.qmd
     - tutorials/soil-moisture-live.qmd
     - day-4/chick-weights.qmd
   resources:

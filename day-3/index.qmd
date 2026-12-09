@@ -998,6 +998,20 @@ m_cw_fs |> draw(parametric = FALSE, grouped = c("factor-by", "fs"))
 ---
 
 
+## Quail growth walkthrough {#quail-walkthrough}
+
+Complete the [quail growth walkthrough](../tutorials/quail-growth-live.qmd). What changes when you use the control group or the average treatment curve as the reference?
+
+How much heavier or lighter are T4 females than control females at day 21? Bring back the fitted difference in grams (T4 minus control).
+
+::: {.notes}
+
+Pause here for students to work through the browser exercise. When they return, ask why they needed both fitted means to get a difference in grams. They should find about 77 g for T4 and 91 g for control, giving a difference of about −14 g. We'll return to repeated measurements on the same bird on Day 4.
+
+:::
+
+---
+
 ## Random effects {#slide-46}
 
 When fitted with REML or ML, smooths can be viewed as just fancy random effects

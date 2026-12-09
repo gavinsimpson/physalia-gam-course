@@ -1,0 +1,246 @@
+---
+title: "Growth of Japanese quail"
+subtitle: "How does the T4 minus control difference in body mass change with age?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  resources: [../data/quail-growth.csv]
+  packages: [mgcv, ggplot2, gratia, dplyr, marginaleffects]
+  cell-options:
+    envir: quail
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: quail-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+Does exposing an egg to extra thyroid hormone change how the bird grows after hatching? Sarraude and colleagues treated Japanese quail eggs with saline (control, `CO`), T3, T4, or both hormones (`T3T4`). They recorded 823 weights from 57 birds between hatching and day 78. You'll use three ways to model the treatment curves, then estimate how many grams separate the T4 and control groups. [Study data (CC BY 4.0)](https://doi.org/10.5281/zenodo.3741711)
+
+Work down the page. Replace each `______` and select **Run Code**. Open a hint if you need one. Use **Submit Answer** for feedback. If you reload the page, rerun the cells in order to restore the fitted models.
+
+## Look at the growth of individual birds
+
+Join the weights from each bird using its egg identifier, `eggID`. Compare the spread of the lines within each panel, then compare the female and male birds at later ages.
+
+```{webr}
+#| exercise: quail-birds
+#| id: quail-birds
+#| fig-width: 9
+#| fig-height: 5
+library("mgcv")
+library("ggplot2")
+library("gratia")
+library("dplyr")
+library("marginaleffects")
+
+quail <- read.csv("data/quail-growth.csv") |>
+  rename(treatment = group) |>
+  mutate(treatment = factor(treatment, levels = c("CO", "T3", "T4", "T3T4")),
+         sex = factor(sex, levels = c("F", "M"), labels = c("Female", "Male")))
+
+ggplot(quail, aes(day, mass, group = ______)) +
+  geom_line(alpha = 0.55) +
+  facet_grid(sex ~ treatment) +
+  labs(x = "Days since hatching", y = "Body mass (g)")
+```
+
+::: {.hint exercise="quail-birds"}
+Every weighing of the same bird has the same `eggID`. Use that column for the `group` aesthetic.
+:::
+
+The same birds were weighed repeatedly. Today's models treat those weights as independent. We'll address the dependence with a hierarchical GAM on Day 4. For now, keep a smooth adjustment for sex in each model so that female and male birds can grow differently. We'll compare treatments at the same sex.
+
+## Fit a curve for each treatment
+
+Use the unordered treatment factor in a `by` smooth to give each treatment its own smooth of age. Each smooth is centred, so the formula also needs the parametric `treatment` term for differences in level. Leave the supplied `s(day, sex, ...)` adjustment in place throughout.
+
+The positive weights are modelled with a Gamma distribution and a log link. Use predictions on the response scale to see the fitted growth curves in grams.
+
+```{webr}
+#| exercise: quail-by
+#| id: quail-by
+m_by <- gam(
+  mass ~ treatment + s(day, by = ______, k = 8) +
+    s(day, sex, bs = "sz", k = 5),
+  data = quail, family = Gamma(link = "log"), method = "REML"
+)
+
+grid <- expand.grid(day = 0:78, treatment = levels(quail$treatment), sex = "Female")
+grid$mass_g <- predict(m_by, newdata = grid, type = "response")
+
+ggplot(grid, aes(day, mass_g, colour = treatment)) +
+  geom_line(linewidth = 1) +
+  labs(x = "Days since hatching", y = "Fitted mean mass, females (g)",
+       colour = "Treatment")
+```
+
+::: {.hint exercise="quail-by"}
+Use `by = treatment`. Follow the T4 and CO lines from hatching through day 45. Which group has the larger fitted mean at day 45?
+:::
+
+```{r}
+#| label: quail-by-question
+#| echo: false
+learnr2::question(
+  "What would we lose if we removed the parametric treatment term from this formula?",
+  learnr2::answer("The four treatments would have to share a single smooth of age."),
+  learnr2::answer("The model would lose the separate vertical offsets for the four centred treatment smooths.", correct = TRUE),
+  learnr2::answer("The fitted curves would all be straight lines."),
+  correct = "The by factor gives each treatment its own smooth shape. The intercept and treatment coefficients set their levels on the log scale.",
+  incorrect = "The by factor still creates four centred smooths. Which part of the formula allows a shift in their level?",
+  allow_retry = TRUE
+)
+```
+
+## Use the control as the reference
+
+The saline control gives us a natural reference curve. Make an ordered copy of the factor with `CO` first. In an ordered-factor `by` smooth, **mgcv** skips the first level. The main `s(day)` now supplies the age smooth for the control, and each other treatment gets a smooth difference from it. Here the ordering chooses a reference without implying a ranking of the hormones.
+
+```{webr}
+#| exercise: quail-reference
+#| id: quail-reference
+quail$treatment_ref <- ______(quail$treatment, levels = levels(quail$treatment))
+contrasts(quail$treatment_ref) <- "contr.treatment"
+
+m_ref <- gam(
+  mass ~ treatment_ref + s(day, k = 8) + s(day, by = treatment_ref, k = 8) +
+    s(day, sex, bs = "sz", k = 5),
+  data = quail, family = Gamma(link = "log"), method = "REML"
+)
+
+smooths(m_ref)
+draw(m_ref, select = "s(day):treatment_refT4")
+```
+
+::: {.hint exercise="quail-reference"}
+Use `ordered()`. The contrast assignment sets the parametric treatment coefficients up as differences from CO as well. Find the T4 difference smooth in the printed list.
+:::
+
+```{r}
+#| label: quail-reference-question
+#| echo: false
+learnr2::question(
+  "If the plotted T4 smooth crosses zero, what can you conclude at that age?",
+  learnr2::answer("T4 and control birds have the same fitted mean mass."),
+  learnr2::answer("The fitted growth rate of T4 birds is zero."),
+  learnr2::answer("The smooth adds zero to the T4 versus control contrast there. The parametric T4 offset still contributes.", correct = TRUE),
+  correct = "At that age the log-scale contrast is just the T4 coefficient. To obtain a difference in grams we need both full fitted means on the response scale.",
+  incorrect = "Read the plotted term alongside the formula. Which other term can shift T4 relative to CO?",
+  allow_retry = TRUE
+)
+```
+
+## Use the average treatment curve as the reference
+
+What if all four treatments are of equal interest? Fit a common age smooth and use the sum-to-zero basis for treatment departures. The departures sum to zero across the four treatments at each age on the log scale, giving each treatment equal weight in the reference curve. This interaction includes treatment offsets, so it supplies both the level and the shape of the departures.
+
+```{webr}
+#| exercise: quail-sum
+#| id: quail-sum
+m_sz <- gam(
+  mass ~ s(day, k = 8) + s(day, treatment, bs = "______", k = 8) +
+    s(day, sex, bs = "sz", k = 5),
+  data = quail, family = Gamma(link = "log"), method = "REML"
+)
+
+day21 <- subset(grid, day == 21, select = c(day, treatment, sex))
+terms21 <- predict(m_sz, newdata = day21, type = "terms")
+deviation <- terms21[, "s(day,treatment)"]
+data.frame(treatment = day21$treatment, log_mass_deviation = round(deviation, 3))
+round(sum(deviation), 6)
+```
+
+::: {.hint exercise="quail-sum"}
+Use `bs = "sz"`. Read the CO and T4 rows. A positive entry puts a treatment above the common curve at day 21. The last line adds the four unrounded entries.
+:::
+
+```{r}
+#| label: quail-sum-question
+#| echo: false
+learnr2::question(
+  "Why does CO now have a nonzero treatment deviation at day 21?",
+  learnr2::answer("CO is compared with the equally weighted average of all four treatment curves on the log scale.", correct = TRUE),
+  learnr2::answer("The group with the most birds has become the reference."),
+  learnr2::answer("The common smooth gives fitted body mass at hatching."),
+  correct = "CO was the reference in the ordered-factor model. Here it contributes one of the four departures, and their sum is zero at every age.",
+  incorrect = "Think about what the sum-to-zero constraint averages over. The number of birds in each treatment does not enter that sum.",
+  allow_retry = TRUE
+)
+```
+
+## How many grams separate T4 and control?
+
+First check one age by hand. Use the full `m_sz` model to predict mean mass for females on day 21. Choose the scale that gives grams, then subtract the control mean from the T4 mean. The sign tells you which treatment has the heavier fitted birds.
+
+```{webr}
+#| exercise: quail-grams
+#| id: quail-grams
+day21$mean_g <- predict(m_sz, newdata = day21, type = "______")
+day21[, c("treatment", "mean_g")]
+with(day21, mean_g[treatment == "T4"] - mean_g[treatment == "CO"])
+```
+
+::: {.hint exercise="quail-grams"}
+Use `type = "response"` to undo the log link for each mean before subtracting. As a check on the sign, the T4 mean is the smaller of the two.
+:::
+
+Now repeat that calculation at every age. `comparisons()` takes an ordered pair of treatment values and subtracts the prediction for the **first** from that for the **second**. It uses their shared coefficient covariance to calculate uncertainty for the difference. Supply the two treatments in the order that reproduces your day-21 calculation.
+
+```{webr}
+#| exercise: quail-contrast
+#| id: quail-contrast
+t4_minus_control <- comparisons(
+  m_sz, variables = list(treatment = c("______", "______")),
+  newdata = subset(grid, treatment == "CO", select = c(day, treatment, sex)),
+  type = "response"
+) |> as.data.frame()
+
+subset(t4_minus_control, day == 21, select = c(day, estimate, conf.low, conf.high))
+
+ggplot(t4_minus_control, aes(day, estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high),
+              fill = "#56B4E9", alpha = 0.35) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_line(colour = "#005A82", linewidth = 1) +
+  labs(x = "Days since hatching", y = "T4 minus control mean mass, females (g)")
+```
+
+::: {.hint exercise="quail-contrast"}
+Use `c("CO", "T4")`. The control rows in `newdata` supply one female at each age. The function predicts for both treatments at each of those ages. Compare the printed day-21 estimate with your subtraction above.
+:::
+
+The ribbon gives an approximate 95% pointwise interval for the difference in fitted means at each age. It uses today's assumption that all weights are independent. Repeated weights on the same bird can make those intervals too narrow.
+
+```{r}
+#| label: quail-contrast-question
+#| echo: false
+learnr2::question(
+  "How would you report the fitted contrast on day 21?",
+  learnr2::answer("Each female in the T4 group weighed about 14 g less than every control female."),
+  learnr2::answer("The model estimates that T4 females were about 14 g lighter on average than control females at that age.", correct = TRUE),
+  learnr2::answer("T4 females were gaining about 14 g less per day than control females."),
+  correct = "The two fitted means are about 77 g for T4 and 91 g for CO. Their difference is about −14 g on day 21 and about −28 g on day 45. Each value compares body mass at a common age.",
+  incorrect = "Check the subtraction and the axis units. Both predictions are mean masses in grams on day 21. A growth rate would have units of grams per day.",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: quail-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "quail-growth")
+```

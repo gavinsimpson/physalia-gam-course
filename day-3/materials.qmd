@@ -12,6 +12,8 @@ We'll check model assumptions, compare and visualise models, and explore inferen
 
 In the [Los Angeles ozone walkthrough](../tutorials/ozone-live.qmd), investigate whether the relationship between temperature and ozone concentration is linear. Use model diagnostics to check the fit.
 
+In the [quail growth walkthrough](../tutorials/quail-growth-live.qmd), use factor-smooth interactions to estimate how the difference in mean body mass (T4 minus control, in grams) changes with age.
+
 ## R examples
 
 - [Testing for nonlinearity](beyond-linearity-example.R){download="beyond-linearity-example.R"}

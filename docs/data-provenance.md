@@ -27,3 +27,14 @@ Verification against all four original short URLs on 2026-09-23 confirmed
 identical source lines. The temperature link resolves to the Northern Hemisphere
 series (`annual_nh.txt`), despite the historic “Global temperature” exercise title.
 The migration preserves those original values and labels the hemisphere explicitly.
+
+## Japanese quail growth
+
+`data/quail-growth.csv` contains all 823 rows from the workbook's `growth analysis`
+sheet. The extract retains the bird identifier (`eggID`), prenatal treatment
+(`group`), sex, days since hatching (`day`), and body mass in grams (`mass`).
+
+Sarraude, T., Hsu, B.-Y., Groothuis, T., & Ruuskanen, S. (2020).
+*Dataset of prenatal thyroid hormones manipulation in Japanese quails*.
+[Zenodo dataset](https://doi.org/10.5281/zenodo.3741711) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
