@@ -60,7 +60,7 @@ ggplot(quail, aes(day, mass, group = ______)) +
 Every weighing of the same bird has the same `eggID`. Use that column for the `group` aesthetic.
 :::
 
-The same birds were weighed repeatedly. Today's models treat those weights as independent. We'll address the dependence with a hierarchical GAM on Day 4. For now, keep a smooth adjustment for sex in each model so that female and male birds can grow differently. We'll compare treatments at the same sex.
+The same birds were weighed repeatedly. Today's models treat those weights as independent. We'll address the dependence in the [Day 4 hierarchical GAM walkthrough](quail-hgam-live.qmd). For now, keep a smooth adjustment for sex in each model so that female and male birds can grow differently. We'll compare treatments at the same sex.
 
 ## Fit a curve for each treatment
 

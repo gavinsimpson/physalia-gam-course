@@ -8,7 +8,8 @@ The [Day 1 materials page](../day-1/materials.qmd) links to the
 walkthroughs. The [Day 3 materials page](../day-3/materials.qmd) links to the
 [Los Angeles ozone](ozone-live.qmd) and [quail growth](quail-growth-live.qmd)
 walkthroughs. The [Day 4 materials page](../day-4/materials.qmd)
-links to the [Balruddery soil moisture walkthrough](soil-moisture-live.qmd).
+links to the [Balruddery soil moisture](soil-moisture-live.qmd) and
+[hierarchical GAMs for quail growth](quail-hgam-live.qmd) walkthroughs.
 Each uses Quarto Live and learnr2
 to run R in the browser, give feedback and save answers. The materials pages
 also link to the RStudio exercises.
@@ -28,8 +29,8 @@ the page in its `resources` directory. The year and temperature columns match th
 course's Northern Hemisphere snapshot in `data/hadcrut4-annual.txt`.
 The milk-yield walkthrough includes the 35 weekly observations directly in R
 code, as in the [original exercise](../day-2/milk-yield.qmd).
-The South Pole, ozone and quail walkthroughs use `webr.resources` to load
-`../data/south_pole.csv`, `../data/ozone.csv` and `../data/quail-growth.csv`
-from the shared course data.
+The South Pole and ozone walkthroughs use `webr.resources` to load
+`../data/south_pole.csv` and `../data/ozone.csv` from the shared course data.
+Both quail walkthroughs load `../data/quail-growth.csv` the same way.
 The soil moisture walkthrough loads `balruddery_2019` directly from **naboer**.
 Its `webr.repos` entry supplies the WebAssembly build from Gavin's R-universe.

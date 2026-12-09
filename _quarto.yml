@@ -27,6 +27,7 @@ project:
     - tutorials/ozone-live.qmd
     - tutorials/quail-growth-live.qmd
     - tutorials/soil-moisture-live.qmd
+    - tutorials/quail-hgam-live.qmd
     - day-4/chick-weights.qmd
   resources:
     - styles/fonts/

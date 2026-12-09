@@ -1,0 +1,214 @@
+---
+title: "Growth curves for individual quail"
+subtitle: "How do repeated weighings change the T4 minus control contrast?"
+engine: knitr
+execute:
+  cache: false
+format:
+  live-html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    html-math-method: mathml
+webr:
+  resources: [../data/quail-growth.csv]
+  packages: [mgcv, dplyr, ggplot2, marginaleffects]
+  cell-options:
+    envir: quail_hgam
+    persist: true
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: quail-hgam-navigation
+#| echo: false
+learnr2::tutorial_options(allow_skip = TRUE, require_submission = FALSE)
+```
+
+In the [Day 3 walkthrough](quail-growth-live.qmd), we estimated that 21-day-old female quail in the T4 group were about 14 g lighter on average than control females. We treated each weighing as independent. But a bird that was unusually heavy on day 21 might still be unusually heavy on day 28. How does the comparison change if we let each bird follow its own growth curve?
+
+You'll refit both models here using the same 823 measurements on 57 birds. Work down the page, replace each `______` and select **Run Code**. Each exercise has a hint. Select **Submit Answer** for feedback. If you reload the page, run the cells again in order. [Quail growth data, Sarraude et al. (2020), CC BY 4.0](https://doi.org/10.5281/zenodo.3741711)
+
+## Count birds and weighings
+
+The researchers assigned each egg to one treatment before hatching. The column `eggID` therefore identifies the same bird at every weighing. Count the distinct birds among the females in each treatment. How many different birds contributed the control weights?
+
+```{webr}
+#| exercise: quail-hgam-count
+#| id: quail-hgam-count
+library("mgcv")
+library("dplyr")
+library("ggplot2")
+library("marginaleffects")
+
+quail <- read.csv("data/quail-growth.csv") |>
+  rename(treatment = group) |>
+  mutate(treatment = factor(treatment, levels = c("CO", "T3", "T4", "T3T4")),
+         sex = factor(sex, levels = c("F", "M"), labels = c("Female", "Male")),
+         eggID = factor(eggID))
+
+quail |>
+  filter(sex == "Female") |>
+  group_by(treatment) |>
+  summarise(birds = n_distinct(______), weighings = n())
+```
+
+::: {.hint exercise="quail-hgam-count"}
+Use `eggID` inside `n_distinct()`. Compare the number of birds with the number of rows for the saline control (`CO`).
+:::
+
+## Add a smooth for each bird
+
+Fit the Day 3 formula to all birds. It has a common smooth of age and sum-to-zero departures by treatment and by sex. Use `bam()` with fast REML for both models to keep fitting time short in the browser.
+
+Now add a factor smooth (`"fs"`) of age for each `eggID`. Each bird gets a smooth deviation from the curve for its treatment and sex. The birds share smoothing parameters, and the penalties shrink their deviations towards zero. With `k = 4`, each bird has four basis functions available to describe its departure. The term also allows birds to differ in their overall level. [mgcv factor-smooth documentation](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/smooth.construct.fs.smooth.spec.html)
+
+```{webr}
+#| exercise: quail-hgam-fit
+#| id: quail-hgam-fit
+m_day3 <- bam(
+  mass ~ s(day, k = 8) + s(day, treatment, bs = "sz", k = 8) +
+    s(day, sex, bs = "sz", k = 5),
+  data = quail, family = Gamma(link = "log"), method = "fREML", discrete = TRUE
+)
+
+m_bird <- update(m_day3, . ~ . + s(day, ______, bs = "______", k = 4))
+formula(m_bird)
+```
+
+::: {.hint exercise="quail-hgam-fit"}
+Add `s(day, eggID, bs = "fs", k = 4)`. The dots in `update()` carry over the response and existing model terms.
+:::
+
+## Compare individual birds with their shared curve
+
+Look at the three control females. The solid lines use the full model to predict each bird's mean mass. For the dashed line, use `exclude` to set the bird smooth to zero. Predict on the response scale both times to get grams.
+
+```{webr}
+#| exercise: quail-hgam-birds
+#| id: quail-hgam-birds
+controls <- filter(quail, treatment == "CO", sex == "Female")
+controls$bird_g <- predict(m_bird, newdata = controls, type = "response")
+controls$shared_g <- predict(m_bird, newdata = controls, type = "response",
+                             exclude = "______")
+
+ggplot(controls, aes(day)) +
+  geom_point(aes(y = mass, colour = eggID)) +
+  geom_line(aes(y = bird_g, colour = eggID)) +
+  geom_line(data = distinct(controls, day, shared_g), aes(y = shared_g),
+            linetype = "dashed", linewidth = 1) +
+  labs(x = "Days since hatching", y = "Body mass (g)", colour = "Bird ID")
+```
+
+::: {.hint exercise="quail-hgam-birds"}
+Use the fitted term label `"s(day,eggID)"`, without spaces or the basis arguments.
+:::
+
+```{r}
+#| label: quail-hgam-birds-question
+#| echo: false
+learnr2::question(
+  "Which curve would you use as the control mean in the treatment comparison?",
+  learnr2::answer("The solid line for the heaviest control female."),
+  learnr2::answer("The dashed curve, which combines the common age, treatment and sex terms with the bird deviation set to zero.", correct = TRUE),
+  learnr2::answer("The arithmetic average of the three observed weights at each age."),
+  correct = "Compare T4 and CO at the same age and sex, with the bird deviation set to zero in both predictions. With a log link, averaging over a distribution of bird deviations would answer a different question.",
+  incorrect = "The treatment comparison needs a curve you can predict without choosing a particular bird. Which line has that property?",
+  allow_retry = TRUE
+)
+```
+
+## Revisit T4 minus control in grams
+
+Predict for females from day 0 to day 78. At each age, `comparisons()` predicts both treatment means on the response scale, subtracts the first treatment's mean from the second's, and uses their covariance to calculate an approximate 95% pointwise interval. Enter the treatments in the order that gives **T4 minus control**.
+
+The prediction grid uses a valid bird ID. Excluding the bird term makes the hierarchical contrast the same whichever ID you supply. Both models used every bird's weights during fitting.
+
+```{webr}
+#| exercise: quail-hgam-contrast
+#| id: quail-hgam-contrast
+grid <- data.frame(day = 0:78, sex = controls$sex[1],
+                   treatment = controls$treatment[1], eggID = controls$eggID[1])
+
+mass_contrast <- function(model, ...) {
+  comparisons(model, newdata = grid, type = "response",
+              variables = list(treatment = c("______", "______")), ...) |>
+    as.data.frame()
+}
+
+contrasts_g <- bind_rows(
+  "Day 3" = mass_contrast(m_day3),
+  "With bird smooths" = mass_contrast(m_bird, exclude = "s(day,eggID)"),
+  .id = "model"
+)
+
+contrasts_g |>
+  filter(day %in% c(21, 45)) |>
+  select(day, model, estimate, conf.low, conf.high) |>
+  arrange(day, model)
+```
+
+::: {.hint exercise="quail-hgam-contrast"}
+Use `c("CO", "T4")`. Check the first estimate against the Day 3 result of about −14 g at day 21. A negative estimate means the T4 females have a lower fitted mean mass.
+:::
+
+Compare the two intervals at day 21. How far apart are their endpoints? At day 45, do the intervals tell the same story about the sign of the difference?
+
+```{webr}
+#| exercise: quail-hgam-interval
+#| id: quail-hgam-interval
+#| fig-width: 9
+#| fig-height: 4.5
+contrasts_g |>
+  filter(day == 21) |>
+  transmute(model, width_g = ______ - conf.low)
+
+ggplot(contrasts_g, aes(day, estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high),
+              fill = "#56B4E9", alpha = 0.35) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_line(colour = "#005A82", linewidth = 1) +
+  facet_wrap(~ model, nrow = 1) +
+  labs(x = "Days since hatching", y = "T4 minus control mean mass, females (g)")
+```
+
+::: {.hint exercise="quail-hgam-interval"}
+Use the upper endpoint, `conf.high`, to find the interval width. Both panels use the same vertical scale. Follow each ribbon to day 45 and locate the dashed zero line.
+:::
+
+```{r}
+#| label: quail-hgam-interval-question
+#| echo: false
+learnr2::question(
+  "What changes at day 21 when you allow each bird its own smooth?",
+  learnr2::answer("The estimated difference becomes more negative, and its interval gets wider.", correct = TRUE),
+  learnr2::answer("The estimate stays at −14 g and only its interval changes."),
+  learnr2::answer("The difference changes sign, and its interval gets narrower."),
+  correct = "T4 minus control moves from about −13.6 g to −16.8 g. The interval widens from about 6.8 g to 23.1 g. Repeated weighings help estimate each bird's curve, while the treatment comparison also depends on how much birds differ from one another.",
+  incorrect = "Compare the two day-21 estimates, including their signs. Then compare the interval widths you calculated.",
+  allow_retry = TRUE
+)
+```
+
+```{r}
+#| label: quail-hgam-sign-question
+#| echo: false
+learnr2::question(
+  "How would you report the hierarchical model's result at day 45?",
+  learnr2::answer("All T4 females weighed less than all control females."),
+  learnr2::answer("The two treatments have the same mean because the interval includes zero."),
+  learnr2::answer("The fitted T4 mean is about 23 g lower. The pointwise interval also allows a small difference in the opposite direction.", correct = TRUE),
+  correct = "The Day 3 estimate was −28.3 g with an interval from −36.4 to −20.1 g. With bird smooths it is −23.2 g, with an interval from −48.2 to 1.8 g. These intervals describe the difference in fitted means at this age.",
+  incorrect = "Look at the centre line and both ends of the interval at day 45. An interval spanning zero allows either sign for the mean difference.",
+  allow_retry = TRUE
+)
+```
+
+## Save your answers {.unnumbered}
+
+```{r}
+#| label: quail-hgam-download
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "quail-hgam")
+```

@@ -11,7 +11,8 @@ tutorial_data <- c("tutorials/belgium-aids-live.html" = "../data/belgium-aids.cs
                    "tutorials/global-temperature-live.html" = "resources/hadcrut4-nh-annual.csv",
                    "tutorials/south-pole-co2-live.html" = "../data/south_pole.csv",
                    "tutorials/ozone-live.html" = "../data/ozone.csv",
-                   "tutorials/quail-growth-live.html" = "../data/quail-growth.csv")
+                   "tutorials/quail-growth-live.html" = "../data/quail-growth.csv",
+                   "tutorials/quail-hgam-live.html" = "../data/quail-growth.csv")
 for (f in expected) {
   path <- file.path(root_output, f)
   doc <- xml2::read_html(path)

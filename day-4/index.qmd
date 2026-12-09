@@ -948,6 +948,18 @@ Fit a maximal model that covers your hypotheses and then test assumptions of sam
 ---
 
 
+## Quail growth walkthrough {#quail-hgam-walkthrough}
+
+Open the [Day 4 quail walkthrough](../tutorials/quail-hgam-live.qmd) and add a smooth growth curve for each bird.
+
+At day 21, how does that change the T4 minus control difference in mean mass for females? Bring back the estimate in grams and its 95% interval from each model.
+
+::: {.notes}
+Pause here for students to complete the walkthrough. At day 21 the estimated difference moves from −13.6 g (−17.0 to −10.2 g) to −16.8 g (−28.3 to −5.2 g). Ask why 45 weighings from three control females give us more information about those birds’ growth than about differences between birds. Then ask what they can conclude at day 45, when the interval from the hierarchical model includes zero.
+:::
+
+---
+
 ## Posteriors and prediction {#slide-46 .inverse .center .subsection background-color="#025196"}
 
 
