@@ -655,14 +655,49 @@ R-sq.(adj) =   0.91   Deviance explained = 91.1%
 </div>
 </div>
 </section>
+<section id="draw-interactions-3d" class="slide level2">
+<h2>Comparing smooth interactions in 3D</h2>
+<p>Height and colour show the mean response. Which fit recovers both peaks of the true surface?</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a aria-hidden="true" tabindex="-1"></a>draw_mean <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb22-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">draw</span>(model, <span class="at">data =</span> pr, <span class="at">constant =</span> <span class="fu">coef</span>(model)[<span class="dv">1</span>], <span class="at">surface =</span> <span class="st">"3d"</span>,</span>
+<span id="cb22-3"><a aria-hidden="true" tabindex="-1"></a>       <span class="at">surface_3d =</span> view, <span class="at">contour =</span> <span class="cn">FALSE</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb22-4"><a aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb22-5"><a aria-hidden="true" tabindex="-1"></a>p_tprs <span class="ot">&lt;-</span> <span class="fu">draw_mean</span>(m_tprs)</span>
+<span id="cb22-6"><a aria-hidden="true" tabindex="-1"></a>p_te   <span class="ot">&lt;-</span> <span class="fu">draw_mean</span>(m_te)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="index_files/figure-revealjs/draw-tprs-vs-tensor-product-3d-1.png" class="quarto-figure quarto-figure-center" alt="Three surfaces on the same axes and colour scale. The truth has a tall peak at low x and z and a smaller peak at higher x and z. The TPRS spreads the peaks into ridges, while the tensor product recovers both peaks." width="2880"></p>
+</figure>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p><code>test1(x, z)</code> gives the true mean response. For each of these Gaussian identity-link models, adding the intercept with <code>constant</code> puts the centred smooth on the same scale as the truth.</p>
+<p>All three surfaces use the same grid and view. The horizontal axes have equal lengths on screen. The models were fitted to the original scales, where the range of <span class="math inline">z</span> is 20 times that of <span class="math inline">x</span>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
 <section id="slide-27" class="slide level2">
 <h2>Smooth interactions</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">layout</span>(<span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">3</span>))</span>
-<span id="cb22-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">persp</span>(xs, zs, truth)</span>
-<span id="cb22-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">vis.gam</span>(m_tprs)</span>
-<span id="cb22-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">vis.gam</span>(m_te)</span>
-<span id="cb22-5"><a aria-hidden="true" tabindex="-1"></a><span class="fu">layout</span>(<span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">layout</span>(<span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">3</span>))</span>
+<span id="cb23-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">persp</span>(xs, zs, truth)</span>
+<span id="cb23-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">vis.gam</span>(m_tprs)</span>
+<span id="cb23-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">vis.gam</span>(m_te)</span>
+<span id="cb23-5"><a aria-hidden="true" tabindex="-1"></a><span class="fu">layout</span>(<span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
@@ -771,7 +806,7 @@ $$f_j(z_i) x_{ij}$$
 <h2>Factor <code>by</code></h2>
 <p>A factor <code>by</code> variable results in a smooth being created for each level of the factor <code>f</code></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> f <span class="sc">+</span> <span class="fu">s</span>(x, <span class="at">by =</span> f), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> f <span class="sc">+</span> <span class="fu">s</span>(x, <span class="at">by =</span> f), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each of the smooths is still centred about 0 so doesn’t include the group means</p>
 <p>Must include the parametric factor effect of <code>f</code> to model the group means</p>
@@ -785,9 +820,9 @@ $$f_j(z_i) x_{ij}$$
 <li><p>difference smooths for each other level of the factor (groups), where difference is with respect to the reference group’s smooth</p></li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>o <span class="ot">&lt;-</span> <span class="fu">ordered</span>(data<span class="sc">$</span>f) <span class="co"># convert f into an ordered factor</span></span>
-<span id="cb24-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">contrasts</span>(data<span class="sc">$</span>o) <span class="ot">&lt;-</span> <span class="st">"contr.treatment"</span> <span class="co"># reset contrasts to usual</span></span>
-<span id="cb24-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> o <span class="sc">+</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(x, <span class="at">by =</span> o), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a aria-hidden="true" tabindex="-1"></a>data<span class="sc">$</span>o <span class="ot">&lt;-</span> <span class="fu">ordered</span>(data<span class="sc">$</span>f) <span class="co"># convert f into an ordered factor</span></span>
+<span id="cb25-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">contrasts</span>(data<span class="sc">$</span>o) <span class="ot">&lt;-</span> <span class="st">"contr.treatment"</span> <span class="co"># reset contrasts to usual</span></span>
+<span id="cb25-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> o <span class="sc">+</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(x, <span class="at">by =</span> o), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Useful if you have a true reference category</p>
 <p>Can be sensitive to how well the reference category is modelled</p>
@@ -801,7 +836,7 @@ $$f_j(z_i) x_{ij}$$
 </ol>
 <p>Includes group means, so no need to add parametric effects</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(x, f, <span class="at">bs =</span> <span class="st">"sz"</span>), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(x, f, <span class="at">bs =</span> <span class="st">"sz"</span>), <span class="at">data =</span> data, ....)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Advantage is that the <em>average</em> smooth is, by design, orthogonal to the difference smooths</p>
 </section>
@@ -809,11 +844,11 @@ $$f_j(z_i) x_{ij}$$
 <h2>Example</h2>
 <p>Weights of chicks and effect of diet</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(ChickWeight)</span>
-<span id="cb26-2"><a aria-hidden="true" tabindex="-1"></a>cw <span class="ot">&lt;-</span> ChickWeight <span class="sc">|&gt;</span></span>
-<span id="cb26-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
-<span id="cb26-4"><a aria-hidden="true" tabindex="-1"></a>  janitor<span class="sc">::</span><span class="fu">clean_names</span>()</span>
-<span id="cb26-5"><a aria-hidden="true" tabindex="-1"></a>cw</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">data</span>(ChickWeight)</span>
+<span id="cb27-2"><a aria-hidden="true" tabindex="-1"></a>cw <span class="ot">&lt;-</span> ChickWeight <span class="sc">|&gt;</span></span>
+<span id="cb27-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span></span>
+<span id="cb27-4"><a aria-hidden="true" tabindex="-1"></a>  janitor<span class="sc">::</span><span class="fu">clean_names</span>()</span>
+<span id="cb27-5"><a aria-hidden="true" tabindex="-1"></a>cw</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 578 × 4
    weight  time chick diet 
@@ -835,9 +870,9 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-38" class="slide level2 compact">
 <h2>Factor <code>by</code></h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_f <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> diet <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> diet),</span>
-<span id="cb28-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb28-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_f, <span class="at">parametric =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_f <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> diet <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> diet),</span>
+<span id="cb29-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb29-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_f, <span class="at">parametric =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -850,9 +885,9 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-39" class="slide level2 compact">
 <h2>Factor <code>by</code></h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_f <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> diet <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> diet),</span>
-<span id="cb29-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb29-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_f, <span class="at">parametric =</span> <span class="cn">FALSE</span>, <span class="at">grouped =</span> <span class="st">"factor-by"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_f <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> diet <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> diet),</span>
+<span id="cb30-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb30-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_f, <span class="at">parametric =</span> <span class="cn">FALSE</span>, <span class="at">grouped =</span> <span class="st">"factor-by"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -865,11 +900,11 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-40" class="slide level2 compact">
 <h2>Ordered factor <code>by</code></h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a aria-hidden="true" tabindex="-1"></a>cw <span class="ot">&lt;-</span> cw <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">dieto =</span> <span class="fu">ordered</span>(diet))</span>
-<span id="cb30-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">contrasts</span>(cw<span class="sc">$</span>dieto) <span class="ot">&lt;-</span> <span class="st">"contr.treatment"</span></span>
-<span id="cb30-3"><a aria-hidden="true" tabindex="-1"></a>m_cw_o <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> dieto <span class="sc">+</span> <span class="fu">s</span>(time) <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> dieto),</span>
-<span id="cb30-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb30-5"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_o, <span class="at">parametric =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a aria-hidden="true" tabindex="-1"></a>cw <span class="ot">&lt;-</span> cw <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">dieto =</span> <span class="fu">ordered</span>(diet))</span>
+<span id="cb31-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">contrasts</span>(cw<span class="sc">$</span>dieto) <span class="ot">&lt;-</span> <span class="st">"contr.treatment"</span></span>
+<span id="cb31-3"><a aria-hidden="true" tabindex="-1"></a>m_cw_o <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> dieto <span class="sc">+</span> <span class="fu">s</span>(time) <span class="sc">+</span> <span class="fu">s</span>(time, <span class="at">by =</span> dieto),</span>
+<span id="cb31-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb31-5"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_o, <span class="at">parametric =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -882,9 +917,9 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-41" class="slide level2 compact">
 <h2>Constrained Factor Interaction</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> <span class="fu">s</span>(time) <span class="sc">+</span> <span class="fu">s</span>(time, diet, <span class="at">bs =</span> <span class="st">"sz"</span>),</span>
-<span id="cb31-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb31-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_z)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="ot">&lt;-</span> <span class="fu">gam</span>(weight <span class="sc">~</span> <span class="fu">s</span>(time) <span class="sc">+</span> <span class="fu">s</span>(time, diet, <span class="at">bs =</span> <span class="st">"sz"</span>),</span>
+<span id="cb32-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb32-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m_cw_z)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -909,9 +944,9 @@ $$f_j(z_i) x_{ij}$$
 <div class="columns">
 <div class="column" style="width:50%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="sc">|&gt;</span> <span class="fu">conditional_values</span>(</span>
-<span id="cb32-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="fu">c</span>(<span class="st">"time"</span>, <span class="st">"diet"</span>)</span>
-<span id="cb32-3"><a aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span> <span class="fu">draw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="sc">|&gt;</span> <span class="fu">conditional_values</span>(</span>
+<span id="cb33-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="fu">c</span>(<span class="st">"time"</span>, <span class="st">"diet"</span>)</span>
+<span id="cb33-3"><a aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span> <span class="fu">draw</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -922,9 +957,9 @@ $$f_j(z_i) x_{ij}$$
 </div>
 </div><div class="column" style="width:50%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="sc">|&gt;</span> <span class="fu">plot_predictions</span>(</span>
-<span id="cb33-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="fu">c</span>(<span class="st">"time"</span>, <span class="st">"diet"</span>)</span>
-<span id="cb33-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_z <span class="sc">|&gt;</span> <span class="fu">plot_predictions</span>(</span>
+<span id="cb34-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">condition =</span> <span class="fu">c</span>(<span class="st">"time"</span>, <span class="st">"diet"</span>)</span>
+<span id="cb34-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -949,14 +984,14 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-45" class="slide level2 smaller">
 <h2>Random factor smooths</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_fs <span class="ot">&lt;-</span> <span class="fu">gam</span>(</span>
-<span id="cb34-2"><a aria-hidden="true" tabindex="-1"></a>  weight <span class="sc">~</span></span>
-<span id="cb34-3"><a aria-hidden="true" tabindex="-1"></a>    diet <span class="sc">+</span> <span class="co"># parametric effect of treatment means</span></span>
-<span id="cb34-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">s</span>(time, <span class="at">by =</span> diet) <span class="sc">+</span> <span class="co"># smooths of time effect per treatment level</span></span>
-<span id="cb34-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">s</span>(time, chick, <span class="at">bs =</span> <span class="st">"fs"</span>), <span class="co"># random smooths per chick</span></span>
-<span id="cb34-6"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span></span>
-<span id="cb34-7"><a aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb34-8"><a aria-hidden="true" tabindex="-1"></a>m_cw_fs <span class="sc">|&gt;</span> <span class="fu">draw</span>(<span class="at">parametric =</span> <span class="cn">FALSE</span>, <span class="at">grouped =</span> <span class="fu">c</span>(<span class="st">"factor-by"</span>, <span class="st">"fs"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a aria-hidden="true" tabindex="-1"></a>m_cw_fs <span class="ot">&lt;-</span> <span class="fu">gam</span>(</span>
+<span id="cb35-2"><a aria-hidden="true" tabindex="-1"></a>  weight <span class="sc">~</span></span>
+<span id="cb35-3"><a aria-hidden="true" tabindex="-1"></a>    diet <span class="sc">+</span> <span class="co"># parametric effect of treatment means</span></span>
+<span id="cb35-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">s</span>(time, <span class="at">by =</span> diet) <span class="sc">+</span> <span class="co"># smooths of time effect per treatment level</span></span>
+<span id="cb35-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">s</span>(time, chick, <span class="at">bs =</span> <span class="st">"fs"</span>), <span class="co"># random smooths per chick</span></span>
+<span id="cb35-6"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> cw, <span class="at">family =</span> <span class="fu">tw</span>(), <span class="at">method =</span> <span class="st">"REML"</span></span>
+<span id="cb35-7"><a aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb35-8"><a aria-hidden="true" tabindex="-1"></a>m_cw_fs <span class="sc">|&gt;</span> <span class="fu">draw</span>(<span class="at">parametric =</span> <span class="cn">FALSE</span>, <span class="at">grouped =</span> <span class="fu">c</span>(<span class="st">"factor-by"</span>, <span class="st">"fs"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -966,6 +1001,24 @@ $$f_j(z_i) x_{ij}$$
 </div>
 </div>
 </section>
+<section id="quail-walkthrough" class="slide level2">
+<h2>Quail growth walkthrough</h2>
+<p>Complete the <a href="../tutorials/quail-growth-live.html">quail growth walkthrough</a>. What changes when you use the control group or the average treatment curve as the reference?</p>
+<p>How much heavier or lighter are T4 females than control females at day 21? Bring back the fitted difference in grams (T4 minus control).</p>
+<aside class="notes">
+<p>Pause here for students to work through the browser exercise. When they return, ask why they needed both fitted means to get a difference in grams. They should find about 77 g for T4 and 91 g for control, giving a difference of about −14 g. We’ll return to repeated measurements on the same bird on Day 4.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
 <section id="slide-46" class="slide level2">
 <h2>Random effects</h2>
 <p>When fitted with REML or ML, smooths can be viewed as just fancy random effects</p>
@@ -973,9 +1026,9 @@ $$f_j(z_i) x_{ij}$$
 <p>If you have simple random effects you can fit those in <code>gam()</code> and <code>bam()</code> without needing the more complex GAMM functions <code>gamm()</code> or <code>gamm4::gamm4()</code></p>
 <p>These two models are equivalent</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a aria-hidden="true" tabindex="-1"></a>m_nlme <span class="ot">&lt;-</span> <span class="fu">lme</span>(travel <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> Rail, <span class="sc">~</span> <span class="dv">1</span> <span class="sc">|</span> Rail, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb35-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-3"><a aria-hidden="true" tabindex="-1"></a>m_gam  <span class="ot">&lt;-</span> <span class="fu">gam</span>(travel <span class="sc">~</span> <span class="fu">s</span>(Rail, <span class="at">bs =</span> <span class="st">"re"</span>), <span class="at">data =</span> Rail, <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a>m_nlme <span class="ot">&lt;-</span> <span class="fu">lme</span>(travel <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> Rail, <span class="sc">~</span> <span class="dv">1</span> <span class="sc">|</span> Rail, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb36-2"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-3"><a aria-hidden="true" tabindex="-1"></a>m_gam  <span class="ot">&lt;-</span> <span class="fu">gam</span>(travel <span class="sc">~</span> <span class="fu">s</span>(Rail, <span class="at">bs =</span> <span class="st">"re"</span>), <span class="at">data =</span> Rail, <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-47" class="slide level2">
@@ -1026,14 +1079,14 @@ $$f_j(z_i) x_{ij}$$
 <p>We simulate 400 observations. The linear predictor <code>y_val</code> follows a wave as <code>x1</code> increases and an S-shaped curve as <code>x2</code> increases.</p>
 <p>We use it as the mean for a Gaussian response, the log mean for negative binomial counts and the log odds for a binary response.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2</span>)</span>
-<span id="cb36-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">400</span></span>
-<span id="cb36-3"><a aria-hidden="true" tabindex="-1"></a>x1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb36-4"><a aria-hidden="true" tabindex="-1"></a>x2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb36-5"><a aria-hidden="true" tabindex="-1"></a>y_val <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="dv">2</span><span class="sc">*</span><span class="fu">cos</span>(pi<span class="sc">*</span>x1) <span class="sc">+</span> <span class="dv">2</span><span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span><span class="fu">exp</span>(<span class="sc">-</span><span class="dv">5</span><span class="sc">*</span>(x2)))</span>
-<span id="cb36-6"><a aria-hidden="true" tabindex="-1"></a>y_norm <span class="ot">&lt;-</span> y_val <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="fl">0.5</span>)</span>
-<span id="cb36-7"><a aria-hidden="true" tabindex="-1"></a>y_negbinom <span class="ot">&lt;-</span> <span class="fu">rnbinom</span>(n, <span class="at">mu =</span> <span class="fu">exp</span>(y_val),<span class="at">size=</span><span class="dv">10</span>)</span>
-<span id="cb36-8"><a aria-hidden="true" tabindex="-1"></a>y_binom <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n,<span class="dv">1</span>,<span class="at">prob =</span> <span class="fu">exp</span>(y_val)<span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span><span class="fu">exp</span>(y_val)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2</span>)</span>
+<span id="cb37-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">400</span></span>
+<span id="cb37-3"><a aria-hidden="true" tabindex="-1"></a>x1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb37-4"><a aria-hidden="true" tabindex="-1"></a>x2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb37-5"><a aria-hidden="true" tabindex="-1"></a>y_val <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="dv">2</span><span class="sc">*</span><span class="fu">cos</span>(pi<span class="sc">*</span>x1) <span class="sc">+</span> <span class="dv">2</span><span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span><span class="fu">exp</span>(<span class="sc">-</span><span class="dv">5</span><span class="sc">*</span>(x2)))</span>
+<span id="cb37-6"><a aria-hidden="true" tabindex="-1"></a>y_norm <span class="ot">&lt;-</span> y_val <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="fl">0.5</span>)</span>
+<span id="cb37-7"><a aria-hidden="true" tabindex="-1"></a>y_negbinom <span class="ot">&lt;-</span> <span class="fu">rnbinom</span>(n, <span class="at">mu =</span> <span class="fu">exp</span>(y_val),<span class="at">size=</span><span class="dv">10</span>)</span>
+<span id="cb37-8"><a aria-hidden="true" tabindex="-1"></a>y_binom <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(n,<span class="dv">1</span>,<span class="at">prob =</span> <span class="fu">exp</span>(y_val)<span class="sc">/</span>(<span class="dv">1</span><span class="sc">+</span><span class="fu">exp</span>(y_val)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-53" class="slide level2">
@@ -1070,9 +1123,9 @@ $$f_j(z_i) x_{ij}$$
 <section id="slide-57" class="slide level2 compact">
 <h2>Start with four basis functions for each smooth</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_1 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb37-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb37-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_1 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb38-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb38-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Method: REML   Optimizer: outer newton
@@ -1097,9 +1150,9 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <section id="slide-58" class="slide level2 compact">
 <h2>Increase the basis dimension for <code>x1</code></h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_2 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb39-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb39-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_2 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb40-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Method: REML   Optimizer: outer newton
@@ -1124,9 +1177,9 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <section id="slide-59" class="slide level2 compact">
 <h2>Increase the basis dimension for <code>x2</code></h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_3 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>),<span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb41-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb41-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_3 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>),<span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb42-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb42-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model_3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Method: REML   Optimizer: outer newton
@@ -1173,8 +1226,8 @@ s(x2) 11.00  7.95    0.95    0.14</code></pre>
 <h2>Can we see the pattern the model missed?</h2>
 <p>Return to the first Gaussian GAM with <code>k = 4</code> for both smooths. The function <code>k.check()</code> gives just the basis dimension checks.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_1 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb43-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">k.check</span>(norm_model_1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a aria-hidden="true" tabindex="-1"></a>norm_model_1 <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">4</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">4</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb44-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">k.check</span>(norm_model_1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>      k'      edf   k-index p-value
 s(x1)  3 1.001710 0.1250378    0.00
@@ -1187,15 +1240,15 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Fitting smooths to the residuals</h2>
 <p>Use the deviance residuals from the first fit. We increase <code>k</code> from 4 to 12 and use an identity link with constant variance.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">resid</span>(norm_model_1, <span class="at">type =</span> <span class="st">"deviance"</span>)</span>
-<span id="cb45-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-3"><a aria-hidden="true" tabindex="-1"></a>res_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(</span>
-<span id="cb45-4"><a aria-hidden="true" tabindex="-1"></a>  res <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>), <span class="co"># &lt;-- increased k</span></span>
-<span id="cb45-5"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"REML"</span>,</span>
-<span id="cb45-6"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> <span class="fu">quasi</span>(<span class="at">link =</span> <span class="st">"identity"</span>, <span class="at">variance =</span> <span class="st">"constant"</span>)</span>
-<span id="cb45-7"><a aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb45-8"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb45-9"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(res_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">resid</span>(norm_model_1, <span class="at">type =</span> <span class="st">"deviance"</span>)</span>
+<span id="cb46-2"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-3"><a aria-hidden="true" tabindex="-1"></a>res_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(</span>
+<span id="cb46-4"><a aria-hidden="true" tabindex="-1"></a>  res <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>), <span class="co"># &lt;-- increased k</span></span>
+<span id="cb46-5"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"REML"</span>,</span>
+<span id="cb46-6"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">family =</span> <span class="fu">quasi</span>(<span class="at">link =</span> <span class="st">"identity"</span>, <span class="at">variance =</span> <span class="st">"constant"</span>)</span>
+<span id="cb46-7"><a aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb46-8"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-9"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(res_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 2 × 2
   .smooth  .edf
@@ -1212,7 +1265,7 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>What the first fit missed</h2>
 <p>The wave in the left panel shows why we needed a more flexible smooth of <code>x1</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(res_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(res_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1273,9 +1326,9 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <section id="slide-68" class="slide level2 compact">
 <h2>A Gaussian model for the continuous response</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a aria-hidden="true" tabindex="-1"></a>norm_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb48-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb48-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a aria-hidden="true" tabindex="-1"></a>norm_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_norm <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb49-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb49-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(norm_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1289,10 +1342,10 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <section id="slide-69" class="slide level2 compact">
 <h2>A Poisson model for the counts</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a aria-hidden="true" tabindex="-1"></a>pois_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_negbinom <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>),</span>
-<span id="cb49-2"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">family =</span> <span class="fu">poisson</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb49-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb49-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(pois_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a aria-hidden="true" tabindex="-1"></a>pois_model <span class="ot">&lt;-</span> <span class="fu">gam</span>(y_negbinom <span class="sc">~</span> <span class="fu">s</span>(x1, <span class="at">k =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">s</span>(x2, <span class="at">k =</span> <span class="dv">12</span>),</span>
+<span id="cb50-2"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">family =</span> <span class="fu">poisson</span>(), <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb50-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb50-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(pois_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1306,9 +1359,9 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <section id="slide-70" class="slide level2 compact">
 <h2>A negative binomial model for the same counts</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a aria-hidden="true" tabindex="-1"></a>negbin_model <span class="ot">&lt;-</span> <span class="fu">update</span>(pois_model, <span class="at">family =</span> <span class="fu">nb</span>())</span>
-<span id="cb50-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb50-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(negbin_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a aria-hidden="true" tabindex="-1"></a>negbin_model <span class="ot">&lt;-</span> <span class="fu">update</span>(pois_model, <span class="at">family =</span> <span class="fu">nb</span>())</span>
+<span id="cb51-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb51-3"><a aria-hidden="true" tabindex="-1"></a><span class="fu">gam.check</span>(negbin_model, <span class="at">rep =</span> <span class="dv">500</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1322,7 +1375,7 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <section id="slide-71" class="slide level2 compact">
 <h2>The same checks with gratia</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">appraise</span>(negbin_model, <span class="at">method =</span> <span class="st">"simulate"</span>, <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">appraise</span>(negbin_model, <span class="at">method =</span> <span class="st">"simulate"</span>, <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1342,8 +1395,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <p>The grey band shows the middle 90% of the simulated values <strong>at each rank</strong>. A few points outside it are quite plausible. Look for a systematic departure from the line.</p>
 </div><div class="column" style="width:52%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">qq_plot</span>(negbin_model, <span class="at">method =</span> <span class="st">"simulate"</span>,</span>
-<span id="cb52-2"><a aria-hidden="true" tabindex="-1"></a>        <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">qq_plot</span>(negbin_model, <span class="at">method =</span> <span class="st">"simulate"</span>,</span>
+<span id="cb53-2"><a aria-hidden="true" tabindex="-1"></a>        <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1371,7 +1424,7 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>A worm plot shows departures from the QQ line</h2>
 <p>Subtract the expected residual at each rank from the observed residual. The QQ line is now horizontal at zero.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a aria-hidden="true" tabindex="-1"></a>worm <span class="ot">&lt;-</span> <span class="cf">function</span>(m) <span class="fu">worm_plot</span>(m, <span class="at">method =</span> <span class="st">"simulate"</span>, <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a aria-hidden="true" tabindex="-1"></a>worm <span class="ot">&lt;-</span> <span class="cf">function</span>(m) <span class="fu">worm_plot</span>(m, <span class="at">method =</span> <span class="st">"simulate"</span>, <span class="at">n_simulate =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1387,8 +1440,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:56%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a aria-hidden="true" tabindex="-1"></a>rg <span class="ot">&lt;-</span> <span class="fu">rootogram</span>(pois_model, <span class="at">max_count =</span> <span class="dv">15</span>)</span>
-<span id="cb54-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(rg, <span class="at">type =</span> <span class="st">"hanging"</span>, <span class="at">warn_limits =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a aria-hidden="true" tabindex="-1"></a>rg <span class="ot">&lt;-</span> <span class="fu">rootogram</span>(pois_model, <span class="at">max_count =</span> <span class="dv">15</span>)</span>
+<span id="cb55-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(rg, <span class="at">type =</span> <span class="st">"hanging"</span>, <span class="at">warn_limits =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1407,8 +1460,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Could the model reproduce these counts?</h2>
 <p>In a <strong>posterior predictive check</strong>, we allow for uncertainty in the fitted curves. For each new dataset, we draw plausible coefficients given the data, then simulate counts at the original predictor values.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a aria-hidden="true" tabindex="-1"></a>pp_pois <span class="ot">&lt;-</span> <span class="fu">posterior_predictive_plot</span>(pois_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb55-2"><a aria-hidden="true" tabindex="-1"></a>pp_nb <span class="ot">&lt;-</span> <span class="fu">posterior_predictive_plot</span>(negbin_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a aria-hidden="true" tabindex="-1"></a>pp_pois <span class="ot">&lt;-</span> <span class="fu">posterior_predictive_plot</span>(pois_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb56-2"><a aria-hidden="true" tabindex="-1"></a>pp_nb <span class="ot">&lt;-</span> <span class="fu">posterior_predictive_plot</span>(negbin_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1436,10 +1489,10 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>How often do we see counts of 200 or more?</h2>
 <p>Four of the 400 counts were at least 200. For each simulated dataset, count how many observations reach that threshold.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a aria-hidden="true" tabindex="-1"></a>large_counts <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
-<span id="cb56-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">posterior_samples</span>(model, <span class="at">n_draws =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>) <span class="sc">|&gt;</span></span>
-<span id="cb56-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">n_large =</span> <span class="fu">sum</span>(.response <span class="sc">&gt;=</span> <span class="dv">200</span>), <span class="at">.by =</span> .draw)</span>
-<span id="cb56-4"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a aria-hidden="true" tabindex="-1"></a>large_counts <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb57-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">posterior_samples</span>(model, <span class="at">n_draws =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>) <span class="sc">|&gt;</span></span>
+<span id="cb57-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">summarise</span>(<span class="at">n_large =</span> <span class="fu">sum</span>(.response <span class="sc">&gt;=</span> <span class="dv">200</span>), <span class="at">.by =</span> .draw)</span>
+<span id="cb57-4"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1478,8 +1531,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>From probabilities to normal quantiles</h2>
 <p>If the model fits well, the PIT residuals should be roughly uniform between 0 and 1. Applying <code>qnorm()</code> gives <strong>quantile residuals</strong> with a standard normal reference distribution.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a aria-hidden="true" tabindex="-1"></a>pit_plot <span class="ot">&lt;-</span> <span class="fu">residuals_hist_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"pit"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb57-2"><a aria-hidden="true" tabindex="-1"></a>normal_plot <span class="ot">&lt;-</span> <span class="fu">residuals_hist_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a aria-hidden="true" tabindex="-1"></a>pit_plot <span class="ot">&lt;-</span> <span class="fu">residuals_hist_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"pit"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb58-2"><a aria-hidden="true" tabindex="-1"></a>normal_plot <span class="ot">&lt;-</span> <span class="fu">residuals_hist_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1507,8 +1560,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Does the spread still increase with the fitted mean?</h2>
 <p>For both count models, the linear predictor is the log of the fitted mean. Compare the vertical spread of the quantile residuals on the same scale.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a aria-hidden="true" tabindex="-1"></a>q_pois <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(pois_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb58-2"><a aria-hidden="true" tabindex="-1"></a>q_nb <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a aria-hidden="true" tabindex="-1"></a>q_pois <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(pois_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb59-2"><a aria-hidden="true" tabindex="-1"></a>q_nb <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1523,8 +1576,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Simulating PIT residuals</h2>
 <p>For each observation, simulate counts from its fitted distribution. Find the fraction below the observed count and randomise over ties. This is how <strong>DHARMa</strong> handles discrete data.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a aria-hidden="true" tabindex="-1"></a>p_sim <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(pois_model, <span class="at">type =</span> <span class="st">"dharma"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb59-2"><a aria-hidden="true" tabindex="-1"></a>nb_sim <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"dharma"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a aria-hidden="true" tabindex="-1"></a>p_sim <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(pois_model, <span class="at">type =</span> <span class="st">"dharma"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb60-2"><a aria-hidden="true" tabindex="-1"></a>nb_sim <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(negbin_model, <span class="at">type =</span> <span class="st">"dharma"</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1552,10 +1605,10 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Testing for overdispersion with DHARMa</h2>
 <p><strong>Overdispersion</strong> means that the observations vary more than the model allows. DHARMa compares the spread of the observed residuals with the spread in simulated datasets.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a aria-hidden="true" tabindex="-1"></a>sim_pois <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">simulateResiduals</span>(pois_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb60-2"><a aria-hidden="true" tabindex="-1"></a>sim_nb <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">simulateResiduals</span>(negbin_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
-<span id="cb60-3"><a aria-hidden="true" tabindex="-1"></a>test_pois <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">testDispersion</span>(sim_pois, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb60-4"><a aria-hidden="true" tabindex="-1"></a>test_nb <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">testDispersion</span>(sim_nb, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a aria-hidden="true" tabindex="-1"></a>sim_pois <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">simulateResiduals</span>(pois_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb61-2"><a aria-hidden="true" tabindex="-1"></a>sim_nb <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">simulateResiduals</span>(negbin_model, <span class="at">n =</span> <span class="dv">500</span>, <span class="at">seed =</span> <span class="dv">42</span>)</span>
+<span id="cb61-3"><a aria-hidden="true" tabindex="-1"></a>test_pois <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">testDispersion</span>(sim_pois, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb61-4"><a aria-hidden="true" tabindex="-1"></a>test_nb <span class="ot">&lt;-</span> DHARMa<span class="sc">::</span><span class="fu">testDispersion</span>(sim_nb, <span class="at">plot =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <table class="caption-top">
 <thead>
@@ -1597,11 +1650,11 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Can separate residual plots miss an interaction?</h2>
 <p>We simulate two independent variables, <code>x</code> and <code>z</code>. The effect of <code>x</code> changes sign when <code>z</code> crosses zero. We deliberately leave this interaction out of the model.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">306</span>)</span>
-<span id="cb61-2"><a aria-hidden="true" tabindex="-1"></a>xz <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">z =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>))</span>
-<span id="cb61-3"><a aria-hidden="true" tabindex="-1"></a>xz<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">4</span> <span class="sc">*</span> xz<span class="sc">$</span>x <span class="sc">*</span> xz<span class="sc">$</span>z <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">4000</span>)</span>
-<span id="cb61-4"><a aria-hidden="true" tabindex="-1"></a>additive <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(z), <span class="at">data =</span> xz, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
-<span id="cb61-5"><a aria-hidden="true" tabindex="-1"></a>separate <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(additive, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">306</span>)</span>
+<span id="cb62-2"><a aria-hidden="true" tabindex="-1"></a>xz <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">z =</span> <span class="fu">runif</span>(<span class="dv">4000</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>))</span>
+<span id="cb62-3"><a aria-hidden="true" tabindex="-1"></a>xz<span class="sc">$</span>y <span class="ot">&lt;-</span> <span class="dv">4</span> <span class="sc">*</span> xz<span class="sc">$</span>x <span class="sc">*</span> xz<span class="sc">$</span>z <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">4000</span>)</span>
+<span id="cb62-4"><a aria-hidden="true" tabindex="-1"></a>additive <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x) <span class="sc">+</span> <span class="fu">s</span>(z), <span class="at">data =</span> xz, <span class="at">method =</span> <span class="st">"REML"</span>)</span>
+<span id="cb62-5"><a aria-hidden="true" tabindex="-1"></a>separate <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(additive, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1618,18 +1671,18 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="column" style="width:51%;">
 <p>Divide each axis into ten intervals. Colour each cell by the mean Pearson residual for observations in that cell.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a aria-hidden="true" tabindex="-1"></a>residual_map <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
-<span id="cb62-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
-<span id="cb62-3"><a aria-hidden="true" tabindex="-1"></a>    model, <span class="at">type =</span> <span class="st">"pearson"</span>,</span>
-<span id="cb62-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
-<span id="cb62-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"x"</span>, <span class="st">"z"</span>)), <span class="at">bins =</span> <span class="dv">10</span></span>
-<span id="cb62-6"><a aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb62-7"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a aria-hidden="true" tabindex="-1"></a>residual_map <span class="ot">&lt;-</span> <span class="cf">function</span>(model) {</span>
+<span id="cb63-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
+<span id="cb63-3"><a aria-hidden="true" tabindex="-1"></a>    model, <span class="at">type =</span> <span class="st">"pearson"</span>,</span>
+<span id="cb63-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
+<span id="cb63-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"x"</span>, <span class="st">"z"</span>)), <span class="at">bins =</span> <span class="dv">10</span></span>
+<span id="cb63-6"><a aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb63-7"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>When <code>x</code> and <code>z</code> have the same sign, their product is positive. The model underestimates the response in those two corners.</p>
 </div><div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb63-1"><a aria-hidden="true" tabindex="-1"></a>add_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(additive)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a aria-hidden="true" tabindex="-1"></a>add_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(additive)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1657,8 +1710,8 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Does adding the interaction remove the pattern?</h2>
 <p>Add <code>ti(x, z)</code> to let the effect of <code>x</code> depend on <code>z</code>. Keep both separate smooths.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a aria-hidden="true" tabindex="-1"></a>with_interaction <span class="ot">&lt;-</span> <span class="fu">update</span>(additive, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">ti</span>(x, z))</span>
-<span id="cb64-2"><a aria-hidden="true" tabindex="-1"></a>joint_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(with_interaction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a aria-hidden="true" tabindex="-1"></a>with_interaction <span class="ot">&lt;-</span> <span class="fu">update</span>(additive, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">ti</span>(x, z))</span>
+<span id="cb65-2"><a aria-hidden="true" tabindex="-1"></a>joint_map <span class="ot">&lt;-</span> <span class="fu">residual_map</span>(with_interaction)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1688,15 +1741,15 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a aria-hidden="true" tabindex="-1"></a>crest <span class="ot">&lt;-</span> <span class="fu">gam</span>(crestlark <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
-<span id="cb65-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> larks, <span class="at">family =</span> binomial,</span>
-<span id="cb65-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a aria-hidden="true" tabindex="-1"></a>crest <span class="ot">&lt;-</span> <span class="fu">gam</span>(crestlark <span class="sc">~</span> <span class="fu">s</span>(e, n, <span class="at">k =</span> <span class="dv">100</span>),</span>
+<span id="cb66-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> larks, <span class="at">family =</span> binomial,</span>
+<span id="cb66-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">method =</span> <span class="st">"REML"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We model the log odds of presence as a smooth function of easting (<code>e</code>) and northing (<code>n</code>), both in kilometres.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a aria-hidden="true" tabindex="-1"></a>lark_dev <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
-<span id="cb66-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"deviance"</span></span>
-<span id="cb66-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a aria-hidden="true" tabindex="-1"></a>lark_dev <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
+<span id="cb67-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"deviance"</span></span>
+<span id="cb67-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div><div class="column" style="width:51%;">
 <div class="cell">
@@ -1720,9 +1773,9 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <p>Convert each draw to a standard normal quantile. Each square has its own fitted probability.</p>
 </div><div class="column" style="width:58%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a aria-hidden="true" tabindex="-1"></a>lark_q <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
-<span id="cb67-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
-<span id="cb67-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a aria-hidden="true" tabindex="-1"></a>lark_q <span class="ot">&lt;-</span> <span class="fu">residuals_linpred_plot</span>(</span>
+<span id="cb68-2"><a aria-hidden="true" tabindex="-1"></a>  crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
+<span id="cb68-3"><a aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure>
@@ -1739,10 +1792,10 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:43%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a aria-hidden="true" tabindex="-1"></a>lark_heat <span class="ot">&lt;-</span></span>
-<span id="cb68-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_linpred_plot</span>(</span>
-<span id="cb68-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
-<span id="cb68-4"><a aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a aria-hidden="true" tabindex="-1"></a>lark_heat <span class="ot">&lt;-</span></span>
+<span id="cb69-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_linpred_plot</span>(</span>
+<span id="cb69-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
+<span id="cb69-4"><a aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The same seed gives us the same residuals. The heatmap uses all 6,457 observations.</p>
 <p>Read each vertical strip separately. The colour shows where residuals concentrate at those fitted log odds.</p>
@@ -1765,14 +1818,14 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <div class="columns">
 <div class="column" style="width:49%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a aria-hidden="true" tabindex="-1"></a>lark_map <span class="ot">&lt;-</span> <span class="cf">function</span>(seed) {</span>
-<span id="cb69-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
-<span id="cb69-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> seed,</span>
-<span id="cb69-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
-<span id="cb69-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"e"</span>, <span class="st">"n"</span>)),</span>
-<span id="cb69-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">bins =</span> <span class="fu">c</span>(<span class="dv">14</span>, <span class="dv">28</span>), <span class="at">min_n =</span> <span class="dv">12</span></span>
-<span id="cb69-7"><a aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb69-8"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a aria-hidden="true" tabindex="-1"></a>lark_map <span class="ot">&lt;-</span> <span class="cf">function</span>(seed) {</span>
+<span id="cb70-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">scalable_residuals_covariate_plot</span>(</span>
+<span id="cb70-3"><a aria-hidden="true" tabindex="-1"></a>    crest, <span class="at">type =</span> <span class="st">"quantile"</span>, <span class="at">seed =</span> seed,</span>
+<span id="cb70-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">covariates =</span> <span class="fu">character</span>(),</span>
+<span id="cb70-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">pairs =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"e"</span>, <span class="st">"n"</span>)),</span>
+<span id="cb70-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">bins =</span> <span class="fu">c</span>(<span class="dv">14</span>, <span class="dv">28</span>), <span class="at">min_n =</span> <span class="dv">12</span></span>
+<span id="cb70-7"><a aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb70-8"><a aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We show cells with at least 12 surveyed squares. Red means the average residual is positive and blue means it is negative.</p>
 <p>Changing the seed from 42 to 99 reverses the sign of the mean in 75 of the 229 cells. Which patterns persist?</p>
@@ -1903,18 +1956,18 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <li>2 spurious covariates (<code>runif()</code> &amp; not shown)</li>
 </ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## an example of automatic model selection via null space penalization</span></span>
-<span id="cb70-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">200</span></span>
-<span id="cb70-3"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">n =</span> n, <span class="at">scale =</span> .<span class="dv">15</span>, <span class="at">dist =</span> <span class="st">"poisson"</span>, <span class="at">seed =</span> <span class="dv">3</span>) <span class="do">## simulate data</span></span>
-<span id="cb70-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">21</span>)</span>
-<span id="cb70-5"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">x4 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">x5 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>),</span>
-<span id="cb70-6"><a aria-hidden="true" tabindex="-1"></a>                      <span class="at">f4 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n), <span class="at">f5 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n))   <span class="do">## spurious</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## an example of automatic model selection via null space penalization</span></span>
+<span id="cb71-2"><a aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb71-3"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">data_sim</span>(<span class="st">"eg1"</span>, <span class="at">n =</span> n, <span class="at">scale =</span> .<span class="dv">15</span>, <span class="at">dist =</span> <span class="st">"poisson"</span>, <span class="at">seed =</span> <span class="dv">3</span>) <span class="do">## simulate data</span></span>
+<span id="cb71-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">21</span>)</span>
+<span id="cb71-5"><a aria-hidden="true" tabindex="-1"></a>dat <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">x4 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">x5 =</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">1</span>),</span>
+<span id="cb71-6"><a aria-hidden="true" tabindex="-1"></a>                      <span class="at">f4 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n), <span class="at">f5 =</span> <span class="fu">rep</span>(<span class="dv">0</span>, n))   <span class="do">## spurious</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb71-1"><a aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">s</span>(x3) <span class="sc">+</span></span>
-<span id="cb71-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(x4) <span class="sc">+</span> <span class="fu">s</span>(x5),</span>
-<span id="cb71-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> dat, <span class="at">family =</span> poisson, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
-<span id="cb71-4"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">select =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">gam</span>(y <span class="sc">~</span> <span class="fu">s</span>(x0) <span class="sc">+</span> <span class="fu">s</span>(x1) <span class="sc">+</span> <span class="fu">s</span>(x2) <span class="sc">+</span> <span class="fu">s</span>(x3) <span class="sc">+</span></span>
+<span id="cb72-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(x4) <span class="sc">+</span> <span class="fu">s</span>(x5),</span>
+<span id="cb72-3"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> dat, <span class="at">family =</span> poisson, <span class="at">method =</span> <span class="st">"REML"</span>,</span>
+<span id="cb72-4"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">select =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-96" class="slide level2">
@@ -1933,7 +1986,7 @@ s(x2)  3 2.913909 1.0446399    0.85</code></pre>
 <h2>Example</h2>
 <div class="smaller">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb72-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Family: poisson 
@@ -1968,7 +2021,7 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <section id="slide-98" class="slide level2">
 <h2>Example</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(b, <span class="at">scales =</span> <span class="st">"fixed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(b, <span class="at">scales =</span> <span class="st">"fixed"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -1988,12 +2041,12 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <p>We have 330 daily measurements of ozone concentration (<code>O3</code>). Does mean ozone rise by the same amount for each extra degree of air temperature (<code>temp</code>)?</p>
 <p>An inversion can trap pollutants near the ground. Both models account for the height (<code>ibh</code>) and temperature (<code>ibt</code>) at the base of the inversion.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a aria-hidden="true" tabindex="-1"></a>ozone_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"ozone.csv"</span>))</span>
-<span id="cb75-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb75-3"><a aria-hidden="true" tabindex="-1"></a>ozone_line <span class="ot">&lt;-</span> <span class="fu">gam</span>(O3 <span class="sc">~</span> temp <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt),</span>
-<span id="cb75-4"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">data =</span> ozone_data, <span class="at">method =</span> <span class="st">"ML"</span>)</span>
-<span id="cb75-5"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb75-6"><a aria-hidden="true" tabindex="-1"></a>ozone_smooth <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_line, . <span class="sc">~</span> <span class="fu">s</span>(temp) <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a aria-hidden="true" tabindex="-1"></a>ozone_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"ozone.csv"</span>))</span>
+<span id="cb76-2"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-3"><a aria-hidden="true" tabindex="-1"></a>ozone_line <span class="ot">&lt;-</span> <span class="fu">gam</span>(O3 <span class="sc">~</span> temp <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt),</span>
+<span id="cb76-4"><a aria-hidden="true" tabindex="-1"></a>                  <span class="at">data =</span> ozone_data, <span class="at">method =</span> <span class="st">"ML"</span>)</span>
+<span id="cb76-5"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb76-6"><a aria-hidden="true" tabindex="-1"></a>ozone_smooth <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_line, . <span class="sc">~</span> <span class="fu">s</span>(temp) <span class="sc">+</span> <span class="fu">s</span>(ibh) <span class="sc">+</span> <span class="fu">s</span>(ibt))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Both models assume a Gaussian response with constant variance. Only the second allows the slope to change with temperature.</p>
 </section>
@@ -2001,8 +2054,8 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Do the residuals vary with air temperature?</h2>
 <p>We want to see what the whole model missed. Partial residuals add the fitted effect of temperature back in, so we use Pearson residuals here.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a aria-hidden="true" tabindex="-1"></a>ozone_p1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_line, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span>
-<span id="cb76-2"><a aria-hidden="true" tabindex="-1"></a>ozone_p2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a aria-hidden="true" tabindex="-1"></a>ozone_p1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_line, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span>
+<span id="cb77-2"><a aria-hidden="true" tabindex="-1"></a>ozone_p2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2031,9 +2084,9 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Does the spread change on warmer days?</h2>
 <p>A Tweedie model allows the variance to increase with mean ozone. Keep all three smooths and use a log link to keep fitted means positive.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb77-1"><a aria-hidden="true" tabindex="-1"></a>ozone_tw <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_smooth, <span class="at">family =</span> <span class="fu">tw</span>(<span class="at">link =</span> <span class="st">"log"</span>))</span>
-<span id="cb77-2"><a aria-hidden="true" tabindex="-1"></a>ozone_q1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span>
-<span id="cb77-3"><a aria-hidden="true" tabindex="-1"></a>ozone_q2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a aria-hidden="true" tabindex="-1"></a>ozone_tw <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_smooth, <span class="at">family =</span> <span class="fu">tw</span>(<span class="at">link =</span> <span class="st">"log"</span>))</span>
+<span id="cb78-2"><a aria-hidden="true" tabindex="-1"></a>ozone_q1 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_smooth, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span>
+<span id="cb78-3"><a aria-hidden="true" tabindex="-1"></a>ozone_q2 <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="st">"temp"</span>, <span class="at">type =</span> <span class="st">"quantile"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2061,8 +2114,8 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Have we missed a weather variable?</h2>
 <p>We left humidity and the air pressure gradient (<code>dpg</code>) out of the Tweedie model. Supply the original data to check the residuals against both.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a aria-hidden="true" tabindex="-1"></a>ozone_weather <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="fu">c</span>(<span class="st">"humidity"</span>, <span class="st">"dpg"</span>),</span>
-<span id="cb78-2"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">data =</span> ozone_data, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a aria-hidden="true" tabindex="-1"></a>ozone_weather <span class="ot">&lt;-</span> <span class="fu">residuals_covariate_plot</span>(ozone_tw, <span class="fu">c</span>(<span class="st">"humidity"</span>, <span class="st">"dpg"</span>),</span>
+<span id="cb79-2"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">data =</span> ozone_data, <span class="at">type =</span> <span class="st">"pearson"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2090,13 +2143,13 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Which weather variables help explain ozone?</h2>
 <p>Fit the Tweedie model with <code>select = TRUE</code>. Then add smooths of humidity and the pressure gradient, which showed patterns in the residuals.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a aria-hidden="true" tabindex="-1"></a>ozone_select <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_tw, <span class="at">select =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb79-2"><a aria-hidden="true" tabindex="-1"></a>ozone_full <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_select, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">s</span>(humidity) <span class="sc">+</span> <span class="fu">s</span>(dpg))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a aria-hidden="true" tabindex="-1"></a>ozone_select <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_tw, <span class="at">select =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb80-2"><a aria-hidden="true" tabindex="-1"></a>ozone_full <span class="ot">&lt;-</span> <span class="fu">update</span>(ozone_select, . <span class="sc">~</span> . <span class="sc">+</span> <span class="fu">s</span>(humidity) <span class="sc">+</span> <span class="fu">s</span>(dpg))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="columns">
 <div class="column" style="width:48%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(ozone_select)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb81"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb81-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(ozone_select)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 2
   .smooth    .edf
@@ -2108,7 +2161,7 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 </div>
 </div><div class="column" style="width:48%;">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(ozone_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">edf</span>(ozone_full)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 5 × 2
   .smooth      .edf
@@ -2127,13 +2180,13 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Can we separate the effects of the two temperatures?</h2>
 <p><strong>Concurvity</strong> occurs when other terms in a GAM can reproduce part or all of a smooth. That makes it harder to estimate each contribution separately.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a aria-hidden="true" tabindex="-1"></a>ozone_pairs <span class="ot">&lt;-</span> <span class="fu">model_concurvity</span>(ozone_full, <span class="at">type =</span> <span class="st">"estimate"</span>, <span class="at">pairwise =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a aria-hidden="true" tabindex="-1"></a>ozone_pairs <span class="ot">&lt;-</span> <span class="fu">model_concurvity</span>(ozone_full, <span class="at">type =</span> <span class="st">"estimate"</span>, <span class="at">pairwise =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="columns">
 <div class="column" style="width:55%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb85"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb85-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(ozone_pairs, <span class="at">title =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
-<span id="cb85-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(ozone_pairs, <span class="at">title =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb86-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2191,14 +2244,14 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <h2>Galveston Bay</h2>
 <div class="small">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a aria-hidden="true" tabindex="-1"></a>galveston <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"galveston.csv"</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb86-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">datetime =</span> <span class="fu">as.POSIXct</span>(<span class="fu">paste</span>(DATE, TIME),</span>
-<span id="cb86-3"><a aria-hidden="true" tabindex="-1"></a>                                 <span class="at">format =</span> <span class="st">"%m/%d/%y %H:%M"</span>, <span class="at">tz =</span> <span class="st">"CST6CDT"</span>),</span>
-<span id="cb86-4"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">STATION_ID =</span> <span class="fu">factor</span>(STATION_ID),</span>
-<span id="cb86-5"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">DoY =</span> <span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%j"</span>)),</span>
-<span id="cb86-6"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">ToD =</span> <span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%H"</span>)) <span class="sc">+</span></span>
-<span id="cb86-7"><a aria-hidden="true" tabindex="-1"></a>               (<span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%M"</span>)) <span class="sc">/</span> <span class="dv">60</span>))</span>
-<span id="cb86-8"><a aria-hidden="true" tabindex="-1"></a>galveston</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb87"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb87-1"><a aria-hidden="true" tabindex="-1"></a>galveston <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"galveston.csv"</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb87-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">datetime =</span> <span class="fu">as.POSIXct</span>(<span class="fu">paste</span>(DATE, TIME),</span>
+<span id="cb87-3"><a aria-hidden="true" tabindex="-1"></a>                                 <span class="at">format =</span> <span class="st">"%m/%d/%y %H:%M"</span>, <span class="at">tz =</span> <span class="st">"CST6CDT"</span>),</span>
+<span id="cb87-4"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">STATION_ID =</span> <span class="fu">factor</span>(STATION_ID),</span>
+<span id="cb87-5"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">DoY =</span> <span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%j"</span>)),</span>
+<span id="cb87-6"><a aria-hidden="true" tabindex="-1"></a>           <span class="at">ToD =</span> <span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%H"</span>)) <span class="sc">+</span></span>
+<span id="cb87-7"><a aria-hidden="true" tabindex="-1"></a>               (<span class="fu">as.numeric</span>(<span class="fu">format</span>(datetime, <span class="at">format =</span> <span class="st">"%M"</span>)) <span class="sc">/</span> <span class="dv">60</span>))</span>
+<span id="cb87-8"><a aria-hidden="true" tabindex="-1"></a>galveston</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 15,276 × 13
    STATION_ID DATE     TIME   LATITUDE LONGITUDE  YEAR MONTH   DAY SEASON
@@ -2297,40 +2350,40 @@ R-sq.(adj) =  0.555   Deviance explained = 52.7%
 <section id="slide-106" class="slide level2">
 <h2>Galveston Bay — full model</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a aria-hidden="true" tabindex="-1"></a>knots <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">DoY =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">366.5</span>))</span>
-<span id="cb88-2"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">bam</span>(MEASUREMENT <span class="sc">~</span></span>
-<span id="cb88-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(ToD, <span class="at">k =</span> <span class="dv">10</span>) <span class="sc">+</span></span>
-<span id="cb88-4"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(DoY, <span class="at">k =</span> <span class="dv">12</span>, <span class="at">bs =</span> <span class="st">"cc"</span>) <span class="sc">+</span></span>
-<span id="cb88-5"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(YEAR, <span class="at">k =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
-<span id="cb88-6"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(LONGITUDE, LATITUDE, <span class="at">k =</span> <span class="dv">100</span>, <span class="at">bs =</span> <span class="st">"ds"</span>, <span class="at">m =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>)) <span class="sc">+</span></span>
-<span id="cb88-7"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(DoY, YEAR, <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"cc"</span>, <span class="st">"tp"</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>)) <span class="sc">+</span></span>
-<span id="cb88-8"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, ToD, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"tp"</span>),</span>
-<span id="cb88-9"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">10</span>)) <span class="sc">+</span></span>
-<span id="cb88-10"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, DoY, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"cc"</span>),</span>
-<span id="cb88-11"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">12</span>)) <span class="sc">+</span></span>
-<span id="cb88-12"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, YEAR, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"tp"</span>),</span>
-<span id="cb88-13"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">15</span>)),</span>
-<span id="cb88-14"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> galveston, <span class="at">method =</span> <span class="st">"fREML"</span>, <span class="at">knots =</span> knots,</span>
-<span id="cb88-15"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">nthreads =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">1</span>), <span class="at">discrete =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a aria-hidden="true" tabindex="-1"></a>knots <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">DoY =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">366.5</span>))</span>
+<span id="cb89-2"><a aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">bam</span>(MEASUREMENT <span class="sc">~</span></span>
+<span id="cb89-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(ToD, <span class="at">k =</span> <span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb89-4"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(DoY, <span class="at">k =</span> <span class="dv">12</span>, <span class="at">bs =</span> <span class="st">"cc"</span>) <span class="sc">+</span></span>
+<span id="cb89-5"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(YEAR, <span class="at">k =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
+<span id="cb89-6"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(LONGITUDE, LATITUDE, <span class="at">k =</span> <span class="dv">100</span>, <span class="at">bs =</span> <span class="st">"ds"</span>, <span class="at">m =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>)) <span class="sc">+</span></span>
+<span id="cb89-7"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(DoY, YEAR, <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"cc"</span>, <span class="st">"tp"</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>)) <span class="sc">+</span></span>
+<span id="cb89-8"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, ToD, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"tp"</span>),</span>
+<span id="cb89-9"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">10</span>)) <span class="sc">+</span></span>
+<span id="cb89-10"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, DoY, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"cc"</span>),</span>
+<span id="cb89-11"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">12</span>)) <span class="sc">+</span></span>
+<span id="cb89-12"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(LONGITUDE, LATITUDE, YEAR, <span class="at">d =</span> <span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">1</span>), <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"ds"</span>, <span class="st">"tp"</span>),</span>
+<span id="cb89-13"><a aria-hidden="true" tabindex="-1"></a>                <span class="at">m =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>), <span class="cn">NA</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">15</span>)),</span>
+<span id="cb89-14"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> galveston, <span class="at">method =</span> <span class="st">"fREML"</span>, <span class="at">knots =</span> knots,</span>
+<span id="cb89-15"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">nthreads =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">1</span>), <span class="at">discrete =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-107" class="slide level2">
 <h2>Galveston Bay — simpler model</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb89"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb89-1"><a aria-hidden="true" tabindex="-1"></a>m.sub <span class="ot">&lt;-</span> <span class="fu">bam</span>(MEASUREMENT <span class="sc">~</span></span>
-<span id="cb89-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(ToD, <span class="at">k =</span> <span class="dv">10</span>) <span class="sc">+</span></span>
-<span id="cb89-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(DoY, <span class="at">k =</span> <span class="dv">12</span>, <span class="at">bs =</span> <span class="st">"cc"</span>) <span class="sc">+</span></span>
-<span id="cb89-4"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(YEAR, <span class="at">k =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
-<span id="cb89-5"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(LONGITUDE, LATITUDE, <span class="at">k =</span> <span class="dv">100</span>, <span class="at">bs =</span> <span class="st">"ds"</span>, <span class="at">m =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>)) <span class="sc">+</span></span>
-<span id="cb89-6"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(DoY, YEAR, <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"cc"</span>, <span class="st">"tp"</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>)),</span>
-<span id="cb89-7"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> galveston, <span class="at">method =</span> <span class="st">"fREML"</span>, <span class="at">knots =</span> knots,</span>
-<span id="cb89-8"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">nthreads =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">1</span>), <span class="at">discrete =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a aria-hidden="true" tabindex="-1"></a>m.sub <span class="ot">&lt;-</span> <span class="fu">bam</span>(MEASUREMENT <span class="sc">~</span></span>
+<span id="cb90-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(ToD, <span class="at">k =</span> <span class="dv">10</span>) <span class="sc">+</span></span>
+<span id="cb90-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(DoY, <span class="at">k =</span> <span class="dv">12</span>, <span class="at">bs =</span> <span class="st">"cc"</span>) <span class="sc">+</span></span>
+<span id="cb90-4"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(YEAR, <span class="at">k =</span> <span class="dv">30</span>) <span class="sc">+</span></span>
+<span id="cb90-5"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">s</span>(LONGITUDE, LATITUDE, <span class="at">k =</span> <span class="dv">100</span>, <span class="at">bs =</span> <span class="st">"ds"</span>, <span class="at">m =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>)) <span class="sc">+</span></span>
+<span id="cb90-6"><a aria-hidden="true" tabindex="-1"></a>             <span class="fu">ti</span>(DoY, YEAR, <span class="at">bs =</span> <span class="fu">c</span>(<span class="st">"cc"</span>, <span class="st">"tp"</span>), <span class="at">k =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">15</span>)),</span>
+<span id="cb90-7"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">data =</span> galveston, <span class="at">method =</span> <span class="st">"fREML"</span>, <span class="at">knots =</span> knots,</span>
+<span id="cb90-8"><a aria-hidden="true" tabindex="-1"></a>         <span class="at">nthreads =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">1</span>), <span class="at">discrete =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-108" class="slide level2">
 <h2>Galveston Bay — simpler model?</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">AIC</span>(m, m.sub)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb91"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb91-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">AIC</span>(m, m.sub)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>            df      AIC
 m     484.8325 58547.15
@@ -2342,7 +2395,7 @@ m.sub 238.2766 59193.50</code></pre>
 <h2>Galveston Bay — simpler model?</h2>
 <div class="smaller">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb92"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(m, m.sub, <span class="at">test =</span> <span class="st">"F"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb93"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb93-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(m, m.sub, <span class="at">test =</span> <span class="st">"F"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Analysis of Deviance Table
 
@@ -2371,7 +2424,7 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <h2>Galveston Bay — full model summary</h2>
 <div class="small">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(m)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Family: gaussian 
@@ -2416,7 +2469,7 @@ fREML =  29800  Scale est. = 2.6192    n = 15276</code></pre>
 <section id="slide-111" class="slide level2">
 <h2>Galveston Bay — full model plot</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb96"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb96-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(m, <span class="at">pages =</span> <span class="dv">1</span>, <span class="at">scheme =</span> <span class="dv">2</span>, <span class="at">shade =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(m, <span class="at">pages =</span> <span class="dv">1</span>, <span class="at">scheme =</span> <span class="dv">2</span>, <span class="at">shade =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2429,8 +2482,8 @@ fREML =  29800  Scale est. = 2.6192    n = 15276</code></pre>
 <section id="slide-112" class="slide level2">
 <h2>Galveston Bay — full model plot</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb97"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb97-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>, <span class="at">n =</span> <span class="dv">50</span>) <span class="sc">+</span>  <span class="fu">plot_layout</span>(<span class="at">widths =</span> <span class="dv">1</span>) <span class="sc">&amp;</span></span>
-<span id="cb97-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text.x =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">8</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">draw</span>(m, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">rug =</span> <span class="cn">FALSE</span>, <span class="at">n =</span> <span class="dv">50</span>) <span class="sc">+</span>  <span class="fu">plot_layout</span>(<span class="at">widths =</span> <span class="dv">1</span>) <span class="sc">&amp;</span></span>
+<span id="cb98-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text.x =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">8</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
@@ -2443,30 +2496,30 @@ fREML =  29800  Scale est. = 2.6192    n = 15276</code></pre>
 <section id="slide-113" class="slide level2">
 <h2>Galveston Bay — predict</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a aria-hidden="true" tabindex="-1"></a>pdata <span class="ot">&lt;-</span> <span class="fu">data_slice</span>(m, <span class="at">ToD =</span> <span class="dv">12</span>, <span class="at">DoY =</span> <span class="dv">180</span>,</span>
-<span id="cb98-2"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">YEAR =</span> <span class="fu">evenly</span>(YEAR, <span class="at">by =</span> <span class="dv">1</span>),</span>
-<span id="cb98-3"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">LONGITUDE =</span> <span class="fu">evenly</span>(LONGITUDE, <span class="at">n =</span> <span class="dv">50</span>),</span>
-<span id="cb98-4"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">LATITUDE  =</span> <span class="fu">evenly</span>(LATITUDE, <span class="at">n =</span> <span class="dv">50</span>))</span>
-<span id="cb98-5"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m, <span class="at">data =</span> pdata)</span>
-<span id="cb98-6"><a aria-hidden="true" tabindex="-1"></a><span class="co"># set fitted values to NA for grid points that are too far from the data</span></span>
-<span id="cb98-7"><a aria-hidden="true" tabindex="-1"></a>ind <span class="ot">&lt;-</span> <span class="fu">too_far</span>(pdata<span class="sc">$</span>LONGITUDE, pdata<span class="sc">$</span>LATITUDE,</span>
-<span id="cb98-8"><a aria-hidden="true" tabindex="-1"></a>               galveston<span class="sc">$</span>LONGITUDE, galveston<span class="sc">$</span>LATITUDE, <span class="at">dist =</span> <span class="fl">0.1</span>)</span>
-<span id="cb98-9"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> fv <span class="sc">|&gt;</span></span>
-<span id="cb98-10"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">.fitted =</span> <span class="fu">if_else</span>(ind, <span class="cn">NA_real_</span>, .fitted))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a aria-hidden="true" tabindex="-1"></a>pdata <span class="ot">&lt;-</span> <span class="fu">data_slice</span>(m, <span class="at">ToD =</span> <span class="dv">12</span>, <span class="at">DoY =</span> <span class="dv">180</span>,</span>
+<span id="cb99-2"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">YEAR =</span> <span class="fu">evenly</span>(YEAR, <span class="at">by =</span> <span class="dv">1</span>),</span>
+<span id="cb99-3"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">LONGITUDE =</span> <span class="fu">evenly</span>(LONGITUDE, <span class="at">n =</span> <span class="dv">50</span>),</span>
+<span id="cb99-4"><a aria-hidden="true" tabindex="-1"></a>                    <span class="at">LATITUDE  =</span> <span class="fu">evenly</span>(LATITUDE, <span class="at">n =</span> <span class="dv">50</span>))</span>
+<span id="cb99-5"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m, <span class="at">data =</span> pdata)</span>
+<span id="cb99-6"><a aria-hidden="true" tabindex="-1"></a><span class="co"># set fitted values to NA for grid points that are too far from the data</span></span>
+<span id="cb99-7"><a aria-hidden="true" tabindex="-1"></a>ind <span class="ot">&lt;-</span> <span class="fu">too_far</span>(pdata<span class="sc">$</span>LONGITUDE, pdata<span class="sc">$</span>LATITUDE,</span>
+<span id="cb99-8"><a aria-hidden="true" tabindex="-1"></a>               galveston<span class="sc">$</span>LONGITUDE, galveston<span class="sc">$</span>LATITUDE, <span class="at">dist =</span> <span class="fl">0.1</span>)</span>
+<span id="cb99-9"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> fv <span class="sc">|&gt;</span></span>
+<span id="cb99-10"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">.fitted =</span> <span class="fu">if_else</span>(ind, <span class="cn">NA_real_</span>, .fitted))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-114" class="slide level2">
 <h2>Galveston Bay — plot</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb99"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb99-1"><a aria-hidden="true" tabindex="-1"></a>plt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(fv, <span class="fu">aes</span>(<span class="at">x =</span> LONGITUDE, <span class="at">y =</span> LATITUDE)) <span class="sc">+</span></span>
-<span id="cb99-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> .fitted)) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> YEAR, <span class="at">ncol =</span> <span class="dv">12</span>) <span class="sc">+</span></span>
-<span id="cb99-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="fu">expression</span>(degree<span class="sc">*</span>C), <span class="at">option =</span> <span class="st">"plasma"</span>,</span>
-<span id="cb99-4"><a aria-hidden="true" tabindex="-1"></a>      <span class="at">na.value =</span> <span class="st">"transparent"</span>) <span class="sc">+</span></span>
-<span id="cb99-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_quickmap</span>() <span class="sc">+</span></span>
-<span id="cb99-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">2</span>,</span>
-<span id="cb99-7"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">check.overlap =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
-<span id="cb99-8"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span>
-<span id="cb99-9"><a aria-hidden="true" tabindex="-1"></a>plt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a aria-hidden="true" tabindex="-1"></a>plt <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(fv, <span class="fu">aes</span>(<span class="at">x =</span> LONGITUDE, <span class="at">y =</span> LATITUDE)) <span class="sc">+</span></span>
+<span id="cb100-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_raster</span>(<span class="fu">aes</span>(<span class="at">fill =</span> .fitted)) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> YEAR, <span class="at">ncol =</span> <span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb100-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="fu">expression</span>(degree<span class="sc">*</span>C), <span class="at">option =</span> <span class="st">"plasma"</span>,</span>
+<span id="cb100-4"><a aria-hidden="true" tabindex="-1"></a>      <span class="at">na.value =</span> <span class="st">"transparent"</span>) <span class="sc">+</span></span>
+<span id="cb100-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">coord_quickmap</span>() <span class="sc">+</span></span>
+<span id="cb100-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_x_continuous</span>(<span class="at">guide =</span> <span class="fu">guide_axis</span>(<span class="at">n.dodge =</span> <span class="dv">2</span>,</span>
+<span id="cb100-7"><a aria-hidden="true" tabindex="-1"></a>                                          <span class="at">check.overlap =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
+<span id="cb100-8"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span>
+<span id="cb100-9"><a aria-hidden="true" tabindex="-1"></a>plt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-115" class="slide level2">
@@ -2490,16 +2543,16 @@ fREML =  29800  Scale est. = 2.6192    n = 15276</code></pre>
 <section id="slide-117" class="slide level2">
 <h2>Galveston Bay — plot trends</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a aria-hidden="true" tabindex="-1"></a>ds <span class="ot">&lt;-</span> <span class="fu">data_slice</span>(m, <span class="at">ToD =</span> <span class="dv">12</span>, <span class="at">DoY =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>),</span>
-<span id="cb100-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">YEAR =</span> <span class="fu">evenly</span>(YEAR, <span class="at">n =</span> <span class="dv">250</span>),</span>
-<span id="cb100-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">LONGITUDE =</span> <span class="sc">-</span><span class="fl">94.8751</span>, <span class="at">LATITUDE  =</span> <span class="fl">29.50866</span>)</span>
-<span id="cb100-4"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m, <span class="at">data =</span> ds, <span class="at">scale =</span> <span class="st">"response"</span>)</span>
-<span id="cb100-5"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb100-6"><a aria-hidden="true" tabindex="-1"></a>plt2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(fv, <span class="fu">aes</span>(<span class="at">x =</span> YEAR, <span class="at">y =</span> .fitted, <span class="at">group =</span> <span class="fu">factor</span>(DoY))) <span class="sc">+</span></span>
-<span id="cb100-7"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> .lower_ci, <span class="at">ymax =</span> .upper_ci), <span class="at">fill =</span> <span class="st">"black"</span>, <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
-<span id="cb100-8"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> DoY, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
-<span id="cb100-9"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="fu">expression</span>(Temperature <span class="sc">~</span> (degree <span class="sc">*</span> C)))</span>
-<span id="cb100-10"><a aria-hidden="true" tabindex="-1"></a>plt2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb101"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a aria-hidden="true" tabindex="-1"></a>ds <span class="ot">&lt;-</span> <span class="fu">data_slice</span>(m, <span class="at">ToD =</span> <span class="dv">12</span>, <span class="at">DoY =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">90</span>, <span class="dv">180</span>, <span class="dv">270</span>),</span>
+<span id="cb101-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">YEAR =</span> <span class="fu">evenly</span>(YEAR, <span class="at">n =</span> <span class="dv">250</span>),</span>
+<span id="cb101-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">LONGITUDE =</span> <span class="sc">-</span><span class="fl">94.8751</span>, <span class="at">LATITUDE  =</span> <span class="fl">29.50866</span>)</span>
+<span id="cb101-4"><a aria-hidden="true" tabindex="-1"></a>fv <span class="ot">&lt;-</span> <span class="fu">fitted_values</span>(m, <span class="at">data =</span> ds, <span class="at">scale =</span> <span class="st">"response"</span>)</span>
+<span id="cb101-5"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb101-6"><a aria-hidden="true" tabindex="-1"></a>plt2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(fv, <span class="fu">aes</span>(<span class="at">x =</span> YEAR, <span class="at">y =</span> .fitted, <span class="at">group =</span> <span class="fu">factor</span>(DoY))) <span class="sc">+</span></span>
+<span id="cb101-7"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> .lower_ci, <span class="at">ymax =</span> .upper_ci), <span class="at">fill =</span> <span class="st">"black"</span>, <span class="at">alpha =</span> <span class="fl">0.2</span>) <span class="sc">+</span></span>
+<span id="cb101-8"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span> DoY, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span></span>
+<span id="cb101-9"><a aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="fu">expression</span>(Temperature <span class="sc">~</span> (degree <span class="sc">*</span> C)))</span>
+<span id="cb101-10"><a aria-hidden="true" tabindex="-1"></a>plt2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="slide-118" class="slide level2">
