@@ -2146,7 +2146,7 @@ The smooth of inversion temperature, `s(ibt)`, has almost zero effective degrees
 
 ## Can we separate the effects of the two temperatures? {#ozone-concurvity}
 
-**Concurvity** occurs when other terms in a GAM can reproduce part or all of a smooth. That makes it harder to estimate each contribution separately.
+**Concurvity** occurs when one or more other terms in a GAM can reproduce part of a smooth at the observed covariate values. In Los Angeles, days with warmer air also tend to have warmer inversions.
 
 ```{r ozone-concurvity}
 ozone_pairs <- model_concurvity(ozone_full, type = "estimate", pairwise = TRUE)
@@ -2160,9 +2160,9 @@ draw(ozone_pairs, title = NULL) +
 ```
 :::
 ::: {.column width="42%"}
-Each term matches itself on the diagonal. Elsewhere, values near 1 indicate more overlap.
+Each term matches itself on the diagonal. For other pairs, 0 means no overlap and values near 1 mean strong overlap.
 
-The two temperature smooths overlap substantially (about 0.69). Our conclusions about each temperature can depend on the other terms in the model.
+The two temperature smooths overlap (about 0.69). When either smooth can describe the same pattern, it is harder to tell how much of that pattern to attribute to each temperature.
 :::
 ::::
 
@@ -2170,6 +2170,33 @@ The two temperature smooths overlap substantially (about 0.69). Our conclusions 
 The horizontal and vertical axes list the model terms. The label `para` refers to the intercept here. Values compare the spaces of possible functions for the two smooths at the observed covariate values. The estimates can differ when we swap the terms. They do not measure the proportion of variation in ozone explained.
 
 The change in effective degrees of freedom illustrates how term selection depends on the other terms in the model. The pairwise plot alone cannot explain why a particular term changed.
+:::
+
+---
+
+## Three ways to measure concurvity {#ozone-concurvity-measures}
+
+How much of a smooth of inversion temperature, `s(ibt)`, can a smooth of air temperature, `s(temp)`, reproduce over the 330 observed days?
+
+```{r ozone-temperature-concurvity, include=FALSE}
+ozone_concurvity <- concurvity(ozone_full, full = FALSE)
+temp_overlap <- map_dbl(ozone_concurvity, function(m) m["s(temp)", "s(ibt)"])
+```
+
+| Measure | Value | How to read it |
+|:-------------|--------:|:-------------------------------------------------------------|
+| `worst` | `r round(temp_overlap["worst"], 2)` | The largest possible overlap. Choose the shape for `s(ibt)` that `s(temp)` can match most closely. |
+| `observed` | `r round(temp_overlap["observed"], 2)` | Use the **fitted curve** for `s(ibt)`. A smooth of air temperature can reproduce about three quarters of its sum of squares. |
+| `estimate` | `r round(temp_overlap["estimate"], 2)` | Use the **whole basis** for `s(ibt)`. The heatmap shows the fraction of its total sum of squares that `s(temp)` can reproduce. |
+
+Even when the bases overlap substantially, `observed` can be low if the fitted curve barely uses the shapes they share.
+
+::: {.notes}
+In the preceding heatmap, locate `s(temp)` on the horizontal axis and `s(ibt)` on the vertical axis. The question is directional. Swapping the terms can change `observed` and `estimate`.
+
+Let $B$ be the model matrix for `s(ibt)` and $P$ the projection onto the space spanned by `s(temp)`. For the fitted contribution $f = B\hat\beta$, `observed` is $\lVert Pf\rVert^2 / \lVert f\rVert^2$. Both sums of squares are over days, on the log-mean scale. The `worst` measure maximises this fraction over all nonzero curves in the basis.
+
+For `estimate`, project each column of $B$ in turn and sum the squared lengths of the projected columns. Divide by the sum of the squared lengths of the original columns. This is the squared Frobenius-norm ratio $\lVert PB\rVert_F^2 / \lVert B\rVert_F^2$. [mgcv documentation on concurvity](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/concurvity.html)
 :::
 
 ---
