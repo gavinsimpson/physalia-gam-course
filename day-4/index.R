@@ -32,112 +32,97 @@ theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 
 
 
-## ----echo = FALSE, out.width = "90%"------------------------------------------
+## ----ozone-inference-model, include=FALSE-------------------------------------
+ozone_data <- read_csv(here("data", "ozone.csv"), show_col_types = FALSE)
+ozone_tw <- gam(O3 ~ s(temp) + s(ibh) + s(ibt), family = tw(link = "log"),
+                data = ozone_data, method = "ML")
+temp_grid <- data_slice(ozone_tw, temp = seq(min(ozone_data$temp), max(ozone_data$temp)))
+ozone_pointwise <- confint(ozone_tw, parm = "s(temp)", data = temp_grid,
+                           type = "confidence", overall_uncertainty = TRUE)
+at_70 <- filter(ozone_pointwise, temp == 70)
+
+
+## ----ozone-pointwise-band, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.8----
+#| fig-alt: "The fitted air temperature smooth with its pointwise band. A pink vertical segment marks the interval at 70 degrees Fahrenheit."
+ozone_band <- ggplot(ozone_pointwise, aes(temp, .estimate)) +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), fill = "grey80") +
+  geom_hline(yintercept = 0, colour = "grey55") +
+  geom_line() +
+  labs(x = "Air temperature (°F)", y = "Contribution to log mean ozone")
+ozone_band +
+  geom_linerange(data = at_70, aes(ymin = .lower_ci, ymax = .upper_ci),
+                 colour = "#e83e8c", linewidth = 1.4) +
+  geom_point(data = at_70, colour = "#e83e8c", size = 2.5)
+
+
+## ----coverage-across-temperatures, include=FALSE------------------------------
+coverage_design <- tibble(temp = seq(40, 80, by = 0.5))
+true_effect <- with(coverage_design, exp(-0.5 * ((temp - 60) / 6)^2))
+true_effect <- true_effect - mean(true_effect)
+true_mean <- 2 + true_effect
+set.seed(2026)
+covered <- replicate(1000, {
+  sim_data <- mutate(coverage_design, y = true_mean + rnorm(n(), sd = 0.25))
+  sim_fit <- gam(y ~ s(temp), data = sim_data, method = "REML")
+  interval <- confint(sim_fit, parm = "s(temp)", data = coverage_design,
+                      level = 0.95, overall_uncertainty = TRUE, shift = TRUE)
+  interval$.lower_ci <= true_mean & true_mean <= interval$.upper_ci
+})
+coverage_by_temp <- mutate(coverage_design, coverage = rowMeans(covered))
+
+
+## ----plot-coverage-across-temperatures, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.4----
+#| fig-alt: "In 1,000 simulated datasets, coverage falls below the 95% target around 60 degrees Fahrenheit and exceeds it in other parts of the temperature range."
+ggplot(coverage_by_temp, aes(temp, coverage)) +
+  geom_hline(yintercept = 0.95, colour = "grey45", linetype = "dotted") +
+  geom_line(colour = "#025196") +
+  scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+  labs(x = "Temperature (°F)", y = "Coverage across 1,000 refits")
+
+
+## ----ozone-simultaneous-limits, cache=FALSE-----------------------------------
+library("gratia")
+set.seed(42)
+ozone_simultaneous <- confint(ozone_tw, parm = "s(temp)", data = temp_grid,
+    type = "simultaneous", level = 0.95, nsim = 10000, overall_uncertainty = TRUE)
+
+
+## ----ozone-simultaneous-band, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.8----
+#| fig-alt: "Blue simultaneous limits surround the narrower grey pointwise ribbon over the full range of air temperatures."
+ozone_band +
+  geom_line(data = ozone_simultaneous, aes(y = .lower_ci), colour = "#025196") +
+  geom_line(data = ozone_simultaneous, aes(y = .upper_ci), colour = "#025196")
+
+
+## ----ozone-posterior-band-crossings, cache=FALSE------------------------------
+ozone_curves <- add_fitted_samples(temp_grid, ozone_tw, n_draws = 100, seed = 2026,
+    scale = "linear_predictor", exclude = c("s(ibh)", "s(ibt)")) |>
+  mutate(.value = .fitted - coef(ozone_tw)[["(Intercept)"]]) |>
+  left_join(select(ozone_simultaneous, temp, .lower_ci, .upper_ci), by = "temp") |>
+  mutate(outside = any(.value < .lower_ci | .value > .upper_ci), .by = .draw)
+
+
+## ----plot-ozone-band-crossings, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.2----
 #| fig-align: center
-knitr::include_graphics("resources/miller-bayesian-gam-interpretation-fig.svg")
+#| fig-alt: "One hundred posterior temperature smooths with blue simultaneous limits. A whole curve is pink if it crosses a limit anywhere and grey if it stays inside."
+n_outside <- n_distinct(ozone_curves$.draw[ozone_curves$outside])
+ggplot(ozone_curves, aes(temp, .value, group = .draw)) +
+  geom_line(data = filter(ozone_curves, !outside), colour = "grey65", alpha = 0.45) +
+  geom_line(data = filter(ozone_curves, outside), colour = "#e83e8c", linewidth = 0.8) +
+  geom_line(data = ozone_simultaneous, aes(temp, .lower_ci),
+            inherit.aes = FALSE, colour = "#025196", linewidth = 0.85) +
+  geom_line(data = ozone_simultaneous, aes(temp, .upper_ci),
+            inherit.aes = FALSE, colour = "#025196", linewidth = 0.85) +
+  labs(x = "Air temperature (°F)", y = "Log-scale effect")
 
 
-## ----setup-confint-example, fig = TRUE, fig.width = 11, fig.height = 5.5, results = "hide", echo = FALSE----
-#| fig-align: center
-library("mgcv")
-set.seed(0)
-## fake some data...
-f1 <- function(x) {exp(2 * x)}
-f2 <- function(x) {
-  0.2*x^11*(10*(1-x))^6+10*(10*x)^3*(1-x)^10
-}
-f3 <- function(x) {x*0}
-
-n<-200
-sig2 <- 12
-x0 <- rep(1:4,50)
-x1 <- runif(n, 0, 1)
-x2 <- runif(n, 0, 1)
-x3 <- runif(n, 0, 1)
-e <- rnorm(n, 0, sqrt(sig2))
-y <- 2*x0 + f1(x1) + f2(x2) + f3(x3) + e
-x0 <- factor(x0)
-
-## fit and plot...
-b <- gam(y ~ x0 + s(x1) + s(x2) + s(x3))
-
-op <- par(mar = c(4,4,1,1) + 0.1)
-layout(matrix(1:9, ncol = 3, byrow = TRUE))
-curve(f1)
-curve(f2)
-curve(f3)
-plot(b, shade = TRUE)
-plot(b, shade = TRUE, seWithMean = TRUE) ## better coverage intervals
-layout(1)
-par(op)
+## ----ozone-summary-smooth-test------------------------------------------------
+summary(ozone_tw)$s.table["s(ibt)", , drop = FALSE]
 
 
-## ----draw-coverage-bands-closup, echo = FALSE---------------------------------
-#| fig-align: center
-f1_fun <- function(x) {
-  y <- f1(x)
-  y - mean(y)
-}
-p1 <- draw(b, select = c("s(x1)"), overall_uncertainty = FALSE) +
-  labs(title = "s(x1): without uncertainty in constant") +
-  geom_function(fun = f1_fun, colour = "red")
-p2 <- draw(b, select = c("s(x1)")) +
-  labs(title = "s(x1): with uncertainty in constant") +
-  geom_function(fun = f1_fun, colour = "red")
-
-p1 + p2 + plot_layout(ncol = 2)
-
-
-## ----draw-coverage-bands-closup-x3, echo = FALSE------------------------------
-#| fig-align: center
-f3_fun <- function(x) {
-  y <- f3(x)
-  y - mean(y)
-}
-p1 <- draw(b, select = c("s(x3)"), overall_uncertainty = FALSE) +
-  labs(title = "s(x3): without uncertainty in constant") +
-  geom_function(fun = f3_fun, colour = "red")
-p2 <- draw(b, select = c("s(x3)")) +
-  labs(title = "s(x3): with uncertainty in constant") +
-  geom_function(fun = f3_fun, colour = "red")
-
-p1 + p2 + plot_layout(ncol = 2)
-
-
-## ----aic-models-setup, echo = FALSE-------------------------------------------
-n <- 200
-dat <- data_sim("eg1", n = n, scale = .15, dist = "poisson", seed = 3)
-set.seed(22)
-dat <- dat |> mutate(x4 = runif(n, 0, 1), x5 = runif(n, 0, 1),
-                     f4 = rep(0, n), f5 = rep(0, n))   ## spurious
-
-
-## ----shrinkage-example-summary, results = "hide"------------------------------
-m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) +
-           s(x4) + s(x5),
-         data = dat,
-         method = "REML")
-
-summary(m) # ==>
-
-
-
-
-## ----aic-models, dependson="aic-models-setup"---------------------------------
-b0 <- gam(y ~ s(x0) + s(x1) + s(x2),
-          data = dat, family = poisson, method = "REML")
-b1 <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) + s(x4) + s(x5),
-          data = dat, family = poisson, method = "REML", select = TRUE)
-b2 <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) + s(x4) + s(x5),
-          data = dat, family = poisson, method = "REML")
-
-
-## ----aic-example, echo = TRUE, dependson = -1---------------------------------
-AIC(b0, b1, b2)
-
-
-## ----aic-chisq, echo = TRUE---------------------------------------------------
-pchisq(2, 1, lower.tail = FALSE)
+## ----ozone-temperature-aic----------------------------------------------------
+ozone_linear <- update(ozone_tw, . ~ temp + s(ibh) + s(ibt))
+AIC(ozone_linear, ozone_tw)
 
 
 ## ----ranefs-------------------------------------------------------------------
@@ -179,67 +164,46 @@ draw(pm)
 knitr::include_graphics("resources/lawton-et-al-hgam-locust-paper-fig.svg")
 
 
-## ----setup-rat-hormone-example, echo = FALSE----------------------------------
-rats_url <- here::here("data", "rats.txt")
-rats <- read_table(rats_url, col_types = "dddddddddddd-")
-# ignore the warning - it"s due to trailing white space at the ends of each
-#   row in the file
-
-rats <- rats |>
-    mutate(treatment = fct_recode(factor(group, levels = c(1, 2, 3)),
-                                  Low = "1",
-                                  High = "2",
-                                  Control = "3"),
-           treatment = fct_relevel(treatment, c("Control", "Low", "High")),
-           subject = factor(subject))
-
-plt_labs <- labs(y = "Head height (distance in pixels)",
-                 x = "Age in days",
-                 colour = "Treatment")
-
-rat_plt <- ggplot(rats, aes(x = time, y = response,
-                            group = subject, colour = treatment)) +
-    geom_line() +
-    facet_wrap(~ treatment, ncol = 3) +
-    plt_labs
-
-
-## ----plot-rat-data, echo = FALSE----------------------------------------------
+## ----rat-growth-observations, echo=FALSE, cache=FALSE, fig.width=10, fig.height=4.2----
 #| fig-align: center
-rat_plt
-
-
-## ----obs-per-rat, echo = FALSE------------------------------------------------
-rats |>
-  na.omit() |>
-  count(subject) |>
-  count(n, name = "n_rats")
-
-
-## ----rat-diagnostic-fit-------------------------------------------------------
-rat_data <- rats |>
+#| fig-alt: "Three treatment panels show repeated head heights for individual rats. Head height generally increases with age. Rats differ within each group, and some have shorter follow-up."
+rats <- read_table(here("data", "rats.txt"), col_types = "dddddddddddd-") |>
   filter(!is.na(response)) |>
-  arrange(subject, time)
+  mutate(subject = factor(subject),
+         treatment = factor(group, levels = c(3, 1, 2),
+                            labels = c("Control", "Low dose", "High dose")))
 
-rat_fit <- nlme::lme(response ~ treatment:transf_time,
-                     random = list(subject = nlme::pdDiag(~ transf_time)),
-                     data = rat_data, method = "REML")
+rat_panel <- ggplot(rats, aes(x = time)) +
+  facet_wrap(vars(treatment), nrow = 1) +
+  scale_x_continuous(breaks = c(50, 70, 90, 110)) +
+  coord_cartesian(ylim = range(rats$response)) +
+  labs(x = "Age (days)", y = "Head height (pixels)")
+
+rat_panel +
+  geom_line(aes(y = response, group = subject), colour = "grey55") +
+  geom_point(aes(y = response), colour = "grey30", size = 1)
 
 
-## ----rat-conditional, fig.width=12, fig.height=3.7, out.width="81%"-----------
+## ----rat-growth-hgam-fit------------------------------------------------------
+m6_hgam <- gam(response ~ s(time, k = 7) + s(time, treatment, bs = "fs", k = 7) +
+                 s(time, subject, bs = "fs", k = 4), data = rats, method = "REML")
+
+
+## ----rat-growth-hgam-curves, echo=FALSE, cache=FALSE, fig.width=10, fig.height=4.0----
 #| fig-align: center
-residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
-  data = rat_data, type = "response", conditioning = "conditional", smooth = FALSE) +
-  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
-  coord_cartesian(ylim = c(-6.5, 6.5))
+#| fig-alt: "In each treatment panel the thick blue line is the shared growth curve. Thin grey fitted curves show individual rats over the ages at which each rat was followed."
+rat_grid <- rats |>
+  reframe(time = seq(min(time), max(time), by = 1), .by = c(treatment, subject))
+rat_grid$individual <- predict(m6_hgam, newdata = rat_grid, type = "response")
+rat_grid$shared <- predict(m6_hgam, newdata = rat_grid, type = "response",
+                           exclude = "s(time,subject)")
+treatment_curves <- distinct(rat_grid, treatment, time, shared)
 
-
-## ----rat-marginal, fig.width=12, fig.height=3.7, out.width="81%"--------------
-#| fig-align: center
-residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
-  data = rat_data, type = "response", conditioning = "marginal", smooth = FALSE) +
-  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
-  coord_cartesian(ylim = c(-6.5, 6.5))
+rat_panel +
+  geom_line(data = rat_grid, aes(y = individual, group = subject), colour = "grey60") +
+  geom_point(data = filter(rat_grid, n() == 1, .by = subject),
+             aes(y = individual), colour = "grey40", size = 1.5) +
+  geom_line(data = treatment_curves, aes(y = shared), colour = "#025196", linewidth = 1.2)
 
 
 ## ----load-shrimp--------------------------------------------------------------
@@ -713,13 +677,15 @@ nlme::intervals(m_ar1$lme, which = "var-cov")$corStruct
 #   repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
 
 
-## ----ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE---------------
+## ----ncv-sim-fold-roles, fig.width=11.7, fig.height=3.1, cache=FALSE----------
 #| fig-align: center
 library("naboer")
 
 sim_folds <- neighbourhoods(df, index = time, within = "key",
   temporal = temporal_window(time_span(5, "observations")))
 autoplot(sim_folds, folds = 50) +
+  scale_colour_manual(values = c(analysis = "#737373", omitted = "#E83E8C",
+                                 assessment = "#0072B2"), drop = FALSE) +
   theme_minimal(base_size = 16) + theme(legend.position = "none")
 
 
@@ -774,7 +740,7 @@ soil_folds <- neighbourhoods(soil, index = date,
 july <- match(as.Date("2019-07-02"), soil$date)
 
 
-## ----ncv-soil-window, echo=FALSE, fig.width=11.7, fig.height=3.8--------------
+## ----ncv-soil-fold-roles, echo=FALSE, fig.width=11.7, fig.height=3.8----------
 #| fig-align: center
 omit <- omission_indices(soil_folds, july)[[1]]
 target <- assessment_indices(soil_folds, july)[[1]]
@@ -785,7 +751,7 @@ soil_window$role[target] <- "Score"
 ggplot(soil_window, aes(date, vwc)) +
   geom_line(colour = "grey75") +
   geom_point(aes(colour = role, shape = role), size = 3) +
-  scale_colour_manual(values = c(Fit = "grey40", Omit = "#D88300", Score = "#0072B2")) +
+  scale_colour_manual(values = c(Fit = "grey40", Omit = "#E83E8C", Score = "#0072B2")) +
   scale_shape_manual(values = c(Fit = 16, Omit = 17, Score = 15)) +
   scale_x_date(breaks = soil$date[july] + (-3:3) * 10, date_labels = "%d %b") +
   coord_cartesian(xlim = soil$date[july] + c(-35, 35)) +
@@ -799,7 +765,7 @@ soil_ncv <- gam(vwc ~ s(day, k = 20), data = soil,
   method = "NCV", nei = as_nei(soil_folds), na.action = na.fail)
 
 
-## ----ncv-soil-trends, echo=FALSE, fig.width=11.7, fig.height=4.2--------------
+## ----ncv-soil-smooth-comparison, echo=FALSE, fig.width=11.7, fig.height=4.2----
 #| fig-align: center
 soil_curves <- bind_rows(
   "Leave one day out" = add_fitted(soil, soil_loo),
@@ -807,11 +773,11 @@ soil_curves <- bind_rows(
   .id = "scheme"
 )
 soil_plot +
-  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme, linetype = scheme),
+  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme),
     linewidth = 1.3) +
-  scale_colour_manual(values = c("#B74913", "#006B85")) +
-  scale_linetype_manual(values = c("longdash", "solid")) +
-  labs(colour = NULL, linetype = NULL) +
+  scale_colour_manual(values = c("Leave one day out" = "#E83E8C",
+                                 "Omit 20 days on either side" = "#006B85")) +
+  labs(colour = NULL) +
   theme(legend.position = "top", legend.key.width = grid::unit(2.5, "lines"))
 
 
@@ -843,210 +809,137 @@ tibble(
 ) |> kable(digits = 2)
 
 
-## ----rain-lag-histories, cache=FALSE------------------------------------------
-set.seed(42)
-rain <- sample(c(rep(0, 10), 1:25), 365, replace = TRUE)
-rain_hist <- embed(rain, 7)
-lag_days <- matrix(0:6, nrow(rain_hist), 7, byrow = TRUE)
+## ----chicago-exposure-histories-----------------------------------------------
+data("chicago", package = "gamair")
+exposure_history <- function(x) {
+  sapply(0:5, function(days) dplyr::lag(x, n = days))
+}
 
-# Simulate soil moisture (% by volume). The gain levels off with rain and fades with time.
-gain <- 5 * (1 - exp(-rain_hist / 8)) * exp(-lag_days / 2)
-moisture <- 15 + rowSums(gain) + rnorm(nrow(rain_hist))
-
-
-## ----rain-lag-fit, cache=FALSE------------------------------------------------
-m_lag <- gam(moisture ~ ti(rain_hist, lag_days, mc = c(TRUE, FALSE)),
-             method = "REML")
+pm_days <- chicago |>
+  mutate(pm10 = exposure_history(pm10median),
+         lag = matrix(0:5, nrow = n(), ncol = 6, byrow = TRUE))
 
 
-## ----rain-pulse-contrast, cache=FALSE-----------------------------------------
-pulse <- expand.grid(rain_hist = c(10, 20), lag_days = 0:6)
-dry <- mutate(pulse, rain_hist = 0)
-pulse <- mutate(pulse, change = predict(m_lag, pulse) - predict(m_lag, dry))
+## ----chicago-distributed-lag-fit, include=FALSE, dependson="chicago-exposure-histories"----
+chicago_lag <- pm_days |>
+  mutate(o3 = exposure_history(o3median), tmp = exposure_history(tmpd))
+
+chicago_fit <- bam(death ~ s(time, bs = "cr", k = 200) +
+    te(pm10, lag, k = c(10, 5)) +
+    te(o3, tmp, lag, k = c(8, 8, 5)),
+  data = chicago_lag, family = poisson())
 
 
-## ----rain-pulse-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5----
+## ----chicago-pm10-lag-overlay, echo=FALSE, cache=FALSE, fig.width=12, fig.height=4.6----
 #| fig-align: center
-#| fig-alt: "The fitted soil moisture increase is greatest on the day of rain, about 3.3 percentage points for 10 mm and 4.5 for 20 mm. Both curves approach zero over the following six days."
-ggplot(pulse, aes(lag_days, change, colour = factor(rain_hist),
-                  shape = factor(rain_hist))) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+#| fig-alt: "Six directly labelled curves on a common log scale over the full range of centred PM₁₀ readings. The lag-0 curve rises steeply, while the lag-5 curve slopes down. Rug marks show that few readings exceed 100."
+pm_range <- range(chicago$pm10median, na.rm = TRUE)
+pm_full_grid <- expand_grid(
+  pm10 = seq(pm_range[1], pm_range[2], length.out = 200), lag = 0:5)
+pm_curves <- smooth_estimates(chicago_fit, select = "te(pm10,lag)", data = pm_full_grid)
+
+ggplot(pm_curves, aes(pm10, .estimate, colour = factor(lag))) +
+  geom_rug(data = chicago, aes(x = pm10median), inherit.aes = FALSE,
+    sides = "b", colour = "grey40", alpha = 0.25, linewidth = 0.25, na.rm = TRUE) +
   geom_line(linewidth = 1) +
-  geom_point(size = 3) +
-  scale_colour_manual(values = c("#025196", "#B34D16")) +
-  scale_x_continuous(breaks = 0:6) +
-  labs(x = "Days since rain", y = "Change in soil moisture\n(percentage points)",
-       colour = "Rainfall (mm)", shape = "Rainfall (mm)") +
-  theme(legend.position = "right")
+  geom_text(data = filter(pm_curves, pm10 == min(pm10)), aes(label = paste("Lag", lag)),
+    nudge_x = -4, hjust = 1, colour = "grey20") +
+  ggokabeito::scale_colour_okabe_ito(order = c(5, 6, 3, 7, 2, 9), guide = "none") +
+  scale_x_continuous(breaks = seq(-50, 300, 50), expand = expansion(mult = c(0.10, 0.02))) +
+  labs(x = "PM₁₀ (centred reading)", y = "f(PM₁₀, ℓ)  (log scale)")
 
 
-## ----echo = FALSE-------------------------------------------------------------
+## ----chicago-pm10-smooth, echo=FALSE, cache=FALSE, fig.width=12, fig.height=4.6----
 #| fig-align: center
-knitr::include_graphics("resources/slider-switch-annotated-80.jpg")
+#| fig-alt: "Six curves show the percentage change in expected deaths with PM₁₀. All cross zero at the reference reading. The same-day curve rises with PM₁₀, the lag-one curve is nearly flat, and the lag-five curve slopes down."
+pm10_quartiles <- quantile(chicago$pm10median, c(0.25, 0.75), na.rm = TRUE)
+pm_grid <- expand_grid(pm10 = sort(unique(c(seq(-25, 40), pm10_quartiles))), lag = 0:5)
+pm_smooth <- smooth_estimates(chicago_fit, select = "te(pm10,lag)", data = pm_grid) |>
+  group_by(lag) |>
+  mutate(change = 100 * expm1(.estimate - .estimate[pm10 == pm10_quartiles[1]])) |>
+  ungroup()
+
+ggplot(pm_smooth, aes(pm10, change)) +
+  geom_hline(yintercept = 0, colour = "grey65") +
+  geom_vline(xintercept = pm10_quartiles[1], colour = "grey45", linetype = "dotted") +
+  geom_line(colour = "#025196", linewidth = 1) +
+  geom_point(data = filter(pm_smooth, pm10 == pm10_quartiles[2]), colour = "#025196", size = 2.8) +
+  facet_wrap(vars(lag), nrow = 2, labeller = label_both) +
+  labs(x = "PM₁₀ (centred reading)", y = "Change in expected deaths (%)")
 
 
-## -----------------------------------------------------------------------------
-# install.packages("palmerpenguins")
-library("palmerpenguins")
-library("tidyr")
-penguins <- penguins |> drop_na()
+## ----chicago-pm10-contrast, echo=FALSE, cache=FALSE---------------------------
+# Repeat Friday's complete history once for each lag to be compared.
+low_pm <- high_pm <- chicago_lag[rep(23, 6), ]
+# Row 1 changes today's reading, row 2 changes yesterday's, and so on.
+diag(low_pm$pm10) <- pm10_quartiles[1]
+diag(high_pm$pm10) <- pm10_quartiles[2]
 
-model_slider <- lm(body_mass_g ~ flipper_length_mm, data = penguins)
-model_switch <- lm(body_mass_g ~ species, data = penguins)
-
-
-## -----------------------------------------------------------------------------
-library("broom")
-tidy(model_slider)
-tidy(model_switch)
-
-
-## -----------------------------------------------------------------------------
-tidy(model_slider)
-
-
-## -----------------------------------------------------------------------------
-tidy(model_switch)
+Xdiff <- predict(chicago_fit, high_pm, type = "lpmatrix") -
+  predict(chicago_fit, low_pm, type = "lpmatrix")
+log_ratio <- drop(Xdiff %*% coef(chicago_fit))
+se <- sqrt(rowSums((Xdiff %*% vcov(chicago_fit)) * Xdiff))
+pm10_by_lag <- tibble(
+  lag = 0:5,
+  change = 100 * expm1(log_ratio),
+  lower = 100 * expm1(log_ratio - qnorm(0.975) * se),
+  upper = 100 * expm1(log_ratio + qnorm(0.975) * se)
+)
 
 
-## ----glm-penguins, cache = TRUE-----------------------------------------------
-glm_slider <- glm(body_mass_g ~ flipper_length_mm, data = penguins, family = Gamma("log"))
-glm_switch <- glm(body_mass_g ~ species, data = penguins, family = Gamma("log"))
-
-
-## ----dependson = "glm-penguins"-----------------------------------------------
-tidy(glm_slider)
-
-
-## -----------------------------------------------------------------------------
-exp(0.0115)
-
-
-## ----echo = FALSE-------------------------------------------------------------
+## ----chicago-pm10-by-lag, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=4.0----
 #| fig-align: center
-knitr::include_graphics("resources/mixer-board-annotated-80.jpg")
-
-
-## ----cache = TRUE-------------------------------------------------------------
-model_mixer <- lm(body_mass_g ~ flipper_length_mm + bill_depth_mm + species + sex,
-                  data = penguins)
-tidy(model_mixer)
-
-
-## -----------------------------------------------------------------------------
-library("marginaleffects")
-
-
-## ----chick-load-data----------------------------------------------------------
-data(ChickWeight)
-cw <- ChickWeight |>
-  as_tibble() |>
-  janitor::clean_names() |>
-  mutate(
-    chick = factor(chick, ordered = FALSE)
-  )
-cw
-
-
-## ----fit-sz-gam-to-chicks, cache = TRUE---------------------------------------
-ctrl <- gam.control(nthreads = 6)
-m_cw <- gam(
-  weight ~ s(time) +
-    s(time, diet, bs = "sz") +
-    s(time, chick, bs = "fs", k = 5),
-  data = cw, family = tw(), method = "REML", control = ctrl)
-
-
-## -----------------------------------------------------------------------------
-broom::tidy(m_cw)
-
-
-## -----------------------------------------------------------------------------
-cw
-
-
-## -----------------------------------------------------------------------------
-m_cw |> slopes(variable = "diet")
-
-
-## -----------------------------------------------------------------------------
-df_diet1 <- datagrid(
-    model = m_cw, diet = "1",
-    grid_type = "counterfactual"
-)
-head(df_diet1)
-
-
-## -----------------------------------------------------------------------------
-df_diet2 <- datagrid(
-    model = m_cw, diet = "2",
-    grid_type = "counterfactual"
-)
-head(df_diet2)
-
-
-## ----predict-diets------------------------------------------------------------
-df_diet3 <- datagrid(model = m_cw, diet = "3", grid_type = "counterfactual")
-p_diet1 <- fitted_values(m_cw, data = df_diet1)
-p_diet2 <- fitted_values(m_cw, data = df_diet2)
-p_diet3 <- fitted_values(m_cw, data = df_diet3)
+#| fig-alt: "Six lag-specific estimates with pointwise 95% intervals. The same-day estimate is just above zero and its interval crosses zero. Only the interval at three days lies wholly above zero."
+ggplot(pm10_by_lag, aes(lag, change)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(ymin = lower, ymax = upper), colour = "#025196") +
+  scale_x_continuous(breaks = 0:5) +
+  labs(x = "Days between the PM₁₀ reading and the death count",
+       y = "Change in expected daily deaths (%)")
 
 
 
-## ----show-p-diet-1------------------------------------------------------------
-p_diet2
+
+## ----chicago-ozone-temperature-all-lags, echo=FALSE, cache=FALSE, fig.width=12, fig.height=5.3----
+#| fig-align: center
+#| fig-alt: "Six ozone and temperature surfaces share one percentage scale. The top row shows lags 0, 1 and 2, and the bottom row shows lags 3, 4 and 5. At centred ozone zero, moving from 10 to 20 degrees Celsius gives 5.7% more expected deaths at lag 0 and fewer at each later lag. The largest decrease is 2.8% at lag 2."
+ozone_grid <- expand_grid(o3 = seq(-16, 16, by = 0.5), temp_c = seq(-8, 26, by = 0.5)) |>
+  mutate(tmp = 32 + 1.8 * temp_c) |>
+  filter(!mgcv::exclude.too.far(o3, tmp, chicago$o3median, chicago$tmpd, dist = 0.05))
+ozone_smooth <- smooth_estimates(chicago_fit, select = "te(o3,tmp,lag)",
+    data = expand_grid(ozone_grid, lag = 0:5)) |>
+  group_by(lag) |>
+  mutate(change = 100 * expm1(.estimate - .estimate[o3 == 0 & tmp == 50]),
+         temp_c = (tmp - 32) / 1.8) |>
+  ungroup()
+warm_day <- filter(ozone_smooth, o3 == 0, tmp == 68)
+
+ggplot(ozone_smooth, aes(o3, temp_c, fill = change)) +
+  geom_raster() +
+  annotate("point", x = 0, y = 10, shape = 21, size = 3, fill = "white") +
+  facet_wrap(vars(lag), ncol = 3, labeller = label_both) +
+  scale_x_continuous(expand = expansion(0)) +
+  scale_y_continuous(expand = expansion(0)) +
+  gratia::scale_fill_partial_effect(name = "Change in\nexpected\ndeaths (%)",
+    limits = c(-1, 1) * max(abs(ozone_smooth$change))) +
+  labs(x = "Ozone (centred, ppb)", y = "Temperature (°C)") +
+  theme(panel.background = element_rect(fill = "grey80"), panel.grid = element_blank())
 
 
-## ----show-p-diet-2------------------------------------------------------------
-p_diet2
+## ----chicago-calendar-smooth, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=4.2----
+#| fig-align: center
+#| fig-alt: "The fitted calendar-time smooth shows recurring winter peaks and summer troughs between 1987 and 2000. Two points mark a winter peak and a lower summer value in 1995."
+calendar_smooth <- smooth_estimates(chicago_fit, select = "s(time)",
+    data = select(chicago, time), overall_uncertainty = FALSE) |>
+  add_confint() |>
+  mutate(date = as.Date("1987-01-01") + (time - min(chicago$time)))
+marked_dates <- filter(calendar_smooth, date %in% as.Date(c("1995-01-26", "1995-07-26")))
+winter_minus_summer <- marked_dates$.estimate[1] - marked_dates$.estimate[2]
 
-
-## -----------------------------------------------------------------------------
-head(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
-
-
-## -----------------------------------------------------------------------------
-mean(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
-
-
-## -----------------------------------------------------------------------------
-library("marginaleffects")
-m_cw |> avg_slopes(variable = "diet")
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_comparisons(variables = "diet")
-
-
-## -----------------------------------------------------------------------------
-m_cw |> comparisons(variable = "diet")
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_slopes()
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_predictions(newdata = "mean", variable = "diet")
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_comparisons(newdata = "mean", variable = "diet")
-
-
-## -----------------------------------------------------------------------------
-datagrid(model = m_cw, diet = c("1", "2", "3", "4"))
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"))
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"), by = "time")
-
-
-## -----------------------------------------------------------------------------
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"),
-  by = "time") |>
-  hypotheses(multcomp = "fdr")
+ggplot(calendar_smooth, aes(date, .estimate)) +
+  geom_hline(yintercept = 0, colour = "grey65") +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 0.8) +
+  geom_point(data = marked_dates, shape = 21, size = 3, fill = "white") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+  labs(x = "Calendar year", y = "Time smooth\n(log expected deaths)")

@@ -154,6 +154,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="nav-link active" href="../day-4/materials.html" aria-current="page"> 
 <span class="menu-text">Day 4</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../extras/materials.html"> 
+<span class="menu-text">Extras</span></a>
+  </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
@@ -192,6 +196,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <p><a href="../day-4/index.html">Open slides</a> · <a href="index.R" download="index.R">Download slide code (.R)</a></p>
 <p>We’ll fit hierarchical GAMs with group and individual smooths and use posterior simulation to answer questions with fitted models.</p>
+<p>The <a href="../extras/materials.html">Extras deck</a> includes the rat linear mixed model and its residual diagnostics, along with the full examples on intervals, smooth-term tests, AIC and marginal effects.</p>
 <section id="exercises" class="level2">
 <h2 class="anchored" data-anchor-id="exercises">Exercises</h2>
 <p>In the <a href="../tutorials/soil-moisture-live.html">soil moisture walkthrough</a>, vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.</p>
@@ -200,10 +205,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"naboer"</span>,</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">repos =</span> <span class="fu">c</span>(<span class="st">"https://gavinsimpson.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>In the <a href="../tutorials/quail-hgam-live.html">quail growth walkthrough</a>, fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?</p>
+<p><strong>Live HGAM exercise.</strong> In the <a href="../tutorials/quail-hgam-live.html">quail growth walkthrough</a>, add a growth curve for each bird and revisit the Day 3 comparison. How does the estimated difference between T4 and control females change at day 21, and what happens to its interval?</p>
 <p><a href="quail-hgam.R" download="quail-hgam.R">Download the worked quail HGAM script for RStudio (.R)</a></p>
 <ul>
-<li><a href="../day-4/chick-weights.html">Chick weights, with solutions</a> · <a href="../day-4/chick-weights.qmd" download="chick-weights.qmd">Download .qmd</a></li>
+<li><strong>Optional HGAM practice.</strong> <a href="../day-4/chick-weights.html">ChickWeight, with solutions</a> · <a href="../day-4/chick-weights.qmd" download="chick-weights.qmd">Download .qmd</a></li>
 <li><a href="maximum-abundance-example.R" download="maximum-abundance-example.R">Maximum abundance exercise (.R)</a> · <a href="maximum-abundance-example-solutions.R" download="maximum-abundance-example-solutions.R">Solutions (.R)</a></li>
 </ul>
 </section>
