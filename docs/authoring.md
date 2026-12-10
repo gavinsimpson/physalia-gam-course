@@ -36,8 +36,9 @@ Run commands from the repository root:
 | Make | R equivalent | Purpose |
 |---|---|---|
 | `make site` | `Rscript scripts/build.R site` | Full local website, downloads, validation |
-| `make slides` | `Rscript scripts/build.R slides` | All five decks and extracted scripts |
+| `make slides` | `Rscript scripts/build.R slides` | All decks and extracted scripts |
 | `make day-3` | `Rscript scripts/build.R day-3` | One deck and its script |
+| `make extras` | `Rscript scripts/build.R extras` | Extras deck and its script |
 | `make exercises` | `Rscript scripts/build.R exercises` | All published exercises and solutions |
 | `make purl` | `Rscript scripts/build.R purl` | Extract and parse deck scripts |
 | `make preview` | `Rscript scripts/build.R preview` | Local website preview |
@@ -100,7 +101,7 @@ package versions with `sessionInfo()` when documenting a build or reporting an i
 ## Publishing and rollback
 
 Review and merge source changes first. Before rendering, `make publish` checks
-that all five `day-N/index.R` files are committed and match a fresh extraction
+that the daily slide scripts and `extras/extras.R` are committed and match a fresh extraction
 from their decks. It leaves the scripts untouched. If the check fails, run
 `make purl`, review the changes and commit the updated scripts.
 
@@ -116,19 +117,20 @@ passed a public-link smoke test. To roll back, restore that output on `gh-pages`
 (or restore the former Pages source setting if the first deployment failed).
 The feature branch deliberately cannot publish through the build wrapper.
 
-Check the homepage, all five deck URLs, an exercise, a solution, and the
+Check the homepage, each deck URL, an exercise, a solution, and the
 [GitHub ZIP](https://github.com/gavinsimpson/physalia-gam-course/archive/refs/heads/main.zip)
 after deployment. GitHub builds the ZIP from the files pushed to `main`.
-The ZIP includes all five slide scripts. Each is also available on the course site.
+The ZIP includes all slide scripts. Each is also available on the course site.
 Historical remark numeric slide fragments may differ; new
 links should use explicit reveal.js slide IDs. Netlify and custom domains are
 optional later changes, not dependencies of this workflow.
 
 ## Extracted scripts
 
-Edit the slide code in `day-N/index.qmd`. Run `make purl` to regenerate all five
-scripts, or use the day's build target (for example, `make day-3`). Review and
-commit the updated `index.R` files alongside the slides so GitHub's ZIP stays current.
+Edit the slide code in `day-N/index.qmd` or `extras/extras.qmd`. Run `make purl`
+to regenerate all scripts, or use the deck's build target (for example,
+`make day-3` or `make extras`). Review and commit each updated R script alongside
+its slides so GitHub's ZIP stays current.
 
 From the course root, run a generated script with, for example,
 `source("day-1/index.R", chdir = TRUE)`. This preserves the deck-relative paths

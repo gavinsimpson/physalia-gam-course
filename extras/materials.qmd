@@ -1,0 +1,18 @@
+---
+title: "Extras"
+toc: false
+---
+
+[Open slides](extras.qmd) · [Download slide code (.R)](extras.R){download="extras.R"}
+
+## Marginal effects
+
+Use the penguin and chick growth examples to interpret regression coefficients, compare predicted outcomes between diets, and see how a treatment comparison changes with age.
+
+## Inference for GAMs
+
+Work through [intervals for smooths](extras.qmd#/slide-4), [tests for smooth terms](extras.qmd#/slide-16) and [AIC for GAMs](extras.qmd#/section-aic). The worked examples show how interval coverage changes, what the smooth-term tests detect and how AIC compares candidate models.
+
+## A mixed model for rat growth
+
+Follow the [rat hormone example](extras.qmd#/slide-40) from the observed growth trajectories to a model with a random intercept and slope for each rat. Compare residuals around an individual rat's fitted trajectory with residuals around its treatment group's mean.

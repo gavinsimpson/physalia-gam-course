@@ -58,3 +58,4 @@ vignettes/*.pdf
 /site_libs/
 /*.html
 /day-*/*.html
+/extras/*.html

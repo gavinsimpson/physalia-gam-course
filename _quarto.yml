@@ -9,11 +9,13 @@ project:
     - day-2/materials.qmd
     - day-3/materials.qmd
     - day-4/materials.qmd
+    - extras/materials.qmd
     - day-1/index.qmd
     - day-2/index.qmd
     - day-3/index.qmd
     - day-4/index.qmd
     - day-5/index.qmd
+    - extras/extras.qmd
     - day-1/belgium.qmd
     - day-1/belgium-solutions.qmd
     - tutorials/belgium-aids-live.qmd
@@ -33,7 +35,9 @@ project:
     - styles/fonts/
     - data/
     - day-*/resources/
+    - extras/resources/
     - day-[1-4]/*.R
+    - extras/extras.R
     - day-1/belgium.qmd
     - day-1/belgium-solutions.qmd
     - day-1/heart-attack.qmd
@@ -59,6 +63,8 @@ website:
         text: Day 3
       - href: day-4/materials.qmd
         text: Day 4
+      - href: extras/materials.qmd
+        text: Extras
   page-footer: "Gavin Simpson · Physalia Courses · CC BY 4.0"
   search: true
 format:

@@ -3,7 +3,7 @@
 args <- commandArgs(trailingOnly = TRUE)
 target <- if (length(args)) args[1] else "site"
 stopifnot(file.exists("_quarto.yml"))
-decks <- sprintf("day-%d/index.qmd", 1:5)
+decks <- c(sprintf("day-%d/index.qmd", 1:5), "extras/extras.qmd")
 config <- yaml::read_yaml("_quarto.yml")
 inputs <- config$project$render
 exercises <- inputs[grepl("^(day-[1-5]|tutorials)/", inputs) &
@@ -62,8 +62,11 @@ site <- function(refresh = FALSE, regenerate = TRUE) {
   file.create("_site/.nojekyll")
   source("scripts/check-site.R", local = TRUE)
 }
-if (target == "site") site() else if (target == "refresh") site(TRUE) else if (target == "slides") { for (f in decks) render(f); purl(); copy_scripts() } else if (grepl("^day-[1-5]$", target)) {
-  f <- paste0(target, "/index.qmd"); render(f); purl(f); copy_scripts(f)
+if (target == "site") site() else if (target == "refresh") site(TRUE) else if (target == "slides") { for (f in decks) render(f); purl(); copy_scripts() } else if (target %in% dirname(decks)) {
+  f <- decks[dirname(decks) == target]
+  render(f)
+  purl(f)
+  copy_scripts(f)
 } else if (target == "exercises") { for (f in exercises) render(f) } else if (target == "purl") purl() else if (target == "preview") { purl(); system2(quarto::quarto_path(), c("preview", ".", "--no-browser")) } else if (target == "check") source("scripts/check-site.R", local = TRUE) else if (target == "publish") {
   check_publish_scripts()
   dirty <- system2("git", c("status", "--porcelain"), stdout = TRUE)

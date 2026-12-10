@@ -1,5 +1,6 @@
 ---
 title: "Weights of chicks"
+subtitle: "Optional Day 4 HGAM practice"
 format:
   html:
     toc: true

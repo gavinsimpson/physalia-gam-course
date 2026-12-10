@@ -17,7 +17,8 @@ You can also download individual scripts here.
 [Day 2](https://gavinsimpson.github.io/physalia-gam-course/day-2/index.R) ·
 [Day 3](https://gavinsimpson.github.io/physalia-gam-course/day-3/index.R) ·
 [Day 4](https://gavinsimpson.github.io/physalia-gam-course/day-4/index.R) ·
-[Day 5](https://gavinsimpson.github.io/physalia-gam-course/day-5/index.R)
+[Day 5](https://gavinsimpson.github.io/physalia-gam-course/day-5/index.R) ·
+[Extras](https://gavinsimpson.github.io/physalia-gam-course/extras/extras.R)
 
 ## Authoring the course
 
@@ -34,6 +35,7 @@ library. Then run:
 ```sh
 make site       # website, slide decks, exercises, and solutions
 make day-3      # one deck and its R script
+make extras     # the Extras deck and its R script
 make preview   # local preview
 make refresh   # recompute everything before teaching
 ```

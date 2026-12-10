@@ -2,7 +2,9 @@
 stopifnot(dir.exists("_site"))
 root_output <- normalizePath("_site")
 expected <- sub("\\.qmd$", ".html", yaml::read_yaml("_quarto.yml")$project$render)
-required <- c(expected, sprintf("day-%d/index.R", 1:5))
+deck_pages <- c(sprintf("day-%d/index.html", 1:5), "extras/extras.html")
+deck_scripts <- sub("\\.html$", ".R", deck_pages)
+required <- c(expected, deck_scripts)
 missing <- required[!file.exists(file.path(root_output, required))]
 if (length(missing)) stop("Missing output: ", paste(missing, collapse = ", "))
 failures <- character()
@@ -43,7 +45,7 @@ for (f in expected) {
     dest <- if (startsWith(u, "/")) file.path(root_output, substring(u, 2)) else file.path(dirname(path), u)
     if (!file.exists(dest)) failures <- c(failures, paste(f, "->", u))
   }
-  if (grepl("^day-[1-5]/index.html$", f)) {
+  if (f %in% deck_pages) {
     source <- sub("\\.html$", ".qmd", f)
     headings <- grep("^## .*\\{#", readLines(source), value = TRUE)
     ids <- sub(".*\\{#([^ .}]+).*", "\\1", headings)
@@ -56,4 +58,4 @@ for (f in expected) {
     failures <- c(failures, paste(f, "loads a legacy slide runtime"))
 }
 if (length(failures)) stop("Broken site references:\n", paste(unique(failures), collapse = "\n"))
-message("Validated ", length(expected), " HTML pages and five R scripts.")
+message("Validated ", length(expected), " HTML pages and ", length(deck_scripts), " R scripts.")

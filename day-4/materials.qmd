@@ -8,6 +8,8 @@ toc: false
 
 We'll fit hierarchical GAMs with group and individual smooths and use posterior simulation to answer questions with fitted models.
 
+The [Extras deck](../extras/materials.qmd) includes the rat linear mixed model and its residual diagnostics, along with the full examples on intervals, smooth-term tests, AIC and marginal effects.
+
 ## Exercises
 
 In the [soil moisture walkthrough](../tutorials/soil-moisture-live.qmd), vary the neighbourhood width in cross-validation and see how it changes the fitted trend and its uncertainty. Allow about 10 minutes in your browser.
@@ -21,11 +23,11 @@ install.packages("naboer",
   repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-In the [quail growth walkthrough](../tutorials/quail-hgam-live.qmd), fit a hierarchical GAM to the repeated measurements of each bird. How does this affect the comparison between T4 and control?
+**Live HGAM exercise.** In the [quail growth walkthrough](../tutorials/quail-hgam-live.qmd), add a growth curve for each bird and revisit the Day 3 comparison. How does the estimated difference between T4 and control females change at day 21, and what happens to its interval?
 
 [Download the worked quail HGAM script for RStudio (.R)](quail-hgam.R){download="quail-hgam.R"}
 
-- [Chick weights, with solutions](chick-weights.qmd) · [Download .qmd](chick-weights.qmd){data-noresolveinput="true" download="chick-weights.qmd"}
+- **Optional HGAM practice.** [ChickWeight, with solutions](chick-weights.qmd) · [Download .qmd](chick-weights.qmd){data-noresolveinput="true" download="chick-weights.qmd"}
 - [Maximum abundance exercise (.R)](maximum-abundance-example.R){download="maximum-abundance-example.R"} · [Solutions (.R)](maximum-abundance-example-solutions.R){download="maximum-abundance-example-solutions.R"}
 
 ## R examples

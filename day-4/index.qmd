@@ -44,7 +44,7 @@ theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 
 ## Today's topics {#slide-3}
 
-* A bit more in inference
+* Inference for GAMs
 
     * Credible intervals for smooths
 
@@ -64,432 +64,194 @@ theme_set(theme_bw(base_size = 16, base_family = "Fira Sans"))
 ---
 
 
-## Credible intervals for smooths {#slide-4 .inverse .center .subsection background-color="#025196"}
+## Reading the interval for a smooth {#reading-a-smooth-interval}
 
+The Los Angeles ozone model includes smooths of air temperature, inversion height and inversion temperature. The curve shows the contribution of air temperature to log mean ozone.
+
+```{r ozone-inference-model, include=FALSE}
+ozone_data <- read_csv(here("data", "ozone.csv"), show_col_types = FALSE)
+ozone_tw <- gam(O3 ~ s(temp) + s(ibh) + s(ibt), family = tw(link = "log"),
+                data = ozone_data, method = "ML")
+temp_grid <- data_slice(ozone_tw, temp = seq(min(ozone_data$temp), max(ozone_data$temp)))
+ozone_pointwise <- confint(ozone_tw, parm = "s(temp)", data = temp_grid,
+                           type = "confidence", overall_uncertainty = TRUE)
+at_70 <- filter(ozone_pointwise, temp == 70)
+```
+
+:::: {.columns}
+::: {.column width="56%"}
+```{r ozone-pointwise-band, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.8}
+#| fig-alt: "The fitted air temperature smooth with its pointwise band. A pink vertical segment marks the interval at 70 degrees Fahrenheit."
+ozone_band <- ggplot(ozone_pointwise, aes(temp, .estimate)) +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), fill = "grey80") +
+  geom_hline(yintercept = 0, colour = "grey55") +
+  geom_line() +
+  labs(x = "Air temperature (°F)", y = "Contribution to log mean ozone")
+ozone_band +
+  geom_linerange(data = at_70, aes(ymin = .lower_ci, ymax = .upper_ci),
+                 colour = "#e83e8c", linewidth = 1.4) +
+  geom_point(data = at_70, colour = "#e83e8c", size = 2.5)
+```
+:::
+
+::: {.column width="41%"}
+**Read vertically at 70°F.** The pink interval runs from `r sprintf("%.2f", at_70$.lower_ci)` to `r sprintf("%.2f", at_70$.upper_ci)` log units around the estimated contribution of `r sprintf("%.2f", at_70$.estimate)`.
+
+The grey ribbon gives **pointwise Bayesian credible intervals** for the intercept plus the smooth. We subtract the fitted intercept for display and keep its uncertainty (`overall_uncertainty = TRUE`).
+:::
+::::
+
+::: {.notes}
+Zero is the average contribution of the centred smooth over the observed temperatures. The intervals condition on the data and fitted smoothing parameters. Predicting an individual day's ozone would also require the other model terms and variation in the response. See the [gratia interval documentation](https://gavinsimpson.github.io/gratia/reference/confint.gam.html).
+:::
 
 ---
 
+## Frequentist coverage is averaged across the smooth {#across-the-smooth-coverage}
 
-## Credible intervals for smooths {#slide-5}
+Imagine collecting new responses at the same temperatures and refitting the GAM each time. At each temperature, **coverage** is the fraction of intervals that contain the true curve there. Here the curve includes the intercept and the smooth.
 
-`plot.gam()` produces approximate 95% intervals (at +/- 2 SEs)
+```{r coverage-across-temperatures, include=FALSE}
+coverage_design <- tibble(temp = seq(40, 80, by = 0.5))
+true_effect <- with(coverage_design, exp(-0.5 * ((temp - 60) / 6)^2))
+true_effect <- true_effect - mean(true_effect)
+true_mean <- 2 + true_effect
+set.seed(2026)
+covered <- replicate(1000, {
+  sim_data <- mutate(coverage_design, y = true_mean + rnorm(n(), sd = 0.25))
+  sim_fit <- gam(y ~ s(temp), data = sim_data, method = "REML")
+  interval <- confint(sim_fit, parm = "s(temp)", data = coverage_design,
+                      level = 0.95, overall_uncertainty = TRUE, shift = TRUE)
+  interval$.lower_ci <= true_mean & true_mean <= interval$.upper_ci
+})
+coverage_by_temp <- mutate(coverage_design, coverage = rowMeans(covered))
+```
 
-What do these intervals represent?
+:::: {.columns}
+::: {.column width="56%"}
+```{r plot-coverage-across-temperatures, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.4}
+#| fig-alt: "In 1,000 simulated datasets, coverage falls below the 95% target around 60 degrees Fahrenheit and exceeds it in other parts of the temperature range."
+ggplot(coverage_by_temp, aes(temp, coverage)) +
+  geom_hline(yintercept = 0.95, colour = "grey45", linetype = "dotted") +
+  geom_line(colour = "#025196") +
+  scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+  labs(x = "Temperature (°F)", y = "Coverage across 1,000 refits")
+```
+:::
 
-Nychka (1988) showed that standard Wahba/Silverman type Bayesian confidence intervals on smooths had good **across-the-function** frequentist coverage properties
+::: {.column width="41%"}
+In this simulation, coverage is **`r scales::percent(coverage_by_temp$coverage[coverage_by_temp$temp == 60], accuracy = 0.1)` at 60°F** and **`r scales::percent(coverage_by_temp$coverage[coverage_by_temp$temp == 75], accuracy = 0.1)` at 75°F**.
 
-When *averaged* over the range of covariate, 1 - &alpha; coverage is approximately 1 - &alpha;
+Averaged over all temperatures, coverage is **`r scales::percent(mean(coverage_by_temp$coverage), accuracy = 0.1)`**. This is the frequentist sense in which a nominal 95% interval can have close to 95% coverage.
+:::
+::::
 
+Some regions can have coverage above $1-\alpha$ and others below it. [Marra & Wood (2012)](https://doi.org/10.1111/j.1467-9469.2011.00760.x)
+
+::: {.notes}
+The simulation uses a known smooth with a peak at 60°F and fresh Gaussian noise in each dataset. The true intercept is 2. Each refit estimates the smoothness and forms pointwise intervals with `overall_uncertainty = TRUE`. Using `shift = TRUE` puts the intervals on the scale of the known intercept plus smooth, so we can count how often they cover that target. Equivalently, count the fraction of temperatures covered in each refit and then average over refits. Strong oversmoothing can reduce even this average coverage.
+:::
 
 ---
 
+## A 95% simultaneous credible band for the temperature smooth {#whole-smooth-interval}
 
-## Credible intervals for smooths {#slide-6}
+```{r ozone-simultaneous-limits, cache=FALSE}
+library("gratia")
+set.seed(42)
+ozone_simultaneous <- confint(ozone_tw, parm = "s(temp)", data = temp_grid,
+    type = "simultaneous", level = 0.95, nsim = 10000, overall_uncertainty = TRUE)
+```
 
+:::: {.columns}
+::: {.column width="56%"}
+```{r ozone-simultaneous-band, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.8}
+#| fig-alt: "Blue simultaneous limits surround the narrower grey pointwise ribbon over the full range of air temperatures."
+ozone_band +
+  geom_line(data = ozone_simultaneous, aes(y = .lower_ci), colour = "#025196") +
+  geom_line(data = ozone_simultaneous, aes(y = .upper_ci), colour = "#025196")
+```
+:::
 
-:::::::::::: {.center}
+::: {.column width="41%"}
+The **grey ribbon** gives a 95% pointwise credible interval at each temperature.
 
-```{r echo = FALSE, out.width = "90%"}
+For the **blue limits**, `gratia` uses 10,000 posterior draws to find a band that contains about 95% of **whole curves** over this grid. The limits are stored in `.lower_ci` and `.upper_ci`.
+:::
+::::
+
+::: {.notes}
+With gratia loaded, the generic `confint()` dispatches to its GAM method. For each joint draw of the intercept and smooth, take the largest absolute deviation from the fitted curve on the grid, measured in pointwise standard errors. Its 95th percentile is the multiplier for the blue band. Both bands include intercept uncertainty, use the same centred display and condition on the fitted smoothing parameters. See the [gratia interval documentation](https://gavinsimpson.github.io/gratia/reference/confint.gam.html).
+:::
+
+---
+
+## How many of 100 posterior smooths cross the band? {#posterior-curves-crossing-band .compact .inset-plot}
+
+```{r ozone-posterior-band-crossings, cache=FALSE}
+ozone_curves <- add_fitted_samples(temp_grid, ozone_tw, n_draws = 100, seed = 2026,
+    scale = "linear_predictor", exclude = c("s(ibh)", "s(ibt)")) |>
+  mutate(.value = .fitted - coef(ozone_tw)[["(Intercept)"]]) |>
+  left_join(select(ozone_simultaneous, temp, .lower_ci, .upper_ci), by = "temp") |>
+  mutate(outside = any(.value < .lower_ci | .value > .upper_ci), .by = .draw)
+```
+
+```{r plot-ozone-band-crossings, cache=FALSE, echo=FALSE, fig.width=8, fig.height=4.2}
 #| fig-align: center
-knitr::include_graphics("resources/miller-bayesian-gam-interpretation-fig.svg")
+#| fig-alt: "One hundred posterior temperature smooths with blue simultaneous limits. A whole curve is pink if it crosses a limit anywhere and grey if it stays inside."
+n_outside <- n_distinct(ozone_curves$.draw[ozone_curves$outside])
+ggplot(ozone_curves, aes(temp, .value, group = .draw)) +
+  geom_line(data = filter(ozone_curves, !outside), colour = "grey65", alpha = 0.45) +
+  geom_line(data = filter(ozone_curves, outside), colour = "#e83e8c", linewidth = 0.8) +
+  geom_line(data = ozone_simultaneous, aes(temp, .lower_ci),
+            inherit.aes = FALSE, colour = "#025196", linewidth = 0.85) +
+  geom_line(data = ozone_simultaneous, aes(temp, .upper_ci),
+            inherit.aes = FALSE, colour = "#025196", linewidth = 0.85) +
+  labs(x = "Air temperature (°F)", y = "Log-scale effect")
 ```
 
-::::::::::::
+**`r n_outside` of 100 curves** cross a blue limit somewhere on the grid. Each is pink along its whole length. With a 95% simultaneous band, we expect **about five crossings per 100 curves** on average, counting each curve once.
 
-
-
-:::::::::::: {.smaller}
-
-Miller (2025) Bayesian Views of Generalized Additive Modelling. [*arXiv*:1902.01330](https://doi.org/10.48550/arXiv.1902.01330)
-
-::::::::::::
-
-
+::: {.notes}
+Excluding both inversion terms gives a joint draw of the intercept and air-temperature smooth. We subtract the same fitted intercept from every draw so each curve carries its intercept uncertainty onto the centred scale of the blue band. Within each `.draw`, `any()` flags the whole curve if even one temperature is outside. See the [gratia posterior sampling documentation](https://gavinsimpson.github.io/gratia/reference/fitted_samples.html).
+:::
 
 ---
 
+## What does `summary()` test for a smooth? {#smooth-summary-test}
 
-## Credible intervals for smooths {#slide-7}
+For `s(ibt)`, the null hypothesis is that **the entire inversion-temperature smooth is zero**, after accounting for air temperature and inversion height. A straight line with a nonzero slope also departs from this null.
 
-Marra & Wood (2012) extended this theory to the generalised case and explain where the coverage properties failed:
-
-*Mustn't over-smooth too much, which happens when $\lambda_j$ are over-estimated*
-
-Two situations where this might occur
-
-1. where true effect is almost in the penalty null space, $\hat{\lambda}_j \rightarrow \infty$
-	- ie. close to a linear function
-2. where $\hat{\lambda}_j$ difficult to estimate due to highly correlated covariates
-	- if 2 correlated covariates have different amounts of wiggliness, estimated effects can have degree of smoothness *reversed*
-
-
----
-
-
-## Don't over-smooth {#slide-8}
-
-> In summary, we have shown that Bayesian componentwise variable width intervals... for the smooth components of an additive model **should achieve close to nominal *across-the-function* coverage probability**&hellip;
-
-Basically
-
-1. Don't over smooth, and
-
-2. Effect of uncertainty due to estimating smoothness parameter is small
-
-
----
-
-
-## Confidence intervals for smooths {#slide-9}
-
-Marra & Wood (2012) suggested a solution to situation 1., namely true functions close to the penalty null space.
-
-Smooths are normally subject to *identifiability* constraints (centred), which leads to zero variance where the estimated function crosses the zero line.
-
-Instead, compute intervals for $j$ th smooth as if it alone had the intercept; identifiability constraints go on the other smooth terms.
-
-Use
-
-* `seWithMean = TRUE` in call to `plot.gam()`
-* `overall_uncertainty = TRUE` in call to `gratia::draw()`
-
-
----
-
-
-## Example {#slide-10}
-
-```{r setup-confint-example, fig = TRUE, fig.width = 11, fig.height = 5.5, results = "hide", echo = FALSE}
-#| fig-align: center
-library("mgcv")
-set.seed(0)
-## fake some data...
-f1 <- function(x) {exp(2 * x)}
-f2 <- function(x) { 
-  0.2*x^11*(10*(1-x))^6+10*(10*x)^3*(1-x)^10 
-}
-f3 <- function(x) {x*0}
-
-n<-200
-sig2 <- 12
-x0 <- rep(1:4,50)
-x1 <- runif(n, 0, 1)
-x2 <- runif(n, 0, 1)
-x3 <- runif(n, 0, 1)
-e <- rnorm(n, 0, sqrt(sig2))
-y <- 2*x0 + f1(x1) + f2(x2) + f3(x3) + e
-x0 <- factor(x0)
-
-## fit and plot...
-b <- gam(y ~ x0 + s(x1) + s(x2) + s(x3))
-
-op <- par(mar = c(4,4,1,1) + 0.1)
-layout(matrix(1:9, ncol = 3, byrow = TRUE))
-curve(f1)
-curve(f2)
-curve(f3)
-plot(b, shade = TRUE)
-plot(b, shade = TRUE, seWithMean = TRUE) ## better coverage intervals
-layout(1)
-par(op)
+```{r ozone-summary-smooth-test}
+summary(ozone_tw)$s.table["s(ibt)", , drop = FALSE]
 ```
 
+Here the data give little evidence that inversion temperature adds to the model.
+
+The *p*-value is **approximate**. The test treats the estimated smoothing parameters as known. When those estimates are very uncertain, the reported *p*-value can be too small.
+
+::: {.notes}
+For an ordinary smooth, mgcv compares a Wald-type statistic for the term with an approximate reference distribution. For a fully penalized random effect it uses a test that accounts for zero variance lying on the boundary. See [summary.gam](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/summary.gam.html).
+:::
 
 ---
 
+## Which AIC does `mgcv` use? {#gam-conditional-aic}
 
-## closer&hellip; {#slide-11}
+**Marginal AIC** integrates out the penalized spline coefficients when evaluating the likelihood.
 
-```{r draw-coverage-bands-closup, echo = FALSE}
-#| fig-align: center
-f1_fun <- function(x) {
-  y <- f1(x)
-  y - mean(y)
-}
-p1 <- draw(b, select = c("s(x1)"), overall_uncertainty = FALSE) +
-  labs(title = "s(x1): without uncertainty in constant") +
-  geom_function(fun = f1_fun, colour = "red")
-p2 <- draw(b, select = c("s(x1)")) +
-  labs(title = "s(x1): with uncertainty in constant") +
-  geom_function(fun = f1_fun, colour = "red")
+**Conditional AIC** evaluates the likelihood at the fitted coefficients and uses effective degrees of freedom for the complexity penalty. `AIC()` on an `mgcv` GAM uses this version, with a correction for smoothing-parameter uncertainty when available.
 
-p1 + p2 + plot_layout(ncol = 2)
+```{r ozone-temperature-aic}
+ozone_linear <- update(ozone_tw, . ~ temp + s(ibh) + s(ibt))
+AIC(ozone_linear, ozone_tw)
 ```
 
----
-
-
-## closer&hellip; {#slide-12}
-
-```{r draw-coverage-bands-closup-x3, echo = FALSE}
-#| fig-align: center
-f3_fun <- function(x) {
-  y <- f3(x)
-  y - mean(y)
-}
-p1 <- draw(b, select = c("s(x3)"), overall_uncertainty = FALSE) +
-  labs(title = "s(x3): without uncertainty in constant") +
-  geom_function(fun = f3_fun, colour = "red")
-p2 <- draw(b, select = c("s(x3)")) +
-  labs(title = "s(x3): with uncertainty in constant") +
-  geom_function(fun = f3_fun, colour = "red")
-
-p1 + p2 + plot_layout(ncol = 2)
-```
-
-
----
-
-
-## Confidence intervals for smooths {#slide-13}
-
-Bands are a bayesian 95% credible interval on the smooth
-
-`plot.gam()` draws the band at &plusmn; **2** std. err.
-
-`gratia::draw()` draws them at $(1 - \alpha) / 2$ upper tail probability quantile of $\mathcal{N}(0,1)$
-
-`gratia::draw()` draws them at ~ &plusmn;**1.96** std. err. & user can change $\alpha$ via argument `ci_level`
-
-
-:::::::::::::::: {.fragment}
-
-
-So `gratia::draw()` draws them at ~ &plusmn;**2** st.d err
-
-::::::::::::::::
-
----
-
-
-## Across the function intervals {#slide-14}
-
-The *frequentist* coverage of the intervals is not pointwise &mdash; instead these credible intervals have approximately 95% coverage when *averaged* over the whole function
-
-Some places will have more than 95% coverage, other places less
-
-
-:::::::::::::::: {.fragment}
-
-
-Assumptions yielding this result can fail, where estimated smooth is a straight line
-
-::::::::::::::::
-
-:::::::::::::::: {.fragment}
-
-
-Correct this with `seWithMean = TRUE` in `plot.gam()` or `overall_uncertainty = TRUE` in `gratia::draw()`
-
-This essentially includes the uncertainty in the intercept in the uncertainty band
-
-::::::::::::::::
-
----
-
-
-## Correcting for smoothness selection {#slide-15}
-
-The defaults assume that the smoothness parameter(s) $\lambda_j$ are *known* and *fixed*
-
-
-:::::::::::::::: {.fragment}
-
-
-But we estimated them
-
-::::::::::::::::
-
-:::::::::::::::: {.fragment}
-
-
-Can apply a correction for this extra uncertainty via argument `unconditional = TRUE` in both `plot.gam()` and `gratia::draw()`
-
-::::::::::::::::
-
----
-
-
-## *p* values for smooths {#slide-16 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## Example {#slide-17}
-
-```{r aic-models-setup, echo = FALSE}
-n <- 200
-dat <- data_sim("eg1", n = n, scale = .15, dist = "poisson", seed = 3)
-set.seed(22)
-dat <- dat |> mutate(x4 = runif(n, 0, 1), x5 = runif(n, 0, 1),
-                     f4 = rep(0, n), f5 = rep(0, n))   ## spurious
-```
-
-
-:::::::::::: {.columns}
-
-
-::::::::::: {.column width="41.6667%"}
-
-
-Data has a known unrelated effect & 2 spurious effects
-
-
-:::::::::: {.smaller}
-
-```{r shrinkage-example-summary, results = "hide"}
-m <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) +
-           s(x4) + s(x5),
-         data = dat,
-         method = "REML")
-
-summary(m) # ==>
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="58.3333%"}
-
-
-:::::::::: {.smaller}
-
-```{r shrinkage-example-summary-reuse-2, echo = FALSE, ref.label="shrinkage-example-summary", purl=FALSE}
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-
-## *p* values for smooths {#slide-18}
-
-*p* values for smooths are approximate:
-
-1. they don't account for the estimation of $\lambda_j$ &mdash; treated as known, hence *p* values are biased low
-
-2. rely on asymptotic behaviour &mdash; they tend towards being right as sample size tends to $\infty$
-
-
----
-
-
-## *p* values for smooths {#slide-19}
-
-...are a test of **zero-effect** of a smooth term
-
-Default *p* values rely on theory of Nychka (1988) and Marra & Wood (2012) for confidence interval coverage
-
-If the Bayesian CI have good across-the-function properties, Wood (2013a) showed that the *p* values have
-
-- almost the correct null distribution
-
-- reasonable power
-
-Test statistic is a form of $\chi^2$ statistic, but with complicated degrees of freedom
-
-
----
-
-
-## *p* values for fully penalized smooths {#slide-20}
-
-The results of Nychka (1988) and Marra & Wood (2012) break down if smooth terms have no unpenalized terms
-
-This includes i.i.d. Gaussian random effects, (e.g. `bs = "re"`)
-
-Wood (2013b) proposed instead a test based on a likelihood ratio statistic:
-
-- the reference distribution used is appropriate for testing a $\mathrm{H}_0$ on the boundary of the allowed parameter space...
-
-- ...in other words, it corrects for a $\mathrm{H}_0$ that a variance term is zero
-
-
----
-
-
-## *p* values for smooths {#slide-21}
-
-Have the best behaviour when smoothness selection is done using **ML**, then **REML**.
-
-Neither of these are the default, so remember to use `method = "ML"` or `method = "REML"` as appropriate
-
-
----
-
-
-## AIC for GAMs {#section-aic .inverse .center .subsection background-color="#025196"}
-
----
-
-## AIC for GAMs {#slide-22}
-
-
-:::::::::::: {.small}
-
-- Comparison of GAMs by a form of AIC is an alternative frequentist approach to model selection
-
-    - *Marginal AIC* integrate out all random effects; over smooths
-
-    - *Conditional AIC* keep everything at MAP estimates; use appropriate *df* for the random bits
-
-- Rather than using the marginal likelihood, the likelihood of the $\mathbf{\beta}_j$ *conditional* upon $\lambda_j$ is used, with the EDF replacing $k$, the number of model parameters
-
-- *Conditional* AIC tends to select complex models, especially those with random effects, as the EDF ignores that $\lambda_j$ are estimated
-
-- Wood et al (2016) suggests a correction that accounts for uncertainty in $\lambda_j$
-
-$$AIC = -2\mathcal{L}(\hat{\beta}) + 2\mathrm{tr}(\widehat{\mathcal{I}}V^{'}_{\beta})$$
-
-::::::::::::
-
-
-
----
-
-
-## AIC for GAMs {#slide-23}
-
-```{r aic-models, dependson="aic-models-setup"}
-b0 <- gam(y ~ s(x0) + s(x1) + s(x2),
-          data = dat, family = poisson, method = "REML")
-b1 <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) + s(x4) + s(x5),
-          data = dat, family = poisson, method = "REML", select = TRUE)
-b2 <- gam(y ~ s(x0) + s(x1) + s(x2) + s(x3) + s(x4) + s(x5),
-          data = dat, family = poisson, method = "REML")
-```
-
-
----
-
-
-## AIC {#slide-24}
-
-In this example, $x_3$, $x_4$, and $x_5$ have no effects on $y$
-
-```{r aic-example, echo = TRUE, dependson = -1}
-AIC(b0, b1, b2)
-```
-
-When there is *no difference* in compared models, accepts larger model ~16% of the time: consistent with probability AIC chooses a model with 1 extra spurious parameter $Pr(\chi^2_1 > 2)$
-
-```{r aic-chisq, echo = TRUE}
-pchisq(2, 1, lower.tail = FALSE)
-```
-
+On the same `r nobs(ozone_tw)` days, allowing temperature to curve lowers AIC by `r sprintf("%.1f", AIC(ozone_linear) - AIC(ozone_tw))`, a modest advantage for the smooth.
+
+::: {.notes}
+Both models use the same response, observations and Tweedie family. ML selects the smoothing parameters. The reported AIC uses the conditional likelihood even when smoothing parameters are selected by ML or REML. See [logLik.gam](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/logLik.gam.html).
+:::
 
 ---
 
@@ -747,210 +509,81 @@ If there are common (non-linear) effects that explain variation for all subjects
 ---
 
 
+## How do individual rats grow within each treatment? {#rat-growth-data .compact .inset-plot}
+
+At 45 days of age, 50 rats were randomly assigned to a control group or to a low or high dose of Decapeptyl. From day 50, head height was measured on X-rays.
+
+```{r rat-growth-observations, echo=FALSE, cache=FALSE, fig.width=10, fig.height=4.2}
+#| fig-align: center
+#| fig-alt: "Three treatment panels show repeated head heights for individual rats. Head height generally increases with age. Rats differ within each group, and some have shorter follow-up."
+rats <- read_table(here("data", "rats.txt"), col_types = "dddddddddddd-") |>
+  filter(!is.na(response)) |>
+  mutate(subject = factor(subject),
+         treatment = factor(group, levels = c(3, 1, 2),
+                            labels = c("Control", "Low dose", "High dose")))
+
+rat_panel <- ggplot(rats, aes(x = time)) +
+  facet_wrap(vars(treatment), nrow = 1) +
+  scale_x_continuous(breaks = c(50, 70, 90, 110)) +
+  coord_cartesian(ylim = range(rats$response)) +
+  labs(x = "Age (days)", y = "Head height (pixels)")
+
+rat_panel +
+  geom_line(aes(y = response, group = subject), colour = "grey55") +
+  geom_point(aes(y = response), colour = "grey30", size = 1)
+```
+
+Each line connects measurements from one rat. How much of its growth could we describe with a curve shared by all rats in its treatment?
+
+::: {.notes}
+Decapeptyl inhibits testosterone production. The data are from the rat hormone study described by Molenberghs and Verbeke (2000). Four rats were measured only once. Their single observations are visible as points.
+:::
+
+---
+
+## Shared and individual growth curves {#rat-growth-hgam .compact .inset-plot}
+
+```{r rat-growth-hgam-fit}
+m6_hgam <- gam(response ~ s(time, k = 7) + s(time, treatment, bs = "fs", k = 7) +
+                 s(time, subject, bs = "fs", k = 4), data = rats, method = "REML")
+```
+
+```{r rat-growth-hgam-curves, echo=FALSE, cache=FALSE, fig.width=10, fig.height=4.0}
+#| fig-align: center
+#| fig-alt: "In each treatment panel the thick blue line is the shared growth curve. Thin grey fitted curves show individual rats over the ages at which each rat was followed."
+rat_grid <- rats |>
+  reframe(time = seq(min(time), max(time), by = 1), .by = c(treatment, subject))
+rat_grid$individual <- predict(m6_hgam, newdata = rat_grid, type = "response")
+rat_grid$shared <- predict(m6_hgam, newdata = rat_grid, type = "response",
+                           exclude = "s(time,subject)")
+treatment_curves <- distinct(rat_grid, treatment, time, shared)
+
+rat_panel +
+  geom_line(data = rat_grid, aes(y = individual, group = subject), colour = "grey60") +
+  geom_point(data = filter(rat_grid, n() == 1, .by = subject),
+             aes(y = individual), colour = "grey40", size = 1.5) +
+  geom_line(data = treatment_curves, aes(y = shared), colour = "#025196", linewidth = 1.2)
+```
+
+The **blue curve** combines the common age smooth and the treatment deviation. Each **grey curve** adds one rat’s smooth deviation. Which curve would you use for a rat you have already measured?
+
+::: {.notes}
+The blue curve is the expected head height at each age for the treatment. Use the grey curve for that particular rat. Now open the [rat HGAM variations script](rat-hormone-hgam-example.R) in RStudio. Spend **30 seconds** comparing the rat terms in `m5_hgam` and `m6_hgam`. The first gives each rat a vertical offset and the second lets its growth curve change shape. Point out the other formulas, then go straight to the quail exercise.
+:::
+
+---
+
 ## Your turn {#slide-38 .inverse .center .subsection background-color="#025196"}
 
-
 ---
 
-
-## Chick weights exercise {#slide-39}
-
-The exercise is at [chick-weights.html](https://gavinsimpson.github.io/physalia-gam-course/day-4/chick-weights.html)
-
-The Quarto file can be downloaded from here: [chick-weights.qmd](https://github.com/gavinsimpson/physalia-gam-course/raw/refs/heads/main/day-4/chick-weights.qmd)
-
-
----
-
-
-## Example {#slide-40 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## Rat hormone experiment {#slide-41}
-
-https://bit.ly/rat-hormone
-
-Study on the effects of testosterone on the growth of rats (Molenberghs and Verbeke, 2000)
-
-50 rats randomly assigned to 1 of 3 groups:
-
-1. a control group
-2. a group receiving low doses of Decapeptyl
-3. a high Decapeptyl dose group
-
-Decapeptyl inhibits the production of testosterone
-
-Experiment started (day 1) when rats were 45 days old and from day 50 the size of each rat's head was measured via an x-ray image
-
-```{r setup-rat-hormone-example, echo = FALSE}
-rats_url <- here::here("data", "rats.txt")
-rats <- read_table(rats_url, col_types = "dddddddddddd-")
-# ignore the warning - it"s due to trailing white space at the ends of each
-#   row in the file
-
-rats <- rats |>
-    mutate(treatment = fct_recode(factor(group, levels = c(1, 2, 3)),
-                                  Low = "1",
-                                  High = "2",
-                                  Control = "3"),
-           treatment = fct_relevel(treatment, c("Control", "Low", "High")),
-           subject = factor(subject))
-
-plt_labs <- labs(y = "Head height (distance in pixels)",
-                 x = "Age in days",
-                 colour = "Treatment")
-
-rat_plt <- ggplot(rats, aes(x = time, y = response,
-                            group = subject, colour = treatment)) +
-    geom_line() +
-    facet_wrap(~ treatment, ncol = 3) +
-    plt_labs
-```
-
-
-::: {.notes}
-
-By way of an example, I'm going to use a data set from a study on the effects of testosterone on the growth of rats from Molenberghs and Verbeke (2000), which was analysed in Fahrmeir et al. (2013), from were I also obtained the data. In the experiment, 50 rats were randomly assigned to one of three groups; a control group or a group receiving low or high doses of Decapeptyl, which inhibits testosterone production. The experiment started when the rats were 45 days old and starting with the 50th day, the size of the rat's head was measured via an X-ray image. You can download the data.
-
-:::
-
----
-
-
-## Rat hormone experiment {#slide-42}
-
-```{r plot-rat-data, echo = FALSE}
-#| fig-align: center
-rat_plt
-```
-
-
----
-
-
-## Age and head height {#slide-43 .compact}
-
-We transform age in days so that head height increases roughly linearly with the transformed age.
-
-$$\mathtt{transf\_time} = \log (1 + (\mathtt{time} - 45) / 10)$$
-
-How many measurements do we have for each rat?
-
-```{r obs-per-rat, echo = FALSE}
-rats |>
-  na.omit() |>
-  count(subject) |>
-  count(n, name = "n_rats")
-```
-
-We have all seven measurements for 22 of the 50 rats.
-
-
----
-
-
-## Growth rates in the three treatment groups {#slide-44}
-
-The model in Fahrmeir *et al.* (2013) relates head height to age. It uses the transformed age $t_{ij}$ for measurement $j$ on rat $i$.
-
-$$y_{ij} = \alpha + \gamma_{0i} + \beta_1 L_i t_{ij} + \beta_2 H_i t_{ij} + \beta_3 C_i t_{ij} + \gamma_{1i} t_{ij} + \varepsilon_{ij}$$
-
-* $\alpha$ is the mean head height at 45 days, when $t_{ij} = 0$.
-* $L_i$, $H_i$ and $C_i$ indicate the rat's group. Each group has its own slope.
-* The random intercept $\gamma_{0i}$ and random slope $\gamma_{1i}$ allow each rat to differ from its group.
-* $\varepsilon_{ij}$ is the error for this measurement.
-
----
-
-## Which fitted value should we use? {#rat-residuals}
-
-Most rats have several measurements. We can compare each head height with the fitted value for that rat or with the mean for its treatment group at the same age.
-
-```{r rat-diagnostic-fit}
-rat_data <- rats |>
-  filter(!is.na(response)) |>
-  arrange(subject, time)
-
-rat_fit <- nlme::lme(response ~ treatment:transf_time,
-                     random = list(subject = nlme::pdDiag(~ transf_time)),
-                     data = rat_data, method = "REML")
-```
-
-Here `pdDiag()` lets the intercept and slope vary independently between rats.
-
-::: {.notes}
-The response is head height in pixels. The colon in the formula gives each treatment its own slope on the transformed age scale. The groups share an intercept. We use the same model for both checks. See `day-4/rat-hormone-example.R` for fits with `lmer()` and `gam()`, and `day-4/rat-hormone-hgam-example.R` for a model with smooth curves.
-:::
-
----
-
-## How well do we predict each rat's head height? {#rat-conditional .compact}
-
-**Conditional residuals** subtract the fitted value for each rat from its measured head height. We keep that rat's estimated intercept and slope.
-
-```{r rat-conditional, fig.width=12, fig.height=3.7, out.width="81%"}
-#| fig-align: center
-residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
-  data = rat_data, type = "response", conditioning = "conditional", smooth = FALSE) +
-  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
-  coord_cartesian(ylim = c(-6.5, 6.5))
-```
-
-At 80 days, the model underestimates head height for every rat we measured in the high-dose group.
-
-::: {.notes}
-Read a point above zero as an observed head height greater than the model predicts. Compare the high dose group at 80 and 90 days. Before changing the model, check how many rats contributed at each age and whether the same rats show the pattern.
-:::
-
----
-
-## How much do rats differ from their group mean? {#rat-marginal .compact}
-
-**Marginal residuals** subtract the fitted group mean at each age. We average over the distribution of the rats' random effects.
-
-```{r rat-marginal, fig.width=12, fig.height=3.7, out.width="81%"}
-#| fig-align: center
-residuals_covariate_plot(rat_fit, covariates = "time", by = "treatment",
-  data = rat_data, type = "response", conditioning = "marginal", smooth = FALSE) +
-  labs(x = "Age (days)", y = "Residual (pixels)", title = NULL, subtitle = NULL) +
-  coord_cartesian(ylim = c(-6.5, 6.5))
-```
-
-The residuals now include differences between rats. Their standard deviation rises from 1.08 to 2.18 pixels.
-
-::: {.notes}
-Both plots use the same scales. Repeated measurements on a rat share its random effects, so we expect its marginal residuals to be correlated. The larger spread alone gives us no reason to reject the model. See the [gratia guide to mixed model diagnostics](https://gavinsimpson.github.io/gratia/articles/model-checking.html).
-:::
-
----
-
-
-## Rat hormone experiment {#slide-45}
-
-The main problem with HGAMs is that there are so many combinations over smooth types that you could use:
-
-- which type of factor smoothing?
-
-- should I allow for the same wiggliness or different wiggliness over the levels of the factor?
-
-Compounds as the number of levels of hierarchy increases
-
-The solution is to **stop** and think &mdash; you don't need to fit all the possible models
-
-Fit a maximal model that covers your hypotheses and then test assumptions of same *vs.* different wiggliness
-
-
----
-
-
-## Quail growth walkthrough {#quail-hgam-walkthrough}
+## Live exercise · Quail growth {#quail-hgam-walkthrough}
 
 Open the [Day 4 quail walkthrough](../tutorials/quail-hgam-live.qmd) and add a smooth growth curve for each bird.
 
 At day 21, how does that change the T4 minus control difference in mean mass for females? Bring back the estimate in grams and its 95% interval from each model.
+
+For optional practice after class, fit diet and chick-specific growth curves in the [ChickWeight exercise with solutions](chick-weights.qmd).
 
 ::: {.notes}
 Pause here for students to complete the walkthrough. At day 21 the estimated difference moves from −13.6 g (−17.0 to −10.2 g) to −16.8 g (−28.3 to −5.2 g). Ask why 45 weighings from three control females give us more information about those birds’ growth than about differences between birds. Then ask what they can conclude at day 45, when the interval from the hierarchical model includes zero.
@@ -1436,7 +1069,7 @@ ggplot(ti_pred2, aes(x = year)) + geom_ribbon(aes(ymin = .lower_ci, ymax = .uppe
 ---
 
 
-## Remember this? {#slide-66}
+## Drawing whole curves from a GAM {#slide-66}
 
 
 :::::::::::: {.center}
@@ -1461,7 +1094,7 @@ Miller (2021) Bayesian Views of Generalized Additive Modelling. [*arXiv*:1902.01
 :::::::::::::::: {.fragment}
 
 
-Where did the faint grey lines come from?
+Each faint grey line is one plausible smooth. For our richness trend, read two years from the same drawn curve and subtract. Repeating this gives a distribution for the change on the link scale.
 
 ::::::::::::::::
 
@@ -2392,20 +2025,22 @@ For our simulated series, we'll omit up to five observations on either side of e
 #   repos = c("https://gavinsimpson.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-```{r ncv-sim-folds, fig.width=11.7, fig.height=3.1, cache=FALSE}
+```{r ncv-sim-fold-roles, fig.width=11.7, fig.height=3.1, cache=FALSE}
 #| fig-align: center
 library("naboer")
 
 sim_folds <- neighbourhoods(df, index = time, within = "key",
   temporal = temporal_window(time_span(5, "observations")))
 autoplot(sim_folds, folds = 50) +
+  scale_colour_manual(values = c(analysis = "#737373", omitted = "#E83E8C",
+                                 assessment = "#0072B2"), drop = FALSE) +
   theme_minimal(base_size = 16) + theme(legend.position = "none")
 ```
 
 We fit to the grey points, omit observations 45 to 55 and score only the blue point at 50.
 
 ::: {.notes}
-The orange points form a buffer around the blue target. We also omit the target itself. With observation counts, `within = "key"` tells naboer to count within each series. Here we have just one. In this simulation, the nearest retained error has correlation $0.3713^6$ with the target error, about 0.003.
+The pink points form a buffer around the blue target. We also omit the target itself. With observation counts, `within = "key"` tells naboer to count within each series. Here we have just one. In this simulation, the nearest retained error has correlation $0.3713^6$ with the target error, about 0.003.
 :::
 
 ---
@@ -2489,7 +2124,7 @@ soil_folds <- neighbourhoods(soil, index = date,
 july <- match(as.Date("2019-07-02"), soil$date)
 ```
 
-```{r ncv-soil-window, echo=FALSE, fig.width=11.7, fig.height=3.8}
+```{r ncv-soil-fold-roles, echo=FALSE, fig.width=11.7, fig.height=3.8}
 #| fig-align: center
 omit <- omission_indices(soil_folds, july)[[1]]
 target <- assessment_indices(soil_folds, july)[[1]]
@@ -2500,7 +2135,7 @@ soil_window$role[target] <- "Score"
 ggplot(soil_window, aes(date, vwc)) +
   geom_line(colour = "grey75") +
   geom_point(aes(colour = role, shape = role), size = 3) +
-  scale_colour_manual(values = c(Fit = "grey40", Omit = "#D88300", Score = "#0072B2")) +
+  scale_colour_manual(values = c(Fit = "grey40", Omit = "#E83E8C", Score = "#0072B2")) +
   scale_shape_manual(values = c(Fit = 16, Omit = 17, Score = 15)) +
   scale_x_date(breaks = soil$date[july] + (-3:3) * 10, date_labels = "%d %b") +
   coord_cartesian(xlim = soil$date[july] + c(-35, 35)) +
@@ -2526,7 +2161,7 @@ soil_ncv <- gam(vwc ~ s(day, k = 20), data = soil,
   method = "NCV", nei = as_nei(soil_folds), na.action = na.fail)
 ```
 
-```{r ncv-soil-trends, echo=FALSE, fig.width=11.7, fig.height=4.2}
+```{r ncv-soil-smooth-comparison, echo=FALSE, fig.width=11.7, fig.height=4.2}
 #| fig-align: center
 soil_curves <- bind_rows(
   "Leave one day out" = add_fitted(soil, soil_loo),
@@ -2534,11 +2169,11 @@ soil_curves <- bind_rows(
   .id = "scheme"
 )
 soil_plot +
-  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme, linetype = scheme),
+  geom_line(data = soil_curves, aes(y = .fitted, colour = scheme),
     linewidth = 1.3) +
-  scale_colour_manual(values = c("#B74913", "#006B85")) +
-  scale_linetype_manual(values = c("longdash", "solid")) +
-  labs(colour = NULL, linetype = NULL) +
+  scale_colour_manual(values = c("Leave one day out" = "#E83E8C",
+                                 "Omit 20 days on either side" = "#006B85")) +
+  labs(colour = NULL) +
   theme(legend.position = "top", legend.key.width = grid::unit(2.5, "lines"))
 ```
 
@@ -2638,99 +2273,268 @@ Ask how far apart two measurements would have to be for the error in one to tell
 
 ---
 
-## Distributed lag non-linear models {#distributed-lag-models}
+## Air pollution and daily deaths in Chicago {#distributed-lag-models}
 
-Suppose 20 mm of rain falls on Monday and the surrounding days are dry. How much wetter is the soil on Monday? On Wednesday?
+When particulate pollution (PM₁₀) is high on Friday, is it associated with more deaths on Friday itself, or in the days that follow?
 
-| Measurement day | Rain today (mm) | Rain 1 day ago (mm) | Rain 2 days ago (mm) |
-|:---|---:|---:|---:|
-| Monday    | 20 | 0  | 0  |
-| Tuesday   | 0  | 20 | 0  |
-| Wednesday | 0  | 0  | 20 |
+| January 1987 | Deaths | PM₁₀ today | 1 day ago | 2 days ago | 3 days ago | 4 days ago | 5 days ago |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| Fri 23 | 107 | **13.6** | 10.6 | −4.2 | −3.4 | −9.4 | −2.4 |
+| Sat 24 | 123 | −3.4 | **13.6** | 10.6 | −4.2 | −3.4 | −9.4 |
 
-Mean soil moisture on day $t$ depends on rain today and on each of the previous six days.
-
-$$
-\mu_t = \alpha + \sum_{\ell=0}^{6} f(\mathrm{rain}_{t-\ell},\, \ell).
-$$
-
-The surface $f$ lets the response curve bend with rainfall amount and change shape with lag $\ell$.
+Friday's reading is at **lag 0** for Friday's death count and **lag 1** for Saturday's. The PM₁₀ readings are on the dataset's centred scale.
 
 ::: {.small}
-For an introduction using temperature and the timing of aphid flight, see [Miller et al. (2025), section 5](https://arxiv.org/abs/2508.07915).
+[Wood (2017), §7.4.2, Chicago example](https://search.r-project.org/CRAN/refmans/gamair/html/ch7.html) · [Miller et al. (2025), §5, introduction to distributed lag models](https://arxiv.org/abs/2508.07915)
 :::
 
 ::: {.notes}
-Trace the 20 mm down the table. The same rain event appears at lag 0 on Monday and at lag 2 on Wednesday. Each row has four more lag columns, all dry here. The lagged predictor changes the expected soil moisture. Residual autocorrelation describes dependence that remains around that mean.
-
-[Gasparrini et al. (2017), A penalized framework for distributed lag non-linear models](https://doi.org/10.1111/biom.12645)
+These are two consecutive rows from a daily series for 1987–2000. Reading across a row gives the PM₁₀ history for one death count. Follow the bold reading diagonally to see how a single day's exposure enters successive predictions. We also have histories for ozone and temperature. [Chicago data in gamair](https://search.r-project.org/CRAN/refmans/gamair/html/chicago.html)
 :::
 
 ---
 
-## Fitting a rainfall DLNM {#distributed-lag-fit}
+## Building a six-day PM₁₀ history {#distributed-lag-histories}
 
-Simulate a year of daily rainfall. Each row of `rain_hist` runs from today (lag 0) to six days ago.
+```{r chicago-exposure-histories}
+data("chicago", package = "gamair")
+exposure_history <- function(x) {
+  sapply(0:5, function(days) dplyr::lag(x, n = days))
+}
 
-```{r rain-lag-histories, cache=FALSE}
-set.seed(42)
-rain <- sample(c(rep(0, 10), 1:25), 365, replace = TRUE)
-rain_hist <- embed(rain, 7)
-lag_days <- matrix(0:6, nrow(rain_hist), 7, byrow = TRUE)
-
-# Simulate soil moisture (% by volume). The gain levels off with rain and fades with time.
-gain <- 5 * (1 - exp(-rain_hist / 8)) * exp(-lag_days / 2)
-moisture <- 15 + rowSums(gain) + rnorm(nrow(rain_hist))
+pm_days <- chicago |>
+  mutate(pm10 = exposure_history(pm10median),
+         lag = matrix(0:5, nrow = n(), ncol = 6, byrow = TRUE))
 ```
 
-Fit a smooth across rainfall amount and lag. With matrix inputs, `mgcv` sums each row's contributions to predict one day's mean soil moisture.
-
-```{r rain-lag-fit, cache=FALSE}
-m_lag <- gam(moisture ~ ti(rain_hist, lag_days, mc = c(TRUE, FALSE)),
-             method = "REML")
-```
+Each row contains **one death count** and **six PM₁₀ readings**. Read across `pm10` from today's reading to the reading five days ago. The matching columns of `lag` run from 0 to 5.
 
 ::: {.notes}
-The first response corresponds to day 7, the first day with a complete history. For observed series, preserve calendar gaps when forming histories. Choose the largest lag using knowledge of the process.
-
-The tensor product uses a separate smoothness penalty for each dimension. The `mc` argument centres the rainfall basis only. A function of lag alone would sum to the same constant in every row, which the intercept already supplies. Leaving the lag basis unconstrained allows an exposure effect shared across lags.
-
-[mgcv documentation on matrix predictors](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/linear.functional.terms.html) and [tensor product smooths](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/te.html)
+The original series is in daily order. Keep the missing values in place when forming the lags so that a one-day lag is always one calendar day. The first five days have incomplete histories. Wood's model uses the 4,147 days with complete data. Use `round(pm_days$pm10[23:24, ], 1)` to reproduce the PM₁₀ readings on the previous slide.
 :::
 
 ---
 
-## How long does a rain pulse affect soil moisture? {#distributed-lag-pulse .compact .inset-plot}
+## A distributed lag term for one exposure {#distributed-lag-fit}
 
-Compare 10 or 20 mm of rain on **one day** with 0 mm on that day. Hold rainfall on every other day fixed.
+```{r chicago-distributed-lag-fit, include=FALSE, dependson="chicago-exposure-histories"}
+chicago_lag <- pm_days |>
+  mutate(o3 = exposure_history(o3median), tmp = exposure_history(tmpd))
 
-```{r rain-pulse-contrast, cache=FALSE}
-pulse <- expand.grid(rain_hist = c(10, 20), lag_days = 0:6)
-dry <- mutate(pulse, rain_hist = 0)
-pulse <- mutate(pulse, change = predict(m_lag, pulse) - predict(m_lag, dry))
+chicago_fit <- bam(death ~ s(time, bs = "cr", k = 200) +
+    te(pm10, lag, k = c(10, 5)) +
+    te(o3, tmp, lag, k = c(8, 8, 5)),
+  data = chicago_lag, family = poisson())
 ```
 
-```{r rain-pulse-plot, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=3.5}
+Fix the lag at **two days**. If the PM₁₀ reading on that day was $p$, its contribution to today's log expected death count is $f(p, 2)$. As $p$ varies, this traces a **univariate smooth of PM₁₀**.
+
+For the death count on day $t$, the six curves contribute
+
+$$
+\underbrace{f(p_t, 0)}_{\text{today}} +
+\underbrace{f(p_{t-1}, 1)}_{\text{yesterday}} + \cdots +
+\underbrace{f(p_{t-5}, 5)}_{\text{five days ago}}.
+$$
+
+Here $p_t$ is today's PM₁₀ reading. Wood fits these curves together with `te(pm10, lag, k = c(10, 5))`, so their shapes vary smoothly with lag.
+
+::: {.notes}
+The PM₁₀ curves come from Wood's full model, which also accounts for calendar time and the joint ozone–temperature history. “Univariate” describes the exposure curve at a fixed lag. With matrix predictors, mgcv evaluates the tensor product at all six columns and adds the contributions within a row. [Wood's worked example](https://search.r-project.org/CRAN/refmans/gamair/html/ch7.html) · [mgcv documentation on matrix predictors](https://stat.ethz.ch/R-manual/R-devel/library/mgcv/html/linear.functional.terms.html)
+:::
+
+---
+
+## The fitted PM₁₀ curves at six lags {#chicago-pm10-lag-curves .compact .inset-plot}
+
+Each line traces the fitted smooth $f(\mathrm{PM}_{10}, \ell)$ at one lag $\ell$. Lag 0 uses pollution measured on the day deaths were counted. Lag 5 uses pollution measured five days earlier. [Wood (2017), Figure 7.15, p. 352](https://doi.org/10.1201/9781315370279)
+
+```{r chicago-pm10-lag-overlay, echo=FALSE, cache=FALSE, fig.width=12, fig.height=4.6}
 #| fig-align: center
-#| fig-alt: "The fitted soil moisture increase is greatest on the day of rain, about 3.3 percentage points for 10 mm and 4.5 for 20 mm. Both curves approach zero over the following six days."
-ggplot(pulse, aes(lag_days, change, colour = factor(rain_hist),
-                  shape = factor(rain_hist))) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+#| fig-alt: "Six directly labelled curves on a common log scale over the full range of centred PM₁₀ readings. The lag-0 curve rises steeply, while the lag-5 curve slopes down. Rug marks show that few readings exceed 100."
+pm_range <- range(chicago$pm10median, na.rm = TRUE)
+pm_full_grid <- expand_grid(
+  pm10 = seq(pm_range[1], pm_range[2], length.out = 200), lag = 0:5)
+pm_curves <- smooth_estimates(chicago_fit, select = "te(pm10,lag)", data = pm_full_grid)
+
+ggplot(pm_curves, aes(pm10, .estimate, colour = factor(lag))) +
+  geom_rug(data = chicago, aes(x = pm10median), inherit.aes = FALSE,
+    sides = "b", colour = "grey40", alpha = 0.25, linewidth = 0.25, na.rm = TRUE) +
   geom_line(linewidth = 1) +
-  geom_point(size = 3) +
-  scale_colour_manual(values = c("#025196", "#B34D16")) +
-  scale_x_continuous(breaks = 0:6) +
-  labs(x = "Days since rain", y = "Change in soil moisture\n(percentage points)",
-       colour = "Rainfall (mm)", shape = "Rainfall (mm)") +
-  theme(legend.position = "right")
+  geom_text(data = filter(pm_curves, pm10 == min(pm10)), aes(label = paste("Lag", lag)),
+    nudge_x = -4, hjust = 1, colour = "grey20") +
+  ggokabeito::scale_colour_okabe_ito(order = c(5, 6, 3, 7, 2, 9), guide = "none") +
+  scale_x_continuous(breaks = seq(-50, 300, 50), expand = expansion(mult = c(0.10, 0.02))) +
+  labs(x = "PM₁₀ (centred reading)", y = "f(PM₁₀, ℓ)  (log scale)")
 ```
 
-Doubling rainfall from 10 to 20 mm raises the fitted same-day gain from **3.3 to 4.5 percentage points**. Two days later, the 20 mm pulse adds about **1.5 points**.
+Follow the **lag-0 curve** from left to right. Higher PM₁₀ on the same day is associated with more expected deaths. The rug marks show how few days had readings near the right ends of the curves.
 
 ::: {.notes}
-Vector inputs to `predict()` evaluate one point on the fitted surface at a time. Subtracting the dry prediction at the same lag isolates the contribution of the pulse. With matrix inputs, `predict()` instead sums over a complete history. To compare a week of rain with a dry week, add the appropriate lag-specific contrasts across that history.
+These are slices of the fitted tensor product on the linear predictor scale. Every exposure history contributes one value from each curve. Adding a constant to one curve and subtracting it from another leaves that sum unchanged, so the vertical gap between two curves has no separate interpretation. To compare two readings at one lag, subtract their heights on the same curve and exponentiate to get the ratio of expected daily deaths. The following slide makes that comparison using the 25th percentile as the reference reading.
+:::
 
-These are estimates from the simulated year. For another worked example with a dedicated cross-basis implementation, see [Gasparrini (2011), Distributed Lag Linear and Non-Linear Models in R](https://doi.org/10.18637/jss.v043.i08).
+---
+
+## How does the PM₁₀ smooth change with lag? {#chicago-pm10-smooth .compact .inset-plot}
+
+Each panel is a slice through `te(pm10, lag)`. Read left to right to vary one day's PM₁₀, holding the rest of the history fixed. The vertical line marks the reference reading (25th percentile).
+
+```{r chicago-pm10-smooth, echo=FALSE, cache=FALSE, fig.width=12, fig.height=4.6}
+#| fig-align: center
+#| fig-alt: "Six curves show the percentage change in expected deaths with PM₁₀. All cross zero at the reference reading. The same-day curve rises with PM₁₀, the lag-one curve is nearly flat, and the lag-five curve slopes down."
+pm10_quartiles <- quantile(chicago$pm10median, c(0.25, 0.75), na.rm = TRUE)
+pm_grid <- expand_grid(pm10 = sort(unique(c(seq(-25, 40), pm10_quartiles))), lag = 0:5)
+pm_smooth <- smooth_estimates(chicago_fit, select = "te(pm10,lag)", data = pm_grid) |>
+  group_by(lag) |>
+  mutate(change = 100 * expm1(.estimate - .estimate[pm10 == pm10_quartiles[1]])) |>
+  ungroup()
+
+ggplot(pm_smooth, aes(pm10, change)) +
+  geom_hline(yintercept = 0, colour = "grey65") +
+  geom_vline(xintercept = pm10_quartiles[1], colour = "grey45", linetype = "dotted") +
+  geom_line(colour = "#025196", linewidth = 1) +
+  geom_point(data = filter(pm_smooth, pm10 == pm10_quartiles[2]), colour = "#025196", size = 2.8) +
+  facet_wrap(vars(lag), nrow = 2, labeller = label_both) +
+  labs(x = "PM₁₀ (centred reading)", y = "Change in expected deaths (%)")
+```
+
+The dots mark the 75th percentile. The fitted curve rises with PM₁₀ on the **same day**. It is nearly flat **one day later**. The next slide compares the dots with their uncertainty.
+
+::: {.notes}
+For each lag $\ell$ we plot $100[\exp\{f(p,\ell)-f(p_{25},\ell)\}-1]$. A common reference makes the shapes comparable. Because every history contains lags 0 to 5, a function of lag alone sums to a constant every day. The vertical offsets of the raw fitted slices therefore have no separate mortality interpretation. Restricting the horizontal axis to commonly observed PM₁₀ readings keeps these small differences visible.
+:::
+
+---
+
+## When is higher PM₁₀ associated with more deaths? {#distributed-lag-pulse .compact .inset-plot}
+
+Compare a **high** PM₁₀ reading (75th percentile) with a **low** one (25th percentile) on one day. Keep the other five PM₁₀ readings, ozone, temperature and calendar time the same.
+
+```{r chicago-pm10-contrast, echo=FALSE, cache=FALSE}
+# Repeat Friday's complete history once for each lag to be compared.
+low_pm <- high_pm <- chicago_lag[rep(23, 6), ]
+# Row 1 changes today's reading, row 2 changes yesterday's, and so on.
+diag(low_pm$pm10) <- pm10_quartiles[1]
+diag(high_pm$pm10) <- pm10_quartiles[2]
+
+Xdiff <- predict(chicago_fit, high_pm, type = "lpmatrix") -
+  predict(chicago_fit, low_pm, type = "lpmatrix")
+log_ratio <- drop(Xdiff %*% coef(chicago_fit))
+se <- sqrt(rowSums((Xdiff %*% vcov(chicago_fit)) * Xdiff))
+pm10_by_lag <- tibble(
+  lag = 0:5,
+  change = 100 * expm1(log_ratio),
+  lower = 100 * expm1(log_ratio - qnorm(0.975) * se),
+  upper = 100 * expm1(log_ratio + qnorm(0.975) * se)
+)
+```
+
+```{r chicago-pm10-by-lag, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=4.0}
+#| fig-align: center
+#| fig-alt: "Six lag-specific estimates with pointwise 95% intervals. The same-day estimate is just above zero and its interval crosses zero. Only the interval at three days lies wholly above zero."
+ggplot(pm10_by_lag, aes(lag, change)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_pointrange(aes(ymin = lower, ymax = upper), colour = "#025196") +
+  scale_x_continuous(breaks = 0:5) +
+  labs(x = "Days between the PM₁₀ reading and the death count",
+       y = "Change in expected daily deaths (%)")
+```
+
+The same-day estimate is **`r sprintf("%.2f", pm10_by_lag$change[1])`% more deaths**. Its 95% interval runs from `r sprintf("%.2f", abs(pm10_by_lag$lower[1]))`% fewer to `r sprintf("%.2f", pm10_by_lag$upper[1])`% more. Each bar is a pointwise 95% interval.
+
+::: {.notes}
+The 25th and 75th percentiles of the recorded PM₁₀ series are −13.1 and 8.3 on its centred scale. For each lag we predict twice, changing just that day's PM₁₀ reading. The log link turns the difference in linear predictors into a log ratio. Exponentiating gives the ratio of expected death counts. A zero on the plot means the two histories have the same expected count. The intervals use the fitted coefficient covariance. They describe each lag separately. This observational comparison estimates an association.
+:::
+
+---
+
+## What if we measure two exposures each day? {#chicago-two-exposures .compact}
+
+Fix the lag at **two days** again. One PM₁₀ reading picks out a point on a curve. Now take the **ozone and temperature measured together** on that day. What would you draw? Where would that pair of readings sit?
+
+::: {.fragment}
+The pair picks out a point on a **bivariate smooth**. For the death count on day $t$, we take one point from each lag's surface. Their total contribution to the log expected count is
+
+$$
+\sum_{\ell=0}^{5} h(o_{t-\ell}, T_{t-\ell}, \ell).
+$$
+
+```{r chicago-full-model-display, ref.label="chicago-distributed-lag-fit", eval=FALSE, purl=FALSE}
+```
+:::
+
+::: {.notes}
+Pause before revealing the surface. Ask students to sketch the axes of the lag-2 panel and mark the point for the ozone and temperature recorded two days before the death count. The other five pairs come from their respective days. In the fitted model, the time smooth, the PM₁₀ contribution and the ozone–temperature contribution enter the same log expected count.
+:::
+
+---
+
+## One ozone–temperature surface at each lag {#chicago-ozone-temperature-smooth .compact .inset-plot}
+
+In the **lag-2 panel**, find the ozone reading along the horizontal axis and the temperature from that same day on the vertical axis. Colour gives the percentage change in expected deaths relative to the circle (centred ozone 0 ppb, 10 °C).
+
+```{r chicago-ozone-temperature-all-lags, echo=FALSE, cache=FALSE, fig.width=12, fig.height=5.3}
+#| fig-align: center
+#| fig-alt: "Six ozone and temperature surfaces share one percentage scale. The top row shows lags 0, 1 and 2, and the bottom row shows lags 3, 4 and 5. At centred ozone zero, moving from 10 to 20 degrees Celsius gives 5.7% more expected deaths at lag 0 and fewer at each later lag. The largest decrease is 2.8% at lag 2."
+ozone_grid <- expand_grid(o3 = seq(-16, 16, by = 0.5), temp_c = seq(-8, 26, by = 0.5)) |>
+  mutate(tmp = 32 + 1.8 * temp_c) |>
+  filter(!mgcv::exclude.too.far(o3, tmp, chicago$o3median, chicago$tmpd, dist = 0.05))
+ozone_smooth <- smooth_estimates(chicago_fit, select = "te(o3,tmp,lag)",
+    data = expand_grid(ozone_grid, lag = 0:5)) |>
+  group_by(lag) |>
+  mutate(change = 100 * expm1(.estimate - .estimate[o3 == 0 & tmp == 50]),
+         temp_c = (tmp - 32) / 1.8) |>
+  ungroup()
+warm_day <- filter(ozone_smooth, o3 == 0, tmp == 68)
+
+ggplot(ozone_smooth, aes(o3, temp_c, fill = change)) +
+  geom_raster() +
+  annotate("point", x = 0, y = 10, shape = 21, size = 3, fill = "white") +
+  facet_wrap(vars(lag), ncol = 3, labeller = label_both) +
+  scale_x_continuous(expand = expansion(0)) +
+  scale_y_continuous(expand = expansion(0)) +
+  gratia::scale_fill_partial_effect(name = "Change in\nexpected\ndeaths (%)",
+    limits = c(-1, 1) * max(abs(ozone_smooth$change))) +
+  labs(x = "Ozone (centred, ppb)", y = "Temperature (°C)") +
+  theme(panel.background = element_rect(fill = "grey80"), panel.grid = element_blank())
+```
+
+Follow ozone **0 ppb** from **10 to 20 °C**. With the other days fixed, the model gives **`r sprintf("%.1f", warm_day$change[warm_day$lag == 0])`% more** expected deaths at lag 0 and **`r sprintf("%.1f", abs(warm_day$change[warm_day$lag == 2]))`% fewer** at lag 2. Grey marks combinations far from the observed data.
+
+::: {.notes}
+The model uses Fahrenheit. We convert the axis to Celsius, so the reference is 50 °F in the model. Centred ozone of zero is a reference reading on the dataset's scale. Each colour compares two exposure histories that differ in the ozone–temperature pair on one day. We use the same reference pair and colour scale in every panel. To compare two different six-day histories, sum the six differences on the log scale before exponentiating. The colours show point estimates.
+:::
+
+---
+
+## How does mortality vary over calendar time? {#chicago-time-smooth .compact .inset-plot}
+
+`s(time)` describes the calendar pattern in log expected deaths after accounting for the exposure histories. The curve is centred at zero. Shading gives a pointwise 95% interval.
+
+```{r chicago-calendar-smooth, echo=FALSE, cache=FALSE, fig.width=11.7, fig.height=4.2}
+#| fig-align: center
+#| fig-alt: "The fitted calendar-time smooth shows recurring winter peaks and summer troughs between 1987 and 2000. Two points mark a winter peak and a lower summer value in 1995."
+calendar_smooth <- smooth_estimates(chicago_fit, select = "s(time)",
+    data = select(chicago, time), overall_uncertainty = FALSE) |>
+  add_confint() |>
+  mutate(date = as.Date("1987-01-01") + (time - min(chicago$time)))
+marked_dates <- filter(calendar_smooth, date %in% as.Date(c("1995-01-26", "1995-07-26")))
+winter_minus_summer <- marked_dates$.estimate[1] - marked_dates$.estimate[2]
+
+ggplot(calendar_smooth, aes(date, .estimate)) +
+  geom_hline(yintercept = 0, colour = "grey65") +
+  geom_ribbon(aes(ymin = .lower_ci, ymax = .upper_ci), fill = "#025196", alpha = 0.18) +
+  geom_line(colour = "#025196", linewidth = 0.8) +
+  geom_point(data = marked_dates, shape = 21, size = 3, fill = "white") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%Y") +
+  labs(x = "Calendar year", y = "Time smooth\n(log expected deaths)")
+```
+
+Read the two marked dates. On **26 January 1995** the curve is `r sprintf("%.2f", winter_minus_summer)` above **26 July 1995**. With identical exposure histories, that gives about **`r round(100 * expm1(winter_minus_summer))`% more expected deaths** in January.
+
+::: {.notes}
+Subtract the two smooth values to compare dates. The log link gives the ratio of expected counts as $\exp\{s(t_1)-s(t_2)\}$. A zero on this axis means the time smooth contributes zero to the linear predictor. The intercept and both exposure histories also contribute to the daily death count.
 :::
 
 ---
@@ -2831,634 +2635,6 @@ Instead we can fit in parallel using `nthreads` (but MacOS / Linux)
 Can also use `samfrac`; for *very* big data, take a random sample of `samfrac`*100% of the data fit model to the sample with sloppy convergence tolerances
 
 This gives rough starting values of all the parameters, which can be optimized by then fitting with all of the data
-
----
-
-
-## Marginal effects {#slide-118 .inverse .center .subsection background-color="#025196"}
-
-
----
-
-
-## Regression coefficients {#slide-119}
-
-```{r, echo = FALSE}
-#| fig-align: center
-knitr::include_graphics("resources/slider-switch-annotated-80.jpg")
-```
-
-Terms in models are like sliders and switches
-
-* *sliders* represent continuous variables
-* *switches* represent categorical variables
-
-
----
-
-
-## Regression coefficients {#slide-120}
-
-```{r}
-# install.packages("palmerpenguins")
-library("palmerpenguins")
-library("tidyr")
-penguins <- penguins |> drop_na()
-
-model_slider <- lm(body_mass_g ~ flipper_length_mm, data = penguins)
-model_switch <- lm(body_mass_g ~ species, data = penguins)
-```
-
-1. `model_slider` includes the effect of a continuous variable
-2. `model_switch` includes the effect of a categorical variable
-
-
----
-
-
-## Regression coefficients {#slide-121}
-
-```{r}
-library("broom")
-tidy(model_slider)
-tidy(model_switch)
-```
-
-
----
-
-
-## Regression coefficients {#slide-122}
-
-```{r}
-tidy(model_slider)
-```
-
-`flipper_length_mm` is a continuous variable, so it's a slider
-
-As `flipper_length_mm` increases by 1 mm, penguin `body_mass_g` increases by `r round(coef(model_slider)[2], 1)` grams
-
-
----
-
-
-## Regression coefficients {#slide-123}
-
-```{r}
-tidy(model_switch)
-```
-
-`Species` is a categorical variable, so it's a switch
-
-There are three possible values: `Adelie`, `Chinstrap`, `Gentoo`
-
-`Adelie` is the reference category
-
-`Chinstrap` penguins are `r round(coef(model_switch)[2], 1)` grams heavier than `Adelie`
-
-`Gentoo` penguins are `r round(coef(model_switch)[3], 1)` grams heavier than `Adelie`!
-
-
----
-
-
-## What about GLM? {#slide-124}
-
-```{r glm-penguins, cache = TRUE}
-glm_slider <- glm(body_mass_g ~ flipper_length_mm, data = penguins, family = Gamma("log"))
-glm_switch <- glm(body_mass_g ~ species, data = penguins, family = Gamma("log"))
-```
-
-
----
-
-
-## What about GLM? {#slide-125}
-
-Coefficients are on the *link* scale! &mdash; here that's the log scale
-
-```{r, dependson = "glm-penguins"}
-tidy(glm_slider)
-```
-
-`flipper_length_mm` is a continuous variable, so it's a slider
-
-As `flipper_length_mm` increases by 1 mm, penguin `body_mass_g` is multiplied by `r round(exp(coef(glm_slider)[2]), 3)` grams
-
-```{r}
-exp(0.0115)
-```
-
-
----
-
-
-## Mixers {#slide-126}
-
-```{r, echo = FALSE}
-#| fig-align: center
-knitr::include_graphics("resources/mixer-board-annotated-80.jpg")
-```
-
-Most models aren't so simple
-
-We're often working with multiple variables combining switches and sliders
-
-
----
-
-
-## Mixers {#slide-127}
-
-
-:::::::::::: {.small}
-
-```{r, cache = TRUE}
-model_mixer <- lm(body_mass_g ~ flipper_length_mm + bill_depth_mm + species + sex,
-                  data = penguins)
-tidy(model_mixer)
-```
-
-::::::::::::
-
-
-The values in `estimate` are partial effects showing what happens when we change the value of the variable
-
-* for continuous variables the change is 1 unit; 1mm
-* for categorical variables the change is moving *from* the reference category by flicking the switch
-
-As these are partial effects (changes), we need to add "holding all other variables constant"
-
-
----
-
-
-## Damned terminology {#slide-128}
-
-A *marginal effect* is a partial derivative from a regression equation
-
-* the change in $y$ for a unit change in one of the model terms
-
-This also applies to categorical terms as formally (with treatment coding) we're changing 1 unit (0 to 1) when we flick the switch
-
-Others use the *conditional effect* or *group constrast* for the effects concerning categorical variables
-
-
----
-
-
-## Estimating marginal effects {#section-estimating-marginal-effects .inverse .center .subsection background-color="#025196"}
-
----
-
-## Load marginaleffects {#slide-129}
-
-```{r}
-library("marginaleffects")
-```
-
-
----
-
-
-## Chick weight example {#slide-130 .compact}
-
-:::: {.columns}
-::: {.column width="50%"}
-
-Weights of chicks and effect of diet
-
-```{r chick-load-data}
-data(ChickWeight)
-cw <- ChickWeight |>
-  as_tibble() |>
-  janitor::clean_names() |>
-  mutate(
-    chick = factor(chick, ordered = FALSE)
-  )
-cw
-```
-
-:::
-::: {.column width="50%"}
-### Chick weight example
-
-```{r fit-sz-gam-to-chicks, cache = TRUE}
-ctrl <- gam.control(nthreads = 6)
-m_cw <- gam(
-  weight ~ s(time) +
-    s(time, diet, bs = "sz") +
-    s(time, chick, bs = "fs", k = 5),
-  data = cw, family = tw(), method = "REML", control = ctrl)
-```
-
-### Chick weight example
-
-```{r}
-broom::tidy(m_cw)
-```
-
-What is the effect of `diet`?
-
-
-:::
-::::
-
----
-
-## Averaging {#slide-131}
-
-We could average the partial derivatives (slopes) for the observed data where for each observation we compare the predicted value with the `diet` switch flicked into different positions
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-
-:::::::::: {.small}
-
-```{r}
-cw
-```
-
-::::::::::
-
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-
-:::::::::: {.small}
-
-```{r}
-m_cw |> slopes(variable = "diet")
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-
-## Averaging: step 1 {#slide-132}
-
-We need a copy of the observations for each of diets 1, 2 and 3. Here are the first six rows for diets 1 and 2. Only `diet` changes.
-
-
-:::::::::::: {.columns}
-
-
-
-::::::::::: {.column width="50%"}
-
-
-
-:::::::::: {.small}
-
-```{r}
-df_diet1 <- datagrid(
-    model = m_cw, diet = "1",
-    grid_type = "counterfactual"
-)
-head(df_diet1)
-```
-
-::::::::::
-
-
-
-:::::::::::
-
-
-
-::::::::::: {.column width="50%"}
-
-
-
-:::::::::: {.small}
-
-```{r}
-df_diet2 <- datagrid(
-    model = m_cw, diet = "2",
-    grid_type = "counterfactual"
-)
-head(df_diet2)
-```
-
-::::::::::
-
-
-
-:::::::::::
-
-
-
-::::::::::::
-
-
-
----
-
-
-## Averaging: step 2 {#slide-133}
-
-Predict from the model for both data sets `type = "response"`
-
-```{r predict-diets}
-df_diet3 <- datagrid(model = m_cw, diet = "3", grid_type = "counterfactual")
-p_diet1 <- fitted_values(m_cw, data = df_diet1)
-p_diet2 <- fitted_values(m_cw, data = df_diet2)
-p_diet3 <- fitted_values(m_cw, data = df_diet3)
-
-```
-
-
----
-
-## Averaging: step 2 {#slide-134}
-
-
-:::::::::::: {.columns}
-
-
-::::::::::: {.column width="50%"}
-
-
-:::::::::: {.small}
-
-
-```{r show-p-diet-1}
-p_diet2
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-::::::::::: {.column width="50%"}
-
-
-:::::::::: {.small}
-
-```{r show-p-diet-2}
-p_diet2
-```
-
-::::::::::
-
-
-:::::::::::
-
-
-::::::::::::
-
-
-
----
-
-
-## Averaging: step 3 {#slide-135}
-
-Flick the switch!
-
-Subtracting one set of predictions from the other tells us the effect of moving from `death == "Predation"` to `death == "Other"`
-
-```{r}
-head(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
-```
-
-
----
-
-
-## Averaging: step 4 {#slide-136}
-
-Take the mean (average) of the effects of moving from `diet == "1"` to `diet == "2"`, etc
-
-```{r}
-mean(p_diet1 |> pull(.fitted) - p_diet2 |> pull(.fitted))
-```
-
-
----
-
-
-## The heck! {#slide-137}
-
-Thankfully the *marginaleffects* package has us covered
-
-```{r}
-library("marginaleffects")
-m_cw |> avg_slopes(variable = "diet")
-```
-
----
-
-
-## Comparisons {#slide-138}
-
-Can also call this a comparison if you prefer
-
-```{r}
-m_cw |> avg_comparisons(variables = "diet")
-```
-
-
----
-
-
-## Comparisons {#slide-139}
-
-
-:::::::::::: {.small}
-
-```{r}
-m_cw |> comparisons(variable = "diet")
-```
-
-::::::::::::
-
-
-
----
-
-
-## All variables at once {#slide-140}
-
-```{r}
-m_cw |> avg_slopes()
-```
-
-We are **averaging** over the effects of the other variables in the model when we do this
-
-
----
-
-
-## Marginal effect at the mean {#slide-141}
-
-Another way to estimate the "effect" of `diet` is to ask
-
-> What is the effect of changing from `"1"` to `"2"` if we hold the other variables at their means?
-
-(For a categorical variable this means at their modal value)
-
-This is what *emmeans* does with `emtrends()`
-
-(`emmeans()` averages predictions as per above)
-
-
----
-
-
-## Marginal effect at the mean {#slide-142}
-
-Can obtain what `emtrends()` would give us by setting all variable not mentioned to their mean (mode)
-
-```{r}
-m_cw |> avg_predictions(newdata = "mean", variable = "diet")
-```
-
-
----
-
-
-## Marginal effect at the mean {#slide-143}
-
-```{r}
-m_cw |> avg_comparisons(newdata = "mean", variable = "diet")
-```
-
-That's quite different!
-
-
-::: {.notes}
-
-The average marginal effect is ~6 but the marginal effect at the mean is 20!
-
-:::
-
----
-
-
-## Marginal effect at the mean {#slide-144}
-
-The previous marginal effects / comparisons were obtained with
-
-```{r}
-datagrid(model = m_cw, diet = c("1", "2", "3", "4"))
-```
-
-
----
-
-
-## Comparisons {#slide-145}
-
-We often want to compare one level of a treatment with another
-
-* pairwise comparisons
-* treatment vs reference (control)
-
-With a single categorical variable this is fine, but what do you want when the model includes multiple effects and interactions?
-
-
----
-
-
-## Comparisons {#slide-146}
-
-Niavely we could do:
-
-
-:::::::::::: {.small}
-
-```{r}
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"))
-```
-
-::::::::::::
-
-
-What are we comparing here?
-
-
-:::::::::::::::: {.fragment}
-
-
-We are averaging the comparisons of the levels of `diet` over the other variables in the model (`chick`, `time`)
-::::::::::::::::
-
----
-
-
-## Comparisons {#slide-147}
-
-We get different answers if we condition on `time` say
-
-
-:::::::::::: {.small}
-
-```{r}
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"), by = "time")
-```
-
-::::::::::::
-
-
-This makes total sense; the model includes interactions
-
-Both are correct
-
-You need to specify what it is that you mean by a comparison
-
-
----
-
-
-## Comparisons {#slide-148}
-
-With so many comparisons, we should adjust the $p$ values
-
-
-:::::::::::: {.small}
-
-```{r}
-m_cw |> avg_comparisons(variables = list(diet = "pairwise"),
-  by = "time") |>
-  hypotheses(multcomp = "fdr")
-```
-
-::::::::::::
-
-
-
-:::::::::::::::: {.fragment}
-
-
-Adjustment here controls the false discovery rate (FDR)
-
-Other options available, but FDR is a reasonable choice
-
-::::::::::::::::
 
 ---
 
